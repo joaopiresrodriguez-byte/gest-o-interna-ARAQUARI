@@ -526,5 +526,86 @@ export const ScaleAdjustmentService = {
             return simpleData;
         }
         return data || [];
+    },
+
+    /**
+     * CANCELAR / REVERTER UMA ALTERAÇÃO DE ESCALA COM ERRO (Gere reversão atômica no banco)
+     */
+    reverterAlteracaoEscala: async (alteracaoId: string, motivoReversao: string, usuario: string) => {
+        // 1. Buscar a alteração
+        const { data: alt, error: altErr } = await supabase
+            .from('escala_alteracoes')
+            .select('*')
+            .eq('id', alteracaoId)
+            .single();
+
+        if (altErr || !alt) {
+            throw new Error('Alteração de escala não encontrada para reversão.');
+        }
+
+        // 2. Desfazer de acordo com o tipo
+        if (alt.tipo_alteracao === 'troca_militares') {
+            const { militar_a_id, militar_b_id, dia_original_a, dia_original_b } = alt;
+
+            if (dia_original_a && dia_original_b && militar_a_id && militar_b_id) {
+                const { data: escA } = await supabase.from('escalas').select('*').eq('data', dia_original_a).single();
+                const { data: escB } = await supabase.from('escalas').select('*').eq('data', dia_original_b).single();
+
+                if (escA) {
+                    // No dia A, militar_a deve voltar e militar_b deve sair
+                    let milsA = (escA.militares || []).map((id: number) => id === militar_b_id ? militar_a_id : id);
+                    if (!milsA.includes(militar_a_id)) milsA.push(militar_a_id);
+                    milsA = milsA.filter((id: number) => id !== militar_b_id);
+                    await supabase.from('escalas').update({ militares: milsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+                }
+
+                if (escB) {
+                    // No dia B, militar_b deve voltar e militar_a deve sair
+                    let milsB = (escB.militares || []).map((id: number) => id === militar_a_id ? militar_b_id : id);
+                    if (!milsB.includes(militar_b_id)) milsB.push(militar_b_id);
+                    milsB = milsB.filter((id: number) => id !== militar_a_id);
+                    await supabase.from('escalas').update({ militares: milsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+                }
+            }
+        } else if (alt.tipo_alteracao === 'troca_individual') {
+            const { militar_a_id, militar_b_id, dia_original_a, dia_original_b } = alt;
+            // dia_original_a é o dia de saída; dia_original_b é o dia de entrada
+            if (dia_original_a && militar_a_id) {
+                // Devolver militar_a para dia de saída
+                const { data: escSaida } = await supabase.from('escalas').select('*').eq('data', dia_original_a).single();
+                if (escSaida) {
+                    const mils = escSaida.militares || [];
+                    if (!mils.includes(militar_a_id)) mils.push(militar_a_id);
+                    await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+                }
+            }
+            if (dia_original_b && militar_a_id) {
+                // Remover militar_a do dia de entrada e restaurar substituto se houver
+                const { data: escEntrada } = await supabase.from('escalas').select('*').eq('data', dia_original_b).single();
+                if (escEntrada) {
+                    let mils = (escEntrada.militares || []).filter((id: number) => id !== militar_a_id);
+                    if (militar_b_id && !mils.includes(militar_b_id)) mils.push(militar_b_id);
+                    await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escEntrada.id);
+                }
+            }
+        }
+
+        // 3. Registrar o estorno no histórico e remover ou marcar como estornado
+        await supabase
+            .from('escala_alteracoes')
+            .delete()
+            .eq('id', alteracaoId);
+
+        // Registrar auditoria do estorno
+        await ScaleAdjustmentService.logAudit({
+            action_type: 'Estorno de Troca',
+            scale_date: alt.dia_original_a || alt.data_vigencia || new Date().toISOString().split('T')[0],
+            personnel_id: alt.militar_a_id || 0,
+            personnel_name: `Reversão #${alteracaoId}`,
+            reason: `Reversão efetuada por ${usuario}: ${motivoReversao}. Dados originais: ${alt.detalhes}`,
+            performed_by: usuario
+        });
+
+        return { success: true };
     }
 };

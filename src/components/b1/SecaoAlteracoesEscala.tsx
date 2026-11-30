@@ -842,6 +842,7 @@ export const SecaoAlteracoesEscala: React.FC<SecaoAlteracoesEscalaProps> = ({
                 <th className="py-2.5 px-3">Militar(es) Envolvido(s)</th>
                 <th className="py-2.5 px-3">Descrição / Detalhes</th>
                 <th className="py-2.5 px-3">Responsável</th>
+                <th className="py-2.5 px-3 text-center">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rustic-border/30">
@@ -924,6 +925,38 @@ export const SecaoAlteracoesEscala: React.FC<SecaoAlteracoesEscalaProps> = ({
                       </td>
                       <td className="py-2.5 px-3 font-medium text-rustic-brown">{h.detalhes || h.reason || '—'}</td>
                       <td className="py-2.5 px-3 font-bold text-stone-600 whitespace-nowrap">{h.criado_por || h.performed_by || 'Administrador B1'}</td>
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        {['troca_militares', 'troca_individual'].includes(h.tipo_alteracao) ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const motivo = prompt('Informe o motivo do cancelamento/estorno desta troca:');
+                              if (!motivo || !motivo.trim()) return;
+
+                              if (!confirm('Deseja realmente estornar/cancelar esta troca de serviço? As escalas dos dias envolvidos serão restauradas aos militares originais.')) return;
+
+                              setLoading(true);
+                              try {
+                                await ScaleAdjustmentService.reverterAlteracaoEscala(h.id, motivo.trim(), 'Gestor B1');
+                                toast.success('Troca revertida com sucesso! Escalas restauradas.');
+                                loadData();
+                                onReload();
+                              } catch (err: any) {
+                                toast.error('Erro ao reverter troca: ' + err.message);
+                              } finally {
+                                setLoading(false);
+                              }
+                            }}
+                            className="px-2 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 text-[10px] font-bold transition-all active:scale-95 flex items-center gap-1 mx-auto"
+                            title="Reverter / Desfazer inclusão errônea e restaurar escalas"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">undo</span>
+                            Desfazer
+                          </button>
+                        ) : (
+                          <span className="text-stone-300 text-[11px]">—</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })

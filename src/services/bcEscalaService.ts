@@ -1229,7 +1229,14 @@ export const bcEscalaService = {
     }
 
     // 3. Inserir ou atualizar na tabela `escalas` do sistema para cada dia
-    // Agrupar por dia
+    // Buscar todos os IDs de bombeiros com tipo = 'BC' para fazer reconciliação limpa
+    const { data: todosBCs } = await supabase
+      .from('personnel')
+      .select('id')
+      .eq('type', 'BC');
+    const todosBcIds = new Set((todosBCs || []).map(b => Number(b.id)));
+
+    // Agrupar selecionados por dia
     const porDia: Record<string, number[]> = {};
     selecionadosMes.forEach(s => {
       if (!porDia[s.dia]) porDia[s.dia] = [];
@@ -1247,8 +1254,11 @@ export const bcEscalaService = {
         .maybeSingle();
 
       if (escalaExistente) {
-        // Merge militares
-        const novosMils = Array.from(new Set([...(escalaExistente.militares || []), ...militarIds]));
+        // Reconciliação limpa: preserva os militares que NÃO são BC (ex: militares estaduais BM)
+        // e substitui o contingente BC exatamente pelos BCs selecionados para o dia
+        const efetivoBM = (escalaExistente.militares || []).filter((id: number) => !todosBcIds.has(Number(id)));
+        const novosMils = Array.from(new Set([...efetivoBM, ...militarIds]));
+
         await supabase
           .from('escalas')
           .update({ militares: novosMils, updated_at: new Date().toISOString() })
