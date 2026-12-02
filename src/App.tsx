@@ -215,7 +215,7 @@ const AppLayout: React.FC = () => {
       {/* ── SIDEBAR ── Fixed gaveta on mobile, relative on desktop */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-stone-900/98 backdrop-blur-xl border-r border-white/5 flex flex-col h-full flex-shrink-0 shadow-2xl
+          fixed inset-y-0 left-0 z-50 w-72 bg-brand-dark backdrop-blur-xl border-r border-white/10 flex flex-col h-full flex-shrink-0 shadow-2xl
           transition-transform duration-300 ease-out
           ${sidebarAberta ? 'translate-x-0' : '-translate-x-full'}
           md:relative md:translate-x-0 md:w-64

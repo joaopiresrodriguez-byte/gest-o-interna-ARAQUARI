@@ -460,7 +460,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
           {loading ? (
             <div className="p-8 text-center text-slate-400 font-medium">Carregando painel de escala...</div>
           ) : diasOrdenados.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400">
+            <div className="bg-brand-dark border border-white/10 rounded-2xl p-12 text-center text-slate-300">
               <p className="text-base font-semibold mb-1">Nenhum bombeiro selecionado para este mês.</p>
               <p className="text-xs text-slate-500">Clique em "Dia 26: Rodar Motor" para processar as intenções recebidas.</p>
             </div>
@@ -609,7 +609,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
           </div>
 
           {Object.keys(intencoesPorBombeiro).length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400">
+            <div className="bg-brand-dark border border-white/10 rounded-2xl p-12 text-center text-slate-300">
               <p className="text-base font-semibold mb-1">Nenhuma intenção salva encontrada para este mês.</p>
               <p className="text-xs text-slate-500">
                 Certifique-se de que o ciclo esteja aberto e os links tenham sido enviados aos Bombeiros Comunitários.

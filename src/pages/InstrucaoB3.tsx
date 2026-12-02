@@ -640,7 +640,7 @@ const InstrucaoB3: React.FC = () => {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#D6CFC7] bg-[#2D2926] text-white shadow-xl overflow-hidden">
+            <section className="rounded-2xl border border-black/10 bg-brand-dark text-white shadow-xl overflow-hidden">
               <div className="px-6 py-4 bg-white/5 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-[#C62828] text-2xl">schedule</span>

@@ -642,7 +642,7 @@ const DashboardAvisos: React.FC = () => {
 
             {/* MISSÕES DO DIA + TREINAMENTOS */}
             <section className="bg-surface rounded-xl border border-rustic-border shadow-sm overflow-hidden">
-              <div className="bg-gradient-to-r from-[#2c1810] to-[#4a2c20] px-6 py-4 flex justify-between items-center">
+              <div className="bg-brand-dark px-6 py-4 flex justify-between items-center">
                 <h2 className="text-white font-bold text-base flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary-light">format_list_bulleted</span>
                   Missões do Dia
