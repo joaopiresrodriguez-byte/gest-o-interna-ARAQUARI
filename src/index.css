@@ -310,6 +310,10 @@ body {
     transform: scale(0.97);
 }
 
+.bg-brand-gradient {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 82%, #0f172a) 0%, color-mix(in srgb, var(--brand-primary) 58%, #0f172a) 100%);
+}
+
 /* ═══════════════════════════════════════════
    MICROINTERAÇÕES
 ═══════════════════════════════════════════ */

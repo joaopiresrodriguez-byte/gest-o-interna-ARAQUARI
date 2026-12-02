@@ -239,7 +239,7 @@ export default function CursosB1({ personnelList }: Props) {
                 </div>
                 <button
                     onClick={openModal}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-xl text-sm font-black transition-all shadow-md active:scale-95 border border-red-600 focus:ring-2 focus:ring-red-500/30"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:brightness-110 text-on-primary rounded-xl text-sm font-black transition-all shadow-md active:scale-95"
                 >
                     <span className="material-symbols-outlined text-lg">add</span>
                     Incluir Curso
@@ -371,7 +371,7 @@ export default function CursosB1({ personnelList }: Props) {
                         {/* Modal Header */}
                         <div className="flex items-center justify-between px-7 py-5 border-b border-stone-100">
                             <div className="flex items-center gap-3">
-                                <div className="size-10 rounded-xl bg-red-700 flex items-center justify-center text-white shadow-md shadow-red-200">
+                                <div className="size-10 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-md">
                                     <span className="material-symbols-outlined text-[20px]">{editingId ? 'edit_square' : 'school'}</span>
                                 </div>
                                 <div>
@@ -402,7 +402,7 @@ export default function CursosB1({ personnelList }: Props) {
                                     type="button"
                                     onClick={() => setSortByAvailability(!sortByAvailability)}
                                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                        sortByAvailability ? 'bg-red-700' : 'bg-stone-300'
+                                        sortByAvailability ? 'bg-primary' : 'bg-stone-300'
                                     }`}
                                 >
                                     <span
@@ -629,7 +629,7 @@ export default function CursosB1({ personnelList }: Props) {
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="flex-1 h-11 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md shadow-red-200 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                                    className="flex-1 h-11 rounded-xl bg-primary hover:brightness-110 text-on-primary text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                     {saving ? (
                                         <>

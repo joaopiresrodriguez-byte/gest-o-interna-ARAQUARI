@@ -501,7 +501,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                         onClick={() => setViewMode('grid')}
                         className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
                             viewMode === 'grid'
-                                ? 'bg-blue-700 text-white shadow-sm'
+                                ? 'bg-primary text-on-primary shadow-sm'
                                 : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                         }`}
                         title="Visão Mensal em Grade (7 colunas)"
@@ -513,7 +513,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                         onClick={() => setViewMode('list')}
                         className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
                             viewMode === 'list'
-                                ? 'bg-blue-700 text-white shadow-sm ring-2 ring-blue-400'
+                                ? 'bg-primary text-on-primary shadow-sm'
                                 : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                         }`}
                         title="Visão em Lista / Plantões do Mês (ideal para celular)"
@@ -525,7 +525,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                         onClick={() => setViewMode('matrix')}
                         className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all ${
                             viewMode === 'matrix'
-                                ? 'bg-blue-700 text-white shadow-sm'
+                                ? 'bg-primary text-on-primary shadow-sm'
                                 : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                         }`}
                         title="Matriz por Militar"

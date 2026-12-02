@@ -867,14 +867,14 @@ const Operacional: React.FC = () => {
         {activeTab === 'missoes' && (
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Banner da Guarnição Ativa do Dia com Detalhes */}
-            <div className="bg-gradient-to-r from-red-800 to-red-950 rounded-2xl p-5 text-white shadow-md space-y-4">
+            <div className="bg-brand-gradient rounded-2xl p-5 text-white shadow-md space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-white/10">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
                     <span className="material-symbols-outlined text-white text-2xl">shield_person</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-red-200 block">Guarnição Escalada</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/75 block">Guarnição Escalada</span>
                     <h2 className="text-lg font-black tracking-tight">
                       {escalaHoje?.equipe ? `Equipe / ${escalaHoje.equipe}` : 'Nenhuma Guarnição Escalada'}
                     </h2>
@@ -1173,7 +1173,7 @@ const Operacional: React.FC = () => {
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="p-4 bg-rustic-brown text-white flex items-center justify-between">
+            <div className="p-4 bg-brand-gradient text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-amber-400 text-2xl">receipt_long</span>
                 <div>
