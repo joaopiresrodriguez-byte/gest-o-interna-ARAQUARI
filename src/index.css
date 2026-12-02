@@ -8,6 +8,8 @@
     --brand-primary: #d81818;
     --brand-primary-dark: #b01010;
     --brand-primary-light: #f44336;
+    --brand-primary-tint: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+    --brand-on-primary: #ffffff;
     --brand-secondary: #78350f;
 }
 
@@ -16,6 +18,8 @@
     --color-primary: var(--brand-primary, #d81818);
     --color-primary-dark: var(--brand-primary-dark, #b01010);
     --color-primary-light: var(--brand-primary-light, #f44336);
+    --color-primary-tint: var(--brand-primary-tint);
+    --color-on-primary: var(--brand-on-primary, #ffffff);
 
     /* ─── Semantic Status Colors (unified — sem duplicatas) ─── */
     --color-success: #2e7d32;

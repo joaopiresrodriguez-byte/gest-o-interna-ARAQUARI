@@ -3,6 +3,7 @@ import { supabase } from '../services/supabase';
 import { UserProfile, useAuth } from '../context/AuthContext';
 import { resolveTenantId } from '../config/tenant';
 import { toast } from 'sonner';
+import { extractColorsFromImage, applyBrandThemeToRoot } from '../utils/colorExtractor';
 
 // Extended profile with status fields for the admin panel
 interface ProfileWithStatus extends UserProfile {
@@ -67,6 +68,51 @@ const GestaoUsuarios: React.FC = () => {
         custom_domain: tenantSettings?.custom_domain || '',
     });
     const [salvandoSettings, setSalvandoSettings] = useState(false);
+    const [detectedPalette, setDetectedPalette] = useState<string[]>([]);
+    const [extractingColors, setExtractingColors] = useState(false);
+
+    const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setExtractingColors(true);
+        try {
+            const extracted = await extractColorsFromImage(file);
+            setDetectedPalette(extracted.palette);
+
+            // Redimensionar imagem para DataURL leve (max 256px) para salvar direto sem depender de bucket externo
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 256;
+                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/png', 0.9);
+                        setFormSettings(prev => ({
+                            ...prev,
+                            logo_url: dataUrl,
+                            primary_color: extracted.primary,
+                            secondary_color: extracted.secondary,
+                        }));
+                    }
+                    applyBrandThemeToRoot(extracted.primary, extracted.secondary);
+                    toast.success('Paleta extraída da logo! Preview aplicado em tempo real.');
+                };
+                img.src = reader.result as string;
+            };
+            reader.readAsDataURL(file);
+        } catch {
+            toast.error('Não foi possível processar a imagem.');
+        } finally {
+            setExtractingColors(false);
+        }
+    };
 
     useEffect(() => {
         if (tenantSettings) {
@@ -315,16 +361,30 @@ const GestaoUsuarios: React.FC = () => {
 
                             <div>
                                 <label className="block text-xs font-black uppercase text-stone-600 mb-1.5">
-                                    URL da Logomarca (Brasão ou Logo PNG/JPG)
+                                    Logomarca (Upload Automático ou URL)
                                 </label>
-                                <input
-                                    type="url"
-                                    placeholder="https://sua-empresa.com/logo.png"
-                                    value={formSettings.logo_url}
-                                    onChange={e => setFormSettings(prev => ({ ...prev, logo_url: e.target.value }))}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold text-stone-800 focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-                                />
-                                <span className="text-[10px] text-stone-400 mt-1 block">Link direto da imagem para exibição no topo do menu lateral e cabeçalhos.</span>
+                                <div className="flex flex-col sm:flex-row gap-2.5">
+                                    <label className="cursor-pointer px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shrink-0 transition-all active:scale-[0.98]">
+                                        <span className="material-symbols-outlined text-base">
+                                            {extractingColors ? 'hourglass_top' : 'upload'}
+                                        </span>
+                                        {extractingColors ? 'Extraindo cores...' : 'Enviar Logo'}
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                            onChange={handleLogoFileUpload}
+                                            className="hidden"
+                                        />
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="Ou cole a URL: https://sua-empresa.com/logo.png"
+                                        value={formSettings.logo_url}
+                                        onChange={e => setFormSettings(prev => ({ ...prev, logo_url: e.target.value }))}
+                                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold text-stone-800 focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                                    />
+                                </div>
+                                <span className="text-[10px] text-stone-400 mt-1 block">Ao enviar uma logo, o sistema extrai automaticamente as cores da sua marca e aplica em tempo real.</span>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -376,19 +436,47 @@ const GestaoUsuarios: React.FC = () => {
                                     <label className="block text-xs font-black uppercase text-stone-600 mb-1.5">
                                         Cor Primária
                                     </label>
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-3 flex-wrap">
                                         <input
                                             type="color"
                                             value={formSettings.primary_color}
-                                            onChange={e => setFormSettings(prev => ({ ...prev, primary_color: e.target.value }))}
+                                            onChange={e => {
+                                                const color = e.target.value;
+                                                setFormSettings(prev => ({ ...prev, primary_color: color }));
+                                                applyBrandThemeToRoot(color, formSettings.secondary_color);
+                                            }}
                                             className="w-12 h-10 p-0.5 rounded-lg border border-stone-300 cursor-pointer"
                                         />
                                         <input
                                             type="text"
                                             value={formSettings.primary_color}
-                                            onChange={e => setFormSettings(prev => ({ ...prev, primary_color: e.target.value }))}
-                                            className="w-32 px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold font-mono text-stone-800"
+                                            onChange={e => {
+                                                const color = e.target.value;
+                                                setFormSettings(prev => ({ ...prev, primary_color: color }));
+                                                if (/^#[0-9A-Fa-f]{6}$/.test(color)) {
+                                                    applyBrandThemeToRoot(color, formSettings.secondary_color);
+                                                }
+                                            }}
+                                            className="w-28 px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold font-mono text-stone-800"
                                         />
+                                        {detectedPalette.length > 0 && (
+                                            <div className="flex items-center gap-1.5 pl-2 border-l border-stone-200">
+                                                <span className="text-[10px] font-bold text-stone-400 uppercase">Sugestões:</span>
+                                                {detectedPalette.map((hex) => (
+                                                    <button
+                                                        key={hex}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setFormSettings(prev => ({ ...prev, primary_color: hex }));
+                                                            applyBrandThemeToRoot(hex, formSettings.secondary_color);
+                                                        }}
+                                                        className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${formSettings.primary_color.toLowerCase() === hex.toLowerCase() ? 'border-stone-900 scale-110' : 'border-white shadow-xs'}`}
+                                                        style={{ backgroundColor: hex }}
+                                                        title={`Aplicar cor ${hex}`}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

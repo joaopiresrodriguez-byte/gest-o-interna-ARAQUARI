@@ -4,6 +4,7 @@ import { supabase } from '../services/supabase';
 import { Session, User } from '@supabase/supabase-js';
 import { TenantSettings } from '../services/types';
 import { DEFAULT_TENANT_SETTINGS, resolveTenantId } from '../config/tenant';
+import { applyBrandThemeToRoot } from '../utils/colorExtractor';
 
 export interface UserProfile {
     id: string;
@@ -85,16 +86,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const updateRootBrandTheme = (primary?: string, secondary?: string) => {
-        if (typeof document === 'undefined') return;
-        const root = document.documentElement;
-        const brandColor = primary && primary.startsWith('#') ? primary : '#d81818';
-        root.style.setProperty('--brand-primary', brandColor);
-        // Gera variações úteis para sombras, bordas e efeitos
-        root.style.setProperty('--brand-primary-light', brandColor + 'dd');
-        root.style.setProperty('--brand-primary-dark', brandColor);
-        if (secondary) {
-            root.style.setProperty('--brand-secondary', secondary);
-        }
+        applyBrandThemeToRoot(primary, secondary);
     };
 
     const fetchTenantSettings = async (orgId?: string | null) => {
