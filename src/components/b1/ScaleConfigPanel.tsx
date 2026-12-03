@@ -170,7 +170,7 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                 <button
                     onClick={() => {
                         if (stats.membros === 0) {
-                            alert('⚠️ Adicione militares às turmas antes de publicar!');
+                            alert('⚠️ Adicione integrantes às equipes/guarnições antes de publicar!');
                             return;
                         }
                         onPublish(month, shiftType, anchorDate, getMonthsForPeriodo());
@@ -178,7 +178,7 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                     disabled={stats.membros === 0}
                     className={`px-8 py-3.5 font-black text-xs rounded-xl transition-all uppercase tracking-widest ${stats.membros === 0 ? 'bg-stone-300 text-stone-500 cursor-not-allowed' : 'bg-primary text-white hover:shadow-lg shadow-primary/20'}`}
                 >
-                    Projetar e Publicar Escala
+                    Projetar e Publicar Escala ({periodoLabel()})
                 </button>
             </div>
         </div>

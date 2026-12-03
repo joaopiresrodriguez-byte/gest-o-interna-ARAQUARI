@@ -4,6 +4,7 @@ import { ModalEdicao } from '../shared/ModalEdicao';
 import { ActionButton } from '../ui/Icons';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { Personnel } from '../../services/types';
+import { useAuth } from '../../context/AuthContext';
 
 
 interface Militar {
@@ -36,6 +37,7 @@ const mapNomeToCodigo = (nome: string) => {
 };
 
 export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarnicoes: number, totalMembros: number) => void }) {
+  const { organization } = useAuth();
   const [guarnicoes, setGuarnicoes] = useState<Guarnicao[]>([]);
   const [militaresDisponiveis, setMilitares] = useState<Militar[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -85,12 +87,13 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
 
       // Se a organização ainda não possui guarnições cadastradas, cria as 4 guarnições padrão
       let guarnicoesList = gData || [];
-      if (!gError && guarnicoesList.length === 0) {
+      if (!gError && guarnicoesList.length === 0 && organization?.id) {
+        const baseDate = new Date().toISOString().split('T')[0];
         const defaultGuarnicoes = [
-          { nome: 'Guarnição A' },
-          { nome: 'Guarnição B' },
-          { nome: 'Guarnição C' },
-          { nome: 'Guarnição D' },
+          { nome: 'Guarnição A', cor: 'green', cor_hex: '#16a34a', data_ancora: baseDate, organization_id: organization.id },
+          { nome: 'Guarnição B', cor: 'blue', cor_hex: '#2563eb', data_ancora: baseDate, organization_id: organization.id },
+          { nome: 'Guarnição C', cor: 'yellow', cor_hex: '#ca8a04', data_ancora: baseDate, organization_id: organization.id },
+          { nome: 'Guarnição D', cor: 'red', cor_hex: '#dc2626', data_ancora: baseDate, organization_id: organization.id },
         ];
         const { data: insertedG, error: insErr } = await supabase
           .from('guarnicoes')
