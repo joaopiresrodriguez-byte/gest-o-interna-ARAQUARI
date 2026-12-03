@@ -1,9 +1,19 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import * as Sentry from '@sentry/react';
 import App from './App';
 import './index.css';
 import { startSyncScheduler } from './services/syncScheduler';
 import { registerSW } from 'virtual:pwa-register';
+
+const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    environment: import.meta.env.MODE,
+    tracesSampleRate: 0.2,
+  });
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
