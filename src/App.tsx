@@ -7,6 +7,7 @@ import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import NotificationBell from './components/NotificationBell';
 import InstallBanner from './components/shared/InstallBanner';
 import { DEFAULT_TENANT_CONTEXT } from './config/tenant';
+import { CommandPalette } from './components/saas/CommandPalette';
 
 // Lazy loading de páginas para code splitting
 const DashboardAvisos = lazy(() => import('./pages/DashboardAvisos'));
@@ -219,6 +220,7 @@ const AppLayout: React.FC = () => {
       )}
 
       {/* ── SIDEBAR ── Fixed gaveta on mobile, relative on desktop */}
+      <CommandPalette />
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 w-72 bg-brand-dark backdrop-blur-xl border-r border-white/10 flex flex-col h-full flex-shrink-0 shadow-2xl
