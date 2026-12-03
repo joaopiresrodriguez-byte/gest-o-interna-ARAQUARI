@@ -25,7 +25,7 @@ const InstrucaoB3: React.FC = () => {
   const [resObservacoes, setResObservacoes] = useState<string>('');
   const [resSalvando, setResSalvando] = useState<boolean>(false);
 
-  const { profile, user } = useAuth();
+  const { profile, user, tenantSettings } = useAuth();
 
   // Hook de edição universal para Matérias B3
   const {

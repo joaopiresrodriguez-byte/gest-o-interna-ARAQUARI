@@ -280,7 +280,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PatrimonioB4: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, tenantSettings } = useAuth();
   const isGestorB4 = Boolean(profile?.is_manager || profile?.p_logistica === 'editor');
   const [activeTab, setActiveTab] = useState<'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph'>('missoes');
   const [searchTerm, setSearchTerm] = useState("");

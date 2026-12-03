@@ -83,8 +83,26 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
         console.error('Supabase mError:', mError);
       }
 
-      if (gData) {
-        const formatadas = gData.map((g: any) => ({
+      // Se a organização ainda não possui guarnições cadastradas, cria as 4 guarnições padrão
+      let guarnicoesList = gData || [];
+      if (!gError && guarnicoesList.length === 0) {
+        const defaultGuarnicoes = [
+          { nome: 'Guarnição A' },
+          { nome: 'Guarnição B' },
+          { nome: 'Guarnição C' },
+          { nome: 'Guarnição D' },
+        ];
+        const { data: insertedG, error: insErr } = await supabase
+          .from('guarnicoes')
+          .insert(defaultGuarnicoes)
+          .select('id, nome');
+        if (!insErr && insertedG) {
+          guarnicoesList = insertedG.map((g: any) => ({ ...g, guarnicao_membros: [] }));
+        }
+      }
+
+      if (guarnicoesList) {
+        const formatadas = guarnicoesList.map((g: any) => ({
           id: g.id,
           nome: g.nome,
           codigo: mapNomeToCodigo(g.nome),
