@@ -533,7 +533,7 @@ const ExportSection: React.FC<Props> = ({
 
         html += `
   <div className="footer">
-    Documento extraído do Sistema de Gestão Interna CBMSC Araquari em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}.
+    Documento extraído do Sistema de Gestão Interna ${tenantSettings?.unit_name || organization?.name || 'CBMSC Araquari'} em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}.
   </div>
 </body>
 </html>`;
@@ -1032,7 +1032,7 @@ const ExportSection: React.FC<Props> = ({
 <div className="obs-title">OBSERVAÇÕES ESPECÍFICAS PARA O CHEFE DE SOCORRO</div>
 <div className="obs-box">${observacoesChefe || ''}</div>
 
-<div className="data-local">Araquari, ${formatFullDay(d)} de ${d.getFullYear()}.</div>
+<div className="data-local">${tenantSettings?.city_name || 'Araquari'}, ${formatFullDay(d)} de ${d.getFullYear()}.</div>
 
 <!-- Assinaturas -->
 <table className="signatures-table">
@@ -1281,7 +1281,7 @@ const ExportSection: React.FC<Props> = ({
                                     <h4 className="font-black text-base text-gray-800">DOCUMENTO 2 — Escala de Serviço 24x72</h4>
                                 </div>
                                 <p className="text-xs text-gray-500 mb-3">
-                                    Destinado ao <b>efetivo operacional</b> (2º Pelotão de Bombeiros Militar de Araquari). Os nomes são <b>preenchidos automaticamente</b> de acordo com a escala publicada do dia, permitindo ajustar quem assume cada função.
+                                    Destinado ao <b>efetivo operacional</b> (${tenantSettings?.unit_name || organization?.name || 'Unidade Operacional'}). Os nomes são <b>preenchidos automaticamente</b> de acordo com a escala publicada do dia, permitindo ajustar quem assume cada função.
                                 </p>
 
                                 <div className="space-y-3 text-xs">
