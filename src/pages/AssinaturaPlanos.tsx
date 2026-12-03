@@ -36,6 +36,9 @@ const AssinaturaPlanos: React.FC = () => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [usage, setUsage] = useState({ personnel: 0, fleet: 0, users: 0 });
   const [loadingCheckout, setLoadingCheckout] = useState<string | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('preco');
+  const [processingCancel, setProcessingCancel] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -234,6 +237,83 @@ const AssinaturaPlanos: React.FC = () => {
             );
           })}
         </div>
+
+        {!isLifetime && (
+          <div className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-black text-stone-800">Gerenciar Assinatura</h3>
+              <p className="text-xs text-stone-500">Precisa pausar a operação, reduzir para o plano Starter ou cancelar?</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCancelModal(true)}
+              className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors self-start sm:self-auto"
+            >
+              Opções de Cancelamento / Pausa
+            </button>
+          </div>
+        )}
+
+        {showCancelModal && (
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowCancelModal(false)}>
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-stone-200" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-black text-stone-900">Antes de cancelar...</h3>
+                <button type="button" onClick={() => setShowCancelModal(false)} className="text-stone-400 hover:text-stone-700 font-bold text-lg">×</button>
+              </div>
+              <p className="text-xs text-stone-600">
+                Você pode manter seus dados e histórico intactos fazendo downgrade para o <strong>Starter</strong> ou pausando por 30 dias.
+              </p>
+              <div>
+                <label className="text-[10px] font-black uppercase text-stone-500 block mb-1">Motivo principal</label>
+                <select
+                  value={cancelReason}
+                  onChange={e => setCancelReason(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-stone-200 text-xs font-bold bg-stone-50"
+                >
+                  <option value="preco">Valor da mensalidade acima do orçamento</option>
+                  <option value="uso">Baixo uso da equipe no momento</option>
+                  <option value="recursos">Faltou algum recurso específico</option>
+                  <option value="outro">Outro motivo</option>
+                </select>
+              </div>
+              <div className="space-y-2 pt-2">
+                <button
+                  type="button"
+                  disabled={processingCancel}
+                  onClick={async () => {
+                    setShowCancelModal(false);
+                    await handleSubscribe('starter');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-primary text-on-primary text-xs font-black hover:brightness-110 transition-all"
+                >
+                  Fazer Downgrade para Starter (Economizar)
+                </button>
+                <button
+                  type="button"
+                  disabled={processingCancel || !organization?.id}
+                  onClick={async () => {
+                    if (!organization?.id) return;
+                    setProcessingCancel(true);
+                    try {
+                      await supabase.from('organizations').update({ subscription_status: 'canceled' }).eq('id', organization.id);
+                      toast.success('Solicitação registrada. Seus dados permanecem preservados.');
+                      await refreshOrganization();
+                      setShowCancelModal(false);
+                    } catch {
+                      toast.error('Não foi possível registrar o cancelamento.');
+                    } finally {
+                      setProcessingCancel(false);
+                    }
+                  }}
+                  className="w-full py-2.5 rounded-xl border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 transition-all"
+                >
+                  {processingCancel ? 'Processando...' : 'Confirmar Cancelamento'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

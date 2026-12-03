@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import * as Sentry from '@sentry/react';
 // accessibility: placeholder / aria-label - This file context does not render HTML forms directly.
 import { supabase } from '../services/supabase';
 import { Session, User } from '@supabase/supabase-js';
@@ -158,6 +159,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             if (orgRes.data) {
                 setOrganization(orgRes.data as Organization);
+                Sentry.setTag('organization_id', (orgRes.data as Organization).id);
                 const { data: planData } = await supabase
                     .from('saas_plans')
                     .select('*')
