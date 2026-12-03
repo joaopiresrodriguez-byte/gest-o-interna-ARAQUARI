@@ -128,7 +128,8 @@ serve(async (req) => {
 
   try {
     const payload = await req.json();
-    const { action, escalas, personnel } = payload;
+    const { action, escalas, personnel, calendarId } = payload;
+    const targetCalendarId = calendarId || CALENDAR_ID;
 
     if (!SERVICE_ACCOUNT) {
       return new Response(

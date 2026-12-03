@@ -25,8 +25,12 @@ const BcIntencaoPublica = lazy(() => import('./pages/BcIntencaoPublica').then(m 
 const SolicitarApoioPublico = lazy(() => import('./pages/SolicitarApoioPublico'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const AcessoPendente = lazy(() => import('./pages/AcessoPendente'));
+const AssinaturaPlanos = lazy(() => import('./pages/AssinaturaPlanos'));
+const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
+const PortalColaborador = lazy(() => import('./pages/PortalColaborador'));
 
 import ChangePasswordModal from './components/ChangePasswordModal';
+import { TrialExpiredScreen } from './components/saas/TrialExpiredScreen';
 
 
 
@@ -126,7 +130,7 @@ const BottomNavItem = React.memo<{
 BottomNavItem.displayName = 'BottomNavItem';
 
 const AppLayout: React.FC = () => {
-  const { signOut, user, profile, tenantSettings, profileError } = useAuth();
+  const { signOut, user, profile, organization, daysLeftInTrial, isSubscriptionBlocked, tenantSettings, profileError } = useAuth();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = React.useState(false);
   const [sidebarAberta, setSidebarAberta] = React.useState(false);
   const userName = user?.email?.split('@')[0] || 'Usuário';
@@ -142,6 +146,8 @@ const AppLayout: React.FC = () => {
     '/logistica': 'B4 — Logística',
     '/social': 'B5 — Rel. Públicas',
     '/gestao': 'Gestão de Acessos',
+    '/assinatura': 'Assinatura & Planos',
+    '/super-admin': 'Super Admin',
   };
   const currentModuleLabel = routeLabels[location.pathname] ?? 'Gestão Interna';
 
@@ -232,7 +238,7 @@ const AppLayout: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <h1 className="text-white text-xs font-black leading-tight tracking-wider uppercase">Gestão Interna</h1>
               <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                {DEFAULT_TENANT_CONTEXT.planTier}
+                {organization?.plan_tier || DEFAULT_TENANT_CONTEXT.planTier}
               </span>
             </div>
             <h1 className="text-primary text-[11px] font-bold leading-tight tracking-wider uppercase truncate mt-0.5" title={`${tenantSettings?.unit_name || 'Gestão'} - ${tenantSettings?.station_name || 'Unidade'}`}>
@@ -255,8 +261,14 @@ const AppLayout: React.FC = () => {
 
         {/* Navigation links */}
         <nav className="flex-1 overflow-y-auto py-5 flex flex-col gap-1 px-3">
+          {profile?.is_super_admin && (
+            <SidebarLink to="/super-admin" icon="monitoring" label="SUPER ADMIN (SAAS)" onNavigate={fecharSidebar} />
+          )}
           {profile?.is_manager && (
             <SidebarLink to="/gestao" icon="admin_panel_settings" label="GESTÃO DE ACESSOS" onNavigate={fecharSidebar} />
+          )}
+          {profile?.is_manager && organization?.subscription_status !== 'lifetime' && (
+            <SidebarLink to="/assinatura" icon="workspace_premium" label="ASSINATURA & PLANO" onNavigate={fecharSidebar} />
           )}
           {profile?.p_avisos && <SidebarLink to="/avisos" icon="notifications_active" label="AVISOS" onNavigate={fecharSidebar} />}
           {profile?.p_operacional && <SidebarLink to="/operacional" icon="assignment" label="OPERACIONAL" onNavigate={fecharSidebar} />}
@@ -266,6 +278,17 @@ const AppLayout: React.FC = () => {
           {profile?.p_logistica && <SidebarLink to="/logistica" icon="local_shipping" label="B4 - LOGÍSTICA" onNavigate={fecharSidebar} />}
           {profile?.p_social && <SidebarLink to="/social" icon="campaign" label="B5 - REL. PÚBLICAS" onNavigate={fecharSidebar} />}
         </nav>
+
+        {daysLeftInTrial !== null && (
+          <NavLink
+            to="/assinatura"
+            onClick={fecharSidebar}
+            className="mx-3 mb-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 hover:bg-amber-500/25 transition-all flex items-center justify-between text-[11px] font-bold"
+          >
+            <span>Trial Pro • {daysLeftInTrial}d restantes</span>
+            <span className="underline text-[10px]">Assinar</span>
+          </NavLink>
+        )}
 
         {/* Sidebar Footer — user actions */}
         <div className="p-3 border-t border-white/10 bg-white/[0.01] flex flex-col gap-1">
@@ -319,25 +342,31 @@ const AppLayout: React.FC = () => {
 
         {/* ── ROUTE CONTENT ── */}
         <main key={location.pathname} className="flex-1 overflow-y-auto overflow-x-hidden bg-gray-100 relative pb-16 md:pb-0 animate-page-in">
-          <RouteErrorBoundary>
-            <Suspense fallback={<LoadingFallback />}>
-              <Routes>
-                <Route path="/" element={<Navigate to="/avisos" replace />} />
+          {isSubscriptionBlocked && location.pathname !== '/assinatura' ? (
+            <TrialExpiredScreen />
+          ) : (
+            <RouteErrorBoundary>
+              <Suspense fallback={<LoadingFallback />}>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/avisos" replace />} />
 
-                {profile?.is_manager && <Route path="/gestao" element={<GestaoUsuarios />} />}
+                  {profile?.is_super_admin && <Route path="/super-admin" element={<SuperAdmin />} />}
+                  {profile?.is_manager && <Route path="/gestao" element={<GestaoUsuarios />} />}
+                  {profile?.is_manager && <Route path="/assinatura" element={<AssinaturaPlanos />} />}
 
-                <Route path="/avisos" element={profile?.p_avisos ? <DashboardAvisos /> : <Navigate to="/" replace />} />
-                <Route path="/operacional" element={profile?.p_operacional ? <Operacional /> : <Navigate to="/" replace />} />
-                <Route path="/ssci" element={profile?.p_ssci ? <SSCI /> : <Navigate to="/" replace />} />
-                <Route path="/pessoal" element={profile?.p_pessoal ? <PessoalB1 /> : <Navigate to="/" replace />} />
-                <Route path="/instrucao" element={profile?.p_instrucao ? <InstrucaoB3 /> : <Navigate to="/" replace />} />
-                <Route path="/logistica" element={profile?.p_logistica ? <PatrimonioB4 /> : <Navigate to="/" replace />} />
-                <Route path="/social" element={profile?.p_social ? <SocialB5 /> : <Navigate to="/" replace />} />
+                  <Route path="/avisos" element={profile?.p_avisos ? <DashboardAvisos /> : <Navigate to="/" replace />} />
+                  <Route path="/operacional" element={profile?.p_operacional ? <Operacional /> : <Navigate to="/" replace />} />
+                  <Route path="/ssci" element={profile?.p_ssci ? <SSCI /> : <Navigate to="/" replace />} />
+                  <Route path="/pessoal" element={profile?.p_pessoal ? <PessoalB1 /> : <Navigate to="/" replace />} />
+                  <Route path="/instrucao" element={profile?.p_instrucao ? <InstrucaoB3 /> : <Navigate to="/" replace />} />
+                  <Route path="/logistica" element={profile?.p_logistica ? <PatrimonioB4 /> : <Navigate to="/" replace />} />
+                  <Route path="/social" element={profile?.p_social ? <SocialB5 /> : <Navigate to="/" replace />} />
 
-                <Route path="*" element={<Navigate to="/avisos" replace />} />
-              </Routes>
-            </Suspense>
-          </RouteErrorBoundary>
+                  <Route path="*" element={<Navigate to="/avisos" replace />} />
+                </Routes>
+              </Suspense>
+            </RouteErrorBoundary>
+          )}
         </main>
 
         {/* ── BOTTOM NAVIGATION (mobile only) ── Glassmorphism */}
@@ -454,6 +483,14 @@ const App: React.FC = () => {
               element={
                 <Suspense fallback={<LoadingFallback message="Carregando formulário de solicitação de apoio..." />}>
                   <SolicitarApoioPublico />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/meu-plantao"
+              element={
+                <Suspense fallback={<LoadingFallback message="Carregando portal individual..." />}>
+                  <PortalColaborador />
                 </Suspense>
               }
             />

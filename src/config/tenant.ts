@@ -37,6 +37,13 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
   primary_color: '#b91c1c',
   secondary_color: '#78350f',
   logo_url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBhhkhZqDlWCkshTqvj49ObzKfPKSTNrk8jLEZpSAaoyFHhzejl3L6l_g1NZkZ1gen8Ccn-QS-xmIystBvz0nu1WNiaYjR6bzF-KWFnnv8i2Urv0at8T9f6Hg63iDrqbXlk8h3V7o8n_Vmv3XOVphoOEnBGSIDkK--xG2SN7JQLLCSPmxhXDvnN0uylpKXjNigsF67qeaR9VnBDdq5rdbRO6xnEAV-CFm-cpQjJrc9-a2p3GCLfDptK5_wDNtMtVoHgBNvUPuycbYU',
+  terminology: {
+    member_singular: 'Militar',
+    member_plural: 'Militares',
+    volunteer_label: 'BC',
+    base_label: 'PBM ARAQUARI',
+  },
+  onboarding_completed: true,
 };
 
 /**

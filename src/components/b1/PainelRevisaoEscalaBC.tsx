@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { bcEscalaService } from '../../services/bcEscalaService';
 import { BcCiclo, BcIntencao, BcSelecionado, Personnel } from '../../services/types';
+import { useAuth } from '../../context/AuthContext';
 
 export const PainelRevisaoEscalaBC: React.FC = () => {
+  const { organization, tenantSettings } = useAuth();
   const [mesRef, setMesRef] = useState<string>(() => {
     const agora = new Date();
     let m = agora.getMonth() + 2; // padrão próximo mês se próximo do dia 20
@@ -116,10 +118,14 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
   // Copiar Link Coletivo do Mês atual
   const handleCopiarLinkColetivo = () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gest-o-interna-araquari.vercel.app';
-    const link = `${origin}/bc-intencao?mes=${mesRef}`;
+    const orgParam = organization?.slug && organization.slug !== 'cbmsc-araquari'
+      ? `&org=${encodeURIComponent(organization.slug)}`
+      : '';
+    const link = `${origin}/bc-intencao?mes=${mesRef}${orgParam}`;
     const [ano, mes] = mesRef.split('-');
+    const unitTitle = tenantSettings?.unit_name || organization?.name || 'CBMSC Araquari';
     const msg =
-      `🔥 *CBMSC Araquari — Escala de Bombeiros Comunitários*\n\n` +
+      `🔥 *${unitTitle} — Escala de Voluntários / BC*\n\n` +
       `Estão abertas as intenções de serviço para o mês de *${mes}/${ano}*.\n\n` +
       `👉 *Acesse o link abaixo, selecione seu nome e confirme seu CPF para informar suas disponibilidades:*\n` +
       `${link}\n\n` +

@@ -17,25 +17,25 @@ const AcessoPendente: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center relative bg-gray-900 overflow-hidden">
-            {/* Background with overlay */}
+        <div className="min-h-screen w-full flex items-center justify-center relative bg-slate-950 overflow-hidden px-4">
+            {/* Background Executivo */}
             <div
-                className="absolute inset-0 z-0 bg-cover bg-center"
-                style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1555529733-0e670560f7e1?q=80&w=2670&auto=format&fit=crop")' }}
-            >
-                <div className="absolute inset-0 bg-gradient-to-tr from-red-900/90 to-black/60 backdrop-blur-[2px]" />
-            </div>
+                className="absolute inset-0 z-0 opacity-30 pointer-events-none"
+                style={{
+                    background: 'radial-gradient(circle at 20% 20%, var(--brand-primary), transparent 45%), radial-gradient(circle at 80% 80%, var(--brand-primary), transparent 45%)',
+                }}
+            />
 
             {/* Card */}
-            <div className="relative z-10 w-full max-w-md p-8 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-500">
+            <div className="relative z-10 w-full max-w-md p-8 bg-white/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-300">
                 <div className="flex flex-col items-center mb-8">
-                    <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-red-100">
-                        <span className="material-symbols-outlined text-4xl text-white">local_fire_department</span>
+                    <div className="w-16 h-16 bg-primary text-on-primary rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+                        <span className="material-symbols-outlined text-3xl">shield_with_heart</span>
                     </div>
                     <h1 className="text-2xl font-black text-gray-800 uppercase tracking-tight text-center">
                         Gestão Interna
                     </h1>
-                    <p className="text-sm font-bold text-primary uppercase tracking-widest">CBMSC Araquari</p>
+                    <p className="text-xs font-bold text-primary uppercase tracking-widest mt-0.5">Acesso em Análise</p>
                 </div>
 
                 {/* Status Icon */}
@@ -62,14 +62,14 @@ const AcessoPendente: React.FC = () => {
 
                 <button
                     onClick={handleSair}
-                    className="w-full py-3 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-800 hover:to-red-700 text-white font-bold rounded-lg shadow-lg shadow-red-900/20 transform transition-all active:scale-95 flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-primary text-on-primary hover:brightness-110 font-bold rounded-xl shadow-md transform transition-all active:scale-95 flex items-center justify-center gap-2"
                 >
                     <span className="material-symbols-outlined text-lg">logout</span>
                     Sair
                 </button>
 
                 <div className="mt-6 text-center border-t border-gray-100 pt-4">
-                    <p className="text-[10px] text-gray-400">© 2026 Corpo de Bombeiros Militar de Santa Catarina</p>
+                    <p className="text-[10px] text-gray-400">© 2026 Sistema Integrado de Gestão Interna</p>
                 </div>
             </div>
         </div>

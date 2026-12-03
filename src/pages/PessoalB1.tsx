@@ -1116,6 +1116,20 @@ const PessoalB1: React.FC = () => {
                               <td className="px-4 py-3 text-center text-[10px]">{p.cnh_expiry_date ? <span className={isDateExpired(p.cnh_expiry_date) ? 'text-red-600 font-black' : ''}>{formatLocalDate(p.cnh_expiry_date)}</span> : '—'}</td>
                               <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
                                 <div className="flex gap-1 justify-center items-center">
+                                  {p.portal_token && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const url = `${window.location.origin}/meu-plantao?token=${p.portal_token}`;
+                                        navigator.clipboard?.writeText(url);
+                                        toast.success(`Link do portal de ${p.war_name || p.name} copiado!`);
+                                      }}
+                                      className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                                      title="Copiar link individual do Portal do Colaborador"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">badge</span>
+                                    </button>
+                                  )}
                                   <ActionButton
                                     variant="alteration"
                                     size="sm"
@@ -1169,6 +1183,20 @@ const PessoalB1: React.FC = () => {
                               <td className="px-4 py-3 text-center text-[10px]">{p.cnh_expiry_date ? <span className={isDateExpired(p.cnh_expiry_date) ? 'text-red-600 font-black' : ''}>{formatLocalDate(p.cnh_expiry_date)}</span> : '—'}</td>
                               <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
                                 <div className="flex gap-1 justify-center items-center">
+                                  {p.portal_token && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const url = `${window.location.origin}/meu-plantao?token=${p.portal_token}`;
+                                        navigator.clipboard?.writeText(url);
+                                        toast.success(`Link do portal de ${p.war_name || p.name} copiado!`);
+                                      }}
+                                      className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                                      title="Copiar link individual do Portal do Colaborador"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">badge</span>
+                                    </button>
+                                  )}
                                   <ActionButton
                                     variant="alteration"
                                     size="sm"
@@ -1667,7 +1695,10 @@ const PessoalB1: React.FC = () => {
                           </button>
                           <button
                             onClick={() => {
-                              const publicUrl = `${window.location.origin}/escala-publica?mes=${scaleMonth}`;
+                              const orgParam = organization?.slug && organization.slug !== 'cbmsc-araquari'
+                                ? `&org=${encodeURIComponent(organization.slug)}`
+                                : '';
+                              const publicUrl = `${window.location.origin}/escala-publica?mes=${scaleMonth}${orgParam}`;
                               if (navigator.clipboard) {
                                 navigator.clipboard.writeText(publicUrl).then(() => {
                                   toast.success('Link público da escala copiado com sucesso!');

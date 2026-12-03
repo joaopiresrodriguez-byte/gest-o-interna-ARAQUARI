@@ -98,7 +98,9 @@ const AuthCallback: React.FC = () => {
             }
 
             // PASSO 3: Usuário completamente novo — criar perfil pendente
-            // organization_id padrão (CBMSC Araquari) — gestor pode mover para outra org depois
+            // Usa o convite salvo antes do OAuth (se houver), ou fallback seguro para org padrão (CBMSC Araquari)
+            const invitedOrgId = localStorage.getItem('sig_invited_org_id') || '00000000-0000-0000-0000-000000000001';
+            localStorage.removeItem('sig_invited_org_id');
             setStatusMsg('Registrando solicitação de acesso...');
             await supabase
                 .from('profiles')
@@ -111,7 +113,7 @@ const AuthCallback: React.FC = () => {
                     role: 'pendente',
                     provider: 'google',
                     is_manager: false,
-                    organization_id: '00000000-0000-0000-0000-000000000001',
+                    organization_id: invitedOrgId,
                     created_at: new Date().toISOString()
                 });
 

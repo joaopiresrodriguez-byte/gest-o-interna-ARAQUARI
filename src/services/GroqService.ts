@@ -25,10 +25,141 @@ const getApiKey = () => {
     return localKey || env.VITE_GROQ_API_KEY || "";
 }
 
-const groq = new Groq({
-    apiKey: getApiKey(),
-    dangerouslyAllowBrowser: true
-});
+type AiRequestContext = {
+    feature?: 'ssci_analysis' | 'ssci_chat' | 'b5_release';
+    orgName?: string;
+    aiProfile?: string;
+};
+
+let pendingAiContext: AiRequestContext = {};
+
+export function setGroqRequestContext(ctx: AiRequestContext) {
+    pendingAiContext = { ...ctx };
+}
+
+const getAdaptiveDirective = (ctx: AiRequestContext): string => {
+    if (!ctx.orgName) return '';
+    const profile = (ctx.aiProfile || '').toLowerCase();
+    const isDefaultCbmsc = profile === 'cbmsc' || ctx.orgName.toLowerCase().includes('araquari');
+    if (isDefaultCbmsc) return '';
+    return `\n\n[CONTEXTO ORGANIZACIONAL MULTI-TENANT]: Você está atendendo à organização "${ctx.orgName}" (perfil operacional: "${ctx.aiProfile || 'geral'}"). Adapte a linguagem, saudações e referências institucionais para esta organização em vez de usar nomes de unidades externas, mantendo rigor técnico nas normativas e documentos anexados.\n`;
+};
+
+const groq = {
+    chat: {
+        completions: {
+            create: async (params: {
+                messages: Array<{ role: string; content: string }>;
+                model?: string;
+                temperature?: number;
+                max_tokens?: number;
+                [key: string]: any;
+            }) => {
+                const ctx = pendingAiContext;
+                pendingAiContext = {};
+
+                const directive = getAdaptiveDirective(ctx);
+                const messages = (params.messages || []).map((m, idx) =>
+                    idx === 0 && m.role === 'system' && directive
+                        ? { ...m, content: `${m.content}${directive}` }
+                        : m
+                );
+
+                try {
+                    const { supabase } = await import('./supabase');
+                    const { data: sessionData } = await supabase.auth.getSession();
+
+                    if (sessionData?.session?.access_token) {
+                        const { data, error } = await supabase.functions.invoke('ai-gateway', {
+                            body: {
+                                feature: ctx.feature || 'ssci_chat',
+                                messages,
+                                model: params.model || 'llama-3.3-70b-versatile',
+                                temperature: params.temperature ?? 0.2,
+                                max_tokens: params.max_tokens ?? 3000,
+                            },
+                        });
+
+                        if (!error && data?.content) {
+                            return {
+                                choices: [{ message: { content: data.content } }],
+                                model: data.model || params.model || 'llama-3.3-70b-versatile',
+                                usage: data.usage,
+                            };
+                        }
+
+                        if (error) {
+                            const status = (error as any)?.context?.status;
+                            if (status === 402 || status === 403 || status === 429) {
+                                let errPayload: any = null;
+                                try {
+                                    errPayload = await (error as any).context.clone().json();
+                                } catch {
+                                    // ignore parse failure
+                                }
+                                throw new Error(
+                                    errPayload?.message ||
+                                    errPayload?.error ||
+                                    'Recurso de IA bloqueado ou limite mensal do plano atingido.'
+                                );
+                            }
+                            console.warn('[GroqService] ai-gateway indisponível, acionando fallback client-side:', error.message);
+                        }
+                    }
+                } catch (gwErr: any) {
+                    const msg = String(gwErr?.message || '');
+                    if (
+                        msg.includes('Plano') ||
+                        msg.includes('Limite') ||
+                        msg.includes('bloqueado') ||
+                        msg.includes('SUBSCRIPTION') ||
+                        msg.includes('TRIAL_EXPIRED') ||
+                        msg.includes('FEATURE_LOCKED') ||
+                        msg.includes('AI_QUOTA_EXCEEDED')
+                    ) {
+                        throw gwErr;
+                    }
+                    console.warn('[GroqService] Fallback para Groq client-side:', msg);
+                }
+
+                const apiKey = getApiKey();
+                if (!apiKey) {
+                    throw new Error('Chave de IA (Groq) não configurada no servidor nem nas configurações locais.');
+                }
+
+                const client = new Groq({ apiKey, dangerouslyAllowBrowser: true });
+                const completion = await client.chat.completions.create({
+                    ...params,
+                    messages: messages as any,
+                });
+
+                try {
+                    const { supabase } = await import('./supabase');
+                    const { data: { user } } = await supabase.auth.getUser();
+                    if (user) {
+                        const { data: prof } = await supabase
+                            .from('profiles')
+                            .select('organization_id')
+                            .eq('id', user.id)
+                            .maybeSingle();
+                        if (prof?.organization_id) {
+                            await supabase.from('ai_usage_logs').insert({
+                                organization_id: prof.organization_id,
+                                user_id: user.id,
+                                feature: ctx.feature || 'ssci_chat',
+                                tokens_estimate: (completion as any)?.usage?.total_tokens || 500,
+                            });
+                        }
+                    }
+                } catch {
+                    // Log best-effort em modo fallback
+                }
+
+                return completion;
+            }
+        }
+    }
+};
 
 export const GroqService = {
     analisarRequerimentoComGroq: async (dados: AnalysisInput, documentosLocais: any[]) => {

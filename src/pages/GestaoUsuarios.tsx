@@ -47,7 +47,7 @@ const MODULES = [
 ];
 
 const GestaoUsuarios: React.FC = () => {
-    const { profile: loggedProfile, tenantSettings, refreshTenantSettings } = useAuth();
+    const { profile: loggedProfile, organization, tenantSettings, refreshTenantSettings, refreshOrganization } = useAuth();
     const [activeTab, setActiveTab] = useState<'usuarios' | 'empresa'>('usuarios');
     const [profiles, setProfiles] = useState<ProfileWithStatus[]>([]);
     const [pendentes, setPendentes] = useState<ProfileWithStatus[]>([]);
@@ -66,6 +66,14 @@ const GestaoUsuarios: React.FC = () => {
         primary_color: tenantSettings?.primary_color || '#b91c1c',
         secondary_color: tenantSettings?.secondary_color || '#78350f',
         custom_domain: tenantSettings?.custom_domain || '',
+        member_singular: tenantSettings?.terminology?.member_singular || 'Militar',
+        member_plural: tenantSettings?.terminology?.member_plural || 'Militares',
+        volunteer_label: tenantSettings?.terminology?.volunteer_label || 'BC',
+        base_label: tenantSettings?.terminology?.base_label || tenantSettings?.station_name || 'Sede',
+        whatsapp_chefe_socorro: organization?.integrations_config?.whatsapp_chefe_socorro || '',
+        whatsapp_comandante: organization?.integrations_config?.whatsapp_comandante || '',
+        whatsapp_b4: organization?.integrations_config?.whatsapp_b4 || '',
+        ai_profile: organization?.integrations_config?.ai_profile || 'generic_fire',
     });
     const [salvandoSettings, setSalvandoSettings] = useState(false);
     const [detectedPalette, setDetectedPalette] = useState<string[]>([]);
@@ -79,24 +87,41 @@ const GestaoUsuarios: React.FC = () => {
         try {
             const extracted = await extractColorsFromImage(file);
             setDetectedPalette(extracted.palette);
+            const orgId = resolveTenantId(loggedProfile?.organization_id);
 
-            // Redimensionar imagem para DataURL leve (max 256px) para salvar direto sem depender de bucket externo
             const reader = new FileReader();
-            reader.onload = () => {
+            reader.onload = async () => {
                 const img = new Image();
-                img.onload = () => {
+                img.onload = async () => {
                     const maxDim = 256;
                     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
                     const canvas = document.createElement('canvas');
                     canvas.width = Math.round(img.width * scale);
                     canvas.height = Math.round(img.height * scale);
                     const ctx = canvas.getContext('2d');
+                    let finalLogoUrl = '';
+
                     if (ctx) {
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const dataUrl = canvas.toDataURL('image/png', 0.9);
+                        // Tentar enviar para CDN do Supabase Storage; fallback seguro para DataURL
+                        const blob: Blob | null = await new Promise(res => canvas.toBlob(res, 'image/png', 0.92));
+                        if (blob) {
+                            const filePath = `${orgId}/logo-${Date.now()}.png`;
+                            const { error: upErr } = await supabase.storage
+                                .from('tenant-assets')
+                                .upload(filePath, blob, { upsert: true, contentType: 'image/png' });
+                            if (!upErr) {
+                                const { data: pubData } = supabase.storage.from('tenant-assets').getPublicUrl(filePath);
+                                finalLogoUrl = pubData.publicUrl;
+                            }
+                        }
+                        if (!finalLogoUrl) {
+                            finalLogoUrl = canvas.toDataURL('image/png', 0.9);
+                        }
+
                         setFormSettings(prev => ({
                             ...prev,
-                            logo_url: dataUrl,
+                            logo_url: finalLogoUrl,
                             primary_color: extracted.primary,
                             secondary_color: extracted.secondary,
                         }));
@@ -126,34 +151,66 @@ const GestaoUsuarios: React.FC = () => {
                 primary_color: tenantSettings.primary_color || '#b91c1c',
                 secondary_color: tenantSettings.secondary_color || '#78350f',
                 custom_domain: tenantSettings.custom_domain || '',
+                member_singular: tenantSettings.terminology?.member_singular || 'Militar',
+                member_plural: tenantSettings.terminology?.member_plural || 'Militares',
+                volunteer_label: tenantSettings.terminology?.volunteer_label || 'BC',
+                base_label: tenantSettings.terminology?.base_label || tenantSettings.station_name || 'Sede',
+                whatsapp_chefe_socorro: organization?.integrations_config?.whatsapp_chefe_socorro || '',
+                whatsapp_comandante: organization?.integrations_config?.whatsapp_comandante || '',
+                whatsapp_b4: organization?.integrations_config?.whatsapp_b4 || '',
+                ai_profile: organization?.integrations_config?.ai_profile || 'generic_fire',
             });
         }
-    }, [tenantSettings]);
+    }, [tenantSettings, organization]);
 
     const handleSalvarSettings = async (e: React.FormEvent) => {
         e.preventDefault();
         setSalvandoSettings(true);
         try {
             const orgId = resolveTenantId(loggedProfile?.organization_id);
-            const { error } = await supabase
-                .from('tenant_settings')
-                .upsert({
-                    organization_id: orgId,
-                    unit_name: formSettings.unit_name.trim(),
-                    station_name: formSettings.station_name.trim(),
-                    city_name: formSettings.city_name.trim() || 'Araquari - SC',
-                    latitude: Number(formSettings.latitude) || -26.3731,
-                    longitude: Number(formSettings.longitude) || -48.7239,
-                    logo_url: formSettings.logo_url.trim() || null,
-                    primary_color: formSettings.primary_color,
-                    secondary_color: formSettings.secondary_color,
-                    custom_domain: formSettings.custom_domain.trim() || null,
-                    updated_at: new Date().toISOString(),
-                }, { onConflict: 'organization_id' });
+            const [tsRes, orgRes] = await Promise.all([
+                supabase
+                    .from('tenant_settings')
+                    .upsert({
+                        organization_id: orgId,
+                        unit_name: formSettings.unit_name.trim(),
+                        station_name: formSettings.station_name.trim(),
+                        city_name: formSettings.city_name.trim() || 'Araquari - SC',
+                        latitude: Number(formSettings.latitude) || -26.3731,
+                        longitude: Number(formSettings.longitude) || -48.7239,
+                        logo_url: formSettings.logo_url.trim() || null,
+                        primary_color: formSettings.primary_color,
+                        secondary_color: formSettings.secondary_color,
+                        custom_domain: formSettings.custom_domain.trim() || null,
+                        terminology: {
+                            member_singular: formSettings.member_singular.trim() || 'Militar',
+                            member_plural: formSettings.member_plural.trim() || 'Militares',
+                            volunteer_label: formSettings.volunteer_label.trim() || 'BC',
+                            base_label: formSettings.base_label.trim() || formSettings.station_name.trim() || 'Sede',
+                        },
+                        onboarding_steps: { ...(tenantSettings?.onboarding_steps || {}), brand: true },
+                        updated_at: new Date().toISOString(),
+                    }, { onConflict: 'organization_id' }),
+                supabase
+                    .from('organizations')
+                    .update({
+                        integrations_config: {
+                            ...(organization?.integrations_config || {}),
+                            whatsapp_chefe_socorro: formSettings.whatsapp_chefe_socorro.replace(/\D/g, ''),
+                            whatsapp_comandante: formSettings.whatsapp_comandante.replace(/\D/g, ''),
+                            whatsapp_b4: formSettings.whatsapp_b4.replace(/\D/g, ''),
+                            ai_profile: formSettings.ai_profile,
+                        },
+                        updated_at: new Date().toISOString(),
+                    })
+                    .eq('id', orgId),
+            ]);
 
-            if (error) throw error;
-            toast.success('Configurações da empresa salvas com sucesso!');
-            await refreshTenantSettings();
+            if (tsRes.error) throw tsRes.error;
+            if (orgRes.error) throw orgRes.error;
+
+            toast.success('Configurações e integrações da organização salvas!');
+            await Promise.all([refreshTenantSettings(), refreshOrganization()]);
         } catch (err: any) {
             console.error('Erro ao salvar configurações da empresa:', err);
             toast.error(err.message || 'Erro ao salvar configurações');
@@ -240,7 +297,11 @@ const GestaoUsuarios: React.FC = () => {
             .eq('id', approvalTarget.id);
 
         if (error) {
-            toast.error('Erro ao aprovar usuário');
+            if (error.message?.includes('PLAN_LIMIT_REACHED:max_users')) {
+                toast.error('Limite de usuários ativos do seu plano atingido! Acesse "Assinatura & Plano" para fazer upgrade.');
+            } else {
+                toast.error('Erro ao aprovar usuário: ' + error.message);
+            }
         } else {
             toast.success(`Acesso aprovado para ${approvalTarget.email}`);
             setApprovalTarget(null);
@@ -495,6 +556,102 @@ const GestaoUsuarios: React.FC = () => {
                                 </div>
                             </div>
 
+                            {/* Integrações WhatsApp & Perfil de IA por Organização */}
+                            <div className="pt-5 border-t border-stone-100 space-y-4">
+                                <div>
+                                    <h3 className="text-sm font-black text-stone-900 uppercase">Integrações WhatsApp & Perfil Operacional</h3>
+                                    <p className="text-xs text-stone-500">Defina os números de destino das notificações operacionais da sua organização.</p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">WhatsApp Chefe / Supervisor</label>
+                                        <input
+                                            type="text"
+                                            placeholder="Ex: 5547999999999"
+                                            value={formSettings.whatsapp_chefe_socorro}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, whatsapp_chefe_socorro: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono font-bold text-stone-800"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">WhatsApp Comandante / Gestor</label>
+                                        <input
+                                            type="text"
+                                            placeholder="Ex: 5547999999999"
+                                            value={formSettings.whatsapp_comandante}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, whatsapp_comandante: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono font-bold text-stone-800"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">WhatsApp Logística (B4)</label>
+                                        <input
+                                            type="text"
+                                            placeholder="Ex: 5547999999999"
+                                            value={formSettings.whatsapp_b4}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, whatsapp_b4: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono font-bold text-stone-800"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">Perfil IA / Normativas</label>
+                                        <select
+                                            value={formSettings.ai_profile}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, ai_profile: e.target.value as any }))}
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-800 bg-white"
+                                        >
+                                            <option value="cbmsc_sc">CBMSC (Santa Catarina)</option>
+                                            <option value="generic_fire">Bombeiros Geral / Nacional</option>
+                                            <option value="brigada_industrial">Brigada Industrial (NR-23)</option>
+                                            <option value="aph_resgate">Resgate & APH</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">Termo Efetivo (Singular / Plural)</label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={formSettings.member_singular}
+                                                onChange={e => setFormSettings(prev => ({ ...prev, member_singular: e.target.value }))}
+                                                placeholder="Militar / Brigadista"
+                                                className="w-1/2 px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-800"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={formSettings.member_plural}
+                                                onChange={e => setFormSettings(prev => ({ ...prev, member_plural: e.target.value }))}
+                                                placeholder="Militares / Brigadistas"
+                                                className="w-1/2 px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-800"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">Rótulo Voluntário / Apoio</label>
+                                        <input
+                                            type="text"
+                                            value={formSettings.volunteer_label}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, volunteer_label: e.target.value }))}
+                                            placeholder="Ex: BC ou Plantonista"
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-800"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-black uppercase text-stone-600 mb-1">Nome da Sede / Base Padrão</label>
+                                        <input
+                                            type="text"
+                                            value={formSettings.base_label}
+                                            onChange={e => setFormSettings(prev => ({ ...prev, base_label: e.target.value }))}
+                                            placeholder="Ex: Sede Matriz"
+                                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-800"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
                             <div className="pt-6 border-t border-stone-100 flex items-center justify-between">
                                 <span className="text-xs text-stone-400">
                                     Alterações entram em vigor imediatamente após salvar.
@@ -522,6 +679,41 @@ const GestaoUsuarios: React.FC = () => {
                 ) : (
                     /* Conteúdo de Usuários & Acessos */
                     <>
+                        {/* Card de Convite Seguro da Organização */}
+                        {organization?.slug && (
+                            <div className="bg-white rounded-2xl border border-black/[0.06] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-11 h-11 rounded-xl bg-primary-tint text-primary flex items-center justify-center shrink-0">
+                                        <span className="material-symbols-outlined">link</span>
+                                    </div>
+                                    <div>
+                                        <h3 className="text-sm font-black text-stone-900">Link de Convite da Sua Unidade</h3>
+                                        <p className="text-xs text-stone-500">
+                                            Envie este link para novos membros solicitarem acesso direto à organização{' '}
+                                            <strong className="font-mono text-stone-800">{organization.slug}</strong>.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <code className="hidden sm:block px-3 py-2 bg-stone-100 rounded-xl text-[11px] font-mono text-stone-700 border border-stone-200">
+                                        Código: {organization.slug}
+                                    </code>
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            const url = `${window.location.origin}/login?convite=${organization.slug}`;
+                                            await navigator.clipboard.writeText(url);
+                                            toast.success('Link de convite copiado!');
+                                        }}
+                                        className="px-4 py-2.5 bg-primary text-on-primary text-xs font-black rounded-xl shadow-sm hover:brightness-110 transition-all active:scale-95 flex items-center gap-1.5"
+                                    >
+                                        <span className="material-symbols-outlined text-base">content_copy</span>
+                                        Copiar Link de Convite
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Pending Users Section */}
                         {pendentes.length > 0 && (
                     <div className="bg-amber-50 rounded-2xl border border-amber-200 overflow-hidden">

@@ -1,0 +1,94 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || '';
+const Z_TOKEN = Deno.env.get('Z_API_TOKEN') || '';
+const Z_CLIENT = Deno.env.get('Z_API_CLIENT_TOKEN') || '';
+
+async function sendWhatsApp(phone: string, message: string) {
+  if (!Z_INSTANCE || !Z_TOKEN || !phone) return false;
+  let num = phone.replace(/\D/g, '');
+  if (num.length === 10 || num.length === 11) num = '55' + num;
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (Z_CLIENT) headers['Client-Token'] = Z_CLIENT;
+
+  const resp = await fetch(`https://api.z-api.io/instances/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ phone: num, message }),
+  });
+  return resp.ok;
+}
+
+/**
+ * Cron Matinal de Retenção (Lock-in):
+ * Varre organizações ativas (Pro/Enterprise/Lifetime) e envia resumo de riscos no WhatsApp do gestor:
+ * CNH vencendo em 30 dias, Viaturas baixadas e Pendências B4 em aberto.
+ */
+serve(async () => {
+  try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') || '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+    );
+
+    const { data: orgs } = await supabase
+      .from('organizations')
+      .select('id, name, plan_tier, subscription_status, is_active, integrations_config')
+      .eq('is_active', true);
+
+    const in30Days = new Date();
+    in30Days.setDate(in30Days.getDate() + 30);
+    const in30Str = in30Days.toISOString().split('T')[0];
+
+    let sentCount = 0;
+
+    for (const org of orgs || []) {
+      const whatsappDestino = org.integrations_config?.whatsapp_comandante || org.integrations_config?.whatsapp_chefe_socorro;
+      if (!whatsappDestino) continue;
+      if (!['pro', 'enterprise'].includes(org.plan_tier) && org.subscription_status !== 'lifetime') continue;
+
+      const [{ count: cnhVencendo }, { count: vtrsBaixadas }, { count: pendenciasB4 }] = await Promise.all([
+        supabase
+          .from('personnel')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', org.id)
+          .eq('status', 'Ativo')
+          .lte('cnh_expiry_date', in30Str),
+        supabase
+          .from('fleet')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', org.id)
+          .eq('type', 'Viatura')
+          .neq('status', 'active'),
+        supabase
+          .from('historico_conferencias_b4')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', org.id)
+          .eq('status_conferencia', 'ocorrencia')
+          .eq('resolvido', false),
+      ]);
+
+      const totalAlertas = (cnhVencendo || 0) + (vtrsBaixadas || 0) + (pendenciasB4 || 0);
+      if (totalAlertas === 0) continue;
+
+      const msg = [
+        `🛡️ *Resumo Matinal de Prontidão — ${org.name}*`,
+        '',
+        cnhVencendo ? `• 🪪 *${cnhVencendo}* CNH(s) vencida(s) ou vencendo em 30 dias` : null,
+        vtrsBaixadas ? `• 🚒 *${vtrsBaixadas}* Viatura(s)/Ativo(s) baixado(s)` : null,
+        pendenciasB4 ? `• ⚠️ *${pendenciasB4}* Avaria(s)/Pendência(s) de conferência em aberto` : null,
+        '',
+        `Acesse o sistema para gerenciar os alertas.`,
+      ].filter(Boolean).join('\n');
+
+      const ok = await sendWhatsApp(whatsappDestino, msg);
+      if (ok) sentCount++;
+    }
+
+    return new Response(JSON.stringify({ ok: true, sentCount }), { status: 200 });
+  } catch (err: any) {
+    return new Response(JSON.stringify({ error: err.message }), { status: 500 });
+  }
+});

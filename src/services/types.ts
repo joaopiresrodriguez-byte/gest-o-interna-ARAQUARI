@@ -1,11 +1,61 @@
 
 
+export interface TenantTerminology {
+    member_singular?: string;
+    member_plural?: string;
+    volunteer_label?: string;
+    base_label?: string;
+}
+
+export interface OrganizationIntegrationsConfig {
+    whatsapp_chefe_socorro?: string;
+    whatsapp_comandante?: string;
+    whatsapp_b4?: string;
+    google_sheet_id?: string;
+    google_calendar_id?: string;
+    ai_profile?: 'cbmsc_sc' | 'generic_fire' | 'brigada_industrial' | 'aph_resgate';
+}
+
+export interface SaasPlan {
+    id: 'starter' | 'pro' | 'enterprise';
+    name: string;
+    description?: string;
+    price_monthly_cents: number;
+    price_yearly_cents: number;
+    limits: {
+        max_personnel: number;
+        max_users: number;
+        max_fleet: number;
+        max_ai_monthly: number;
+    };
+    features: {
+        public_links: boolean;
+        b4_qr: boolean;
+        b3_module: boolean;
+        ai_ssci: boolean;
+        ai_b5: boolean;
+        bc_engine: boolean;
+        white_label_full: boolean;
+        custom_domain: boolean;
+        executive_pdf: boolean;
+        portal_colaborador: boolean;
+    };
+    sort_order?: number;
+}
+
 export interface Organization {
     id: string;
     slug: string;
     name: string;
     document?: string;
     plan_tier: 'starter' | 'pro' | 'enterprise';
+    subscription_status?: 'trialing' | 'active' | 'past_due' | 'canceled' | 'lifetime';
+    trial_ends_at?: string | null;
+    current_period_end?: string | null;
+    billing_cycle?: 'monthly' | 'yearly';
+    gateway_provider?: string | null;
+    segment?: 'bombeiros' | 'brigada' | 'aph' | string;
+    integrations_config?: OrganizationIntegrationsConfig;
     is_active: boolean;
     created_at?: string;
     updated_at?: string;
@@ -23,6 +73,14 @@ export interface TenantSettings {
     latitude?: number;
     longitude?: number;
     custom_domain?: string;
+    terminology?: TenantTerminology;
+    onboarding_completed?: boolean;
+    onboarding_steps?: {
+        brand?: boolean;
+        member?: boolean;
+        fleet?: boolean;
+        scale_or_mission?: boolean;
+    };
 }
 
 export interface Mission {

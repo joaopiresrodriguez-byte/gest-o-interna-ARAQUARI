@@ -200,7 +200,8 @@ const TABELA_CONFIG: Record<string, { aba: string; mapeamento: (record: any) => 
 serve(async (req) => {
   try {
     const payload = await req.json();
-    const { type, table, record } = payload;
+    const { type, table, record, sheetId } = payload;
+    const targetSheetId = sheetId || SHEET_ID;
 
     const config = TABELA_CONFIG[table];
     if (!config) {

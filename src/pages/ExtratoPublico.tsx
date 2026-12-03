@@ -59,6 +59,8 @@ export function ExtratoPublico() {
   const [salvandoEEnviando, setSalvandoEEnviando] = useState(false);
   const [falhaEnvio, setFalhaEnvio] = useState(false);
   const [mensagemCache, setMensagemCache] = useState('');
+  const [orgSettings, setOrgSettings] = useState<{ unit_name?: string; station_name?: string; logo_url?: string; primary_color?: string }>({});
+  const [whatsappDestino, setWhatsappDestino] = useState<string | null>(null);
 
   useEffect(() => {
     async function buscar() {
@@ -69,7 +71,70 @@ export function ExtratoPublico() {
           return;
         }
 
-        // Carregar cautelas ativas para mapear itens acautelados
+        // Busca segura Multi-Tenant via RPC (compatível com QR Codes antigos e novos tenants)
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('get_public_extrato', {
+          p_tipo: tipo || 'local',
+          p_id: id,
+        });
+
+        if (!rpcErr && rpcData && !rpcData.error) {
+          setTitulo(rpcData.titulo || '');
+          setLocalTipo(rpcData.local_tipo || (tipo === 'viatura' ? 'Viatura' : 'Local'));
+          setOrgSettings(rpcData.tenant_settings || {});
+          setWhatsappDestino(rpcData.whatsapp_chefe_socorro || null);
+
+          const cautelaMap: Record<string, { solicitante: string; retirado_por: string; numero_cautela: string }> = {};
+          (rpcData.cautelas || []).forEach((c: any) => {
+            if (c.item_id) cautelaMap[c.item_id] = c;
+            if (c.item_nome) cautelaMap[c.item_nome.toLowerCase().trim()] = c;
+          });
+
+          const comps = rpcData.grupos || [];
+          const mapaComps: Record<string, string> = {};
+          comps.forEach((c: any) => { mapaComps[c.id] = c.nome; });
+
+          const todosItens: ItemExtrato[] = (rpcData.itens || []).map((ci: any) => {
+            const infoCautela = cautelaMap[ci.id] || cautelaMap[(ci.item_name || '').toLowerCase().trim()];
+            return {
+              id: ci.id,
+              name: `${ci.item_name}${ci.quantidade && ci.quantidade > 1 ? ` (x${ci.quantidade})` : ''}`,
+              type: `✅ ${ci.category || 'Equipamento'}`,
+              status: ci.is_active === false ? 'down' : 'Ok',
+              compartimento_id: ci.compartimento_id || undefined,
+              compartimento_nome: ci.compartimento_id ? mapaComps[ci.compartimento_id] : undefined,
+              sort_order: Number(ci.sort_order) || 0,
+              is_cautelado: Boolean(infoCautela),
+              cautela_info: infoCautela ? `${infoCautela.retirado_por || infoCautela.solicitante} (${infoCautela.numero_cautela})` : undefined,
+            };
+          });
+
+          setItens(todosItens);
+
+          if (tipo === 'viatura' && comps.length > 0) {
+            const gruposMontados: CompartimentoGroup[] = comps.map((comp: any) => ({
+              id: comp.id,
+              nome: comp.nome,
+              posicao: comp.posicao || undefined,
+              itens: todosItens
+                .filter(i => i.compartimento_id === comp.id)
+                .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)),
+            }));
+            const semComp = todosItens
+              .filter(i => !i.compartimento_id || !mapaComps[i.compartimento_id])
+              .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+            if (semComp.length > 0) {
+              gruposMontados.push({ id: 'sem-compartimento', nome: 'Geral / Sem compartimento atribuído', itens: semComp });
+            }
+            setGrupos(gruposMontados);
+          } else {
+            setGrupos([{ id: id, nome: `Itens (${rpcData.titulo})`, itens: todosItens }]);
+          }
+
+          setCarregando(false);
+          return;
+        }
+
+        // Fallback legado para compatibilidade
         const { data: cautelasAtivasData } = await supabase
           .from('cautelas')
           .select('item_id, item_nome, solicitante, retirado_por, numero_cautela')
@@ -387,10 +452,10 @@ export function ExtratoPublico() {
 
       setMensagemCache(mensagem);
 
-      const disparado = enviarConferenciaWhatsApp(mensagem);
+      const disparado = enviarConferenciaWhatsApp(mensagem, whatsappDestino);
 
       if (disparado) {
-        toast.success(`✅ Relatório enviado ao Chefe de Socorro (${NUMERO_CHEFE_SOCORRO}) via WhatsApp!`);
+        toast.success(`✅ Relatório enviado via WhatsApp!`);
         setModalResumoAberto(false);
       } else {
         setFalhaEnvio(true);
@@ -405,7 +470,7 @@ export function ExtratoPublico() {
 
   const handleReenviarWhatsApp = () => {
     if (!mensagemCache) return;
-    const disparado = enviarConferenciaWhatsApp(mensagemCache);
+    const disparado = enviarConferenciaWhatsApp(mensagemCache, whatsappDestino);
     if (disparado) {
       toast.success('Relatório enviado com sucesso!');
       setModalResumoAberto(false);
@@ -460,10 +525,10 @@ export function ExtratoPublico() {
     }}>
       {/* CABEÇALHO DA INSTITUIÇÃO */}
       <div style={{ background: '#ffffff', borderRadius: '16px', padding: '20px', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', marginBottom: '16px' }}>
-        <div style={{ borderBottom: '3px solid #dc2626', paddingBottom: '14px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ borderBottom: `3px solid ${orgSettings?.primary_color || '#dc2626'}`, paddingBottom: '14px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <p style={{ margin: '0 0 2px', fontSize: '11px', color: '#dc2626', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.5px' }}>
-              CBMSC — Araquari/SC
+            <p style={{ margin: '0 0 2px', fontSize: '11px', color: orgSettings?.primary_color || '#dc2626', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.5px' }}>
+              {orgSettings?.unit_name ? `${orgSettings.unit_name}${orgSettings.station_name ? ` — ${orgSettings.station_name}` : ''}` : 'CBMSC — Araquari/SC'}
             </p>
             <h2 style={{ margin: '0 0 4px', fontSize: '20px', fontWeight: '900', color: '#1e293b', letterSpacing: '-0.5px' }}>
               Extrato de Carga e Material

@@ -9,6 +9,7 @@ export const EscalaPublica: React.FC = () => {
   const [searchParams] = useSearchParams();
   const mesParam = searchParams.get('mes') || '';
   const militarParam = searchParams.get('militar') || '';
+  const orgParam = searchParams.get('org') || '';
 
   const [month, setMonth] = useState<string>(() => {
     if (mesParam) return mesParam;
@@ -24,10 +25,26 @@ export const EscalaPublica: React.FC = () => {
   const [vacations, setVacations] = useState<Vacation[]>([]);
   const [bcSelecionados, setBcSelecionados] = useState<BcSelecionado[]>([]);
   const [filtroMilitar, setFiltroMilitar] = useState<string>(militarParam);
+  const [orgBranding, setOrgBranding] = useState<{ unit_name?: string; station_name?: string; primary_color?: string }>({});
 
   const carregarDados = async () => {
     try {
       setLoading(true);
+
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_public_escala_data', {
+        p_org_slug: orgParam || null,
+        p_mes: month,
+      });
+
+      if (!rpcErr && rpcData) {
+        setEscalas((rpcData.escalas as Escala[]) || []);
+        setPersonnelList((rpcData.personnel as Personnel[]) || []);
+        setVacations((rpcData.vacations as Vacation[]) || []);
+        setBcSelecionados((rpcData.bc_selecionados as BcSelecionado[]) || []);
+        setOrgBranding(rpcData.tenant_settings || {});
+        setLoading(false);
+        return;
+      }
 
       const [anoStr, mesStr] = month.split('-');
       const anoNum = parseInt(anoStr, 10);
@@ -56,7 +73,7 @@ export const EscalaPublica: React.FC = () => {
 
   useEffect(() => {
     carregarDados();
-  }, [month]);
+  }, [month, orgParam]);
 
   // Formatação do mês
   const [ano, mes] = month.split('-');
@@ -75,7 +92,7 @@ export const EscalaPublica: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-950/80 border border-red-800/60 rounded-full text-red-400 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                CBMSC Araquari — 3º/1ª/7ºBBM
+                {orgBranding?.unit_name ? `${orgBranding.unit_name}${orgBranding.station_name ? ` — ${orgBranding.station_name}` : ''}` : 'CBMSC Araquari — 3º/1ª/7ºBBM'}
               </div>
               <h1 className="text-xl sm:text-3xl font-black text-white">Escala Operacional Publicada</h1>
               <p className="text-slate-400 text-xs sm:text-sm mt-1">

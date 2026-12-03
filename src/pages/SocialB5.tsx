@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { SupabaseService, SocialPost, Personnel, Occurrence, PressContact, PortaVoz } from '../services/SupabaseService';
-import { GroqService } from '../services/GroqService';
+import { GroqService, setGroqRequestContext } from '../services/GroqService';
 import { toast } from 'sonner';
 import { PersonnelSelect } from '../components/shared/PersonnelSelect';
 
@@ -12,7 +12,8 @@ const POST_CATEGORIES = ['Institucional', 'Campanha', 'Operação', 'Evento', 'T
 const MEDIA_TYPES: ('TV' | 'Radio' | 'Jornal' | 'Portal' | 'Assessoria' | 'Outros')[] = ['TV', 'Radio', 'Jornal', 'Portal', 'Assessoria', 'Outros'];
 
 const SocialB5: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, organization, tenantSettings, canUseFeature } = useAuth();
+  const orgDisplayName = tenantSettings?.unit_name || organization?.name || 'Unidade Operacional';
   const [activeTab, setActiveTab] = useState<TabKey>('DIVULGAÇÃO');
   const [loading, setLoading] = useState(false);
 
@@ -310,7 +311,7 @@ _Centro de Comunicação Social (B5) — CBMSC Araquari_`;
   const handleGenerateAiReleaseText = async (occ: Occurrence) => {
     setGeneratingAiRelease(true);
     try {
-      const prompt = `Você é o Chefe de Comunicação Social (B5) do Corpo de Bombeiros Militar de Santa Catarina (CBMSC) em Araquari/SC.
+      const prompt = `Você é o Chefe de Comunicação Social (B5) da organização ${orgDisplayName}.
 Redija uma NOTA OFICIAL À IMPRENSA formatada em estilo jornalístico profissional e pronta para transmissão via WhatsApp.
 
 Dados da Ocorrência:
@@ -323,6 +324,15 @@ Dados da Ocorrência:
 
 Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, tom profissional e conciso.`;
 
+      if (!canUseFeature('ai_b5')) {
+        toast.error('Geração de releases com IA disponível a partir do Plano Pro. Acesse Meu Plano para liberar.');
+        return;
+      }
+      setGroqRequestContext({
+        feature: 'b5_release',
+        orgName: organization?.name,
+        aiProfile: organization?.integrations_config?.ai_profile,
+      });
       const result = await GroqService.chatNormativoGroq(prompt, [], [], false);
       if (result?.ai_response) {
         setAiEnhancedReleaseText(result.ai_response);
@@ -558,7 +568,7 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
                         <div className="flex items-center justify-between pt-2 border-t border-rustic-border/50">
                           <div className="flex items-center gap-2 text-[10px] text-gray-400">
                             <span className="material-symbols-outlined text-[14px]">campaign</span>
-                            CBMSC Araquari
+                            {orgDisplayName}
                           </div>
                           {isEditor && (
                             <button onClick={() => handleDeletePost(post.id!)} className="p-1.5 hover:bg-red-50 text-red-400 hover:text-red-600 rounded-md transition-colors" title="Excluir">

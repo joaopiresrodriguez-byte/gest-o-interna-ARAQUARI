@@ -148,6 +148,7 @@ export async function salvarConferencia(
     viatura_nome?: string;
     compartimento_nome?: string;
     local_nome?: string;
+    evidencia_foto_url?: string;
   }
 ) {
   const rawId = dados.fleet_item_id || dados.viatura_id || dados.equipamento_id || dados.material_id;
@@ -296,6 +297,7 @@ export async function salvarConferencia(
       conferido_em: agora,
       notificacao_enviada: false,
       resolvido: false,
+      evidencia_foto_url: dados.evidencia_foto_url || null,
     };
 
     try {
@@ -413,10 +415,15 @@ export function formatarMensagemWhatsAppConferencia(dados: {
   return msg;
 }
 
-export function enviarConferenciaWhatsApp(mensagem: string): boolean {
+export function enviarConferenciaWhatsApp(mensagem: string, targetPhone?: string | null): boolean {
   try {
+    const rawNumber = targetPhone !== undefined ? targetPhone : NUMERO_CHEFE_SOCORRO;
+    const cleanNumber = (rawNumber || '').replace(/\D/g, '');
     const encodedText = encodeURIComponent(mensagem);
-    const waUrl = `https://wa.me/${NUMERO_CHEFE_SOCORRO}?text=${encodedText}`;
+    // Se a organização não cadastrou telefone de destino, abre seletor de contato do WhatsApp sem vazar número de outra org
+    const waUrl = cleanNumber
+      ? `https://wa.me/${cleanNumber}?text=${encodedText}`
+      : `https://wa.me/?text=${encodedText}`;
     const win = window.open(waUrl, '_blank');
     return !!win;
   } catch (e) {

@@ -140,18 +140,37 @@ export async function atualizarMissao(
       console.warn("Não foi possível salvar em pending_notices:", e);
     }
 
-    // 2. Disparo Automático via WhatsApp para o Comandante (5547988899591)
+    // 2. Disparo Automático via WhatsApp para o Comandante / Gestor configurado na organização
     try {
-      const msgWa = encodeURIComponent(
-        `⚠️ MISSÃO ENCERRADA SEM CONCLUSÃO\n` +
-        `Data: ${dataMissao}\n` +
-        `Missão: ${tituloMissao}\n` +
-        `Guarnição: ${responsavel}\n` +
-        `Resultado registrado: ${statusLabel}\n` +
-        `Registrado por: ${nomeMilitar}\n` +
-        `Horário: ${horarioAtual}`
-      );
-      window.open(`https://wa.me/5547988899591?text=${msgWa}`, '_blank');
+      let waComandante = '';
+      let orgNome = 'Sistema de Gestão Interna';
+      if (missaoAtual?.organization_id) {
+        const { data: orgData } = await supabase
+          .from('organizations')
+          .select('name, integrations_config')
+          .eq('id', missaoAtual.organization_id)
+          .maybeSingle();
+        if (orgData) {
+          orgNome = orgData.name || orgNome;
+          waComandante = orgData.integrations_config?.whatsapp_comandante || '';
+        }
+        if (!waComandante && missaoAtual.organization_id === '00000000-0000-0000-0000-000000000001') {
+          waComandante = '5547988899591';
+        }
+      }
+
+      if (waComandante) {
+        const msgWa = encodeURIComponent(
+          `⚠️ MISSÃO ENCERRADA SEM CONCLUSÃO (${orgNome})\n` +
+          `Data: ${dataMissao}\n` +
+          `Missão: ${tituloMissao}\n` +
+          `Guarnição: ${responsavel}\n` +
+          `Resultado registrado: ${statusLabel}\n` +
+          `Registrado por: ${nomeMilitar}\n` +
+          `Horário: ${horarioAtual}`
+        );
+        window.open(`https://wa.me/${waComandante.replace(/\D/g, '')}?text=${msgWa}`, '_blank');
+      }
     } catch (e) {
       console.error("Falha no disparo de WhatsApp para o Comandante:", e);
     }

@@ -1,0 +1,86 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+/**
+ * Webhook receptor para eventos de assinatura do Asaas ou Stripe.
+ * Atualiza organizations.plan_tier, subscription_status e current_period_end automaticamente.
+ */
+serve(async (req) => {
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    const admin = createClient(supabaseUrl, serviceKey);
+
+    const payload = await req.json();
+
+    // 1. Eventos Asaas
+    if (payload.event && payload.payment) {
+      const asaasToken = Deno.env.get('ASAAS_WEBHOOK_TOKEN');
+      if (asaasToken && req.headers.get('asaas-access-token') !== asaasToken) {
+        return new Response('Unauthorized', { status: 401 });
+      }
+
+      const extRef = payload.payment.externalReference || '';
+      const [orgId, planId, billingCycle] = extRef.split('|');
+
+      if (orgId) {
+        if (['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(payload.event)) {
+          const nextEnd = new Date();
+          nextEnd.setDate(nextEnd.getDate() + (billingCycle === 'yearly' ? 365 : 31));
+          await admin.from('organizations').update({
+            plan_tier: planId || 'pro',
+            subscription_status: 'active',
+            billing_cycle: billingCycle || 'monthly',
+            is_active: true,
+            current_period_end: nextEnd.toISOString(),
+            updated_at: new Date().toISOString(),
+          }).eq('id', orgId);
+        } else if (['PAYMENT_OVERDUE'].includes(payload.event)) {
+          await admin.from('organizations').update({
+            subscription_status: 'past_due',
+            updated_at: new Date().toISOString(),
+          }).eq('id', orgId);
+        } else if (['SUBSCRIPTION_DELETED', 'PAYMENT_DELETED'].includes(payload.event)) {
+          await admin.from('organizations').update({
+            subscription_status: 'canceled',
+            updated_at: new Date().toISOString(),
+          }).eq('id', orgId);
+        }
+      }
+      return new Response(JSON.stringify({ received: true }), { status: 200 });
+    }
+
+    // 2. Eventos Stripe (Checkout Session Completed / Subscription Deleted)
+    if (payload.type && payload.data?.object) {
+      const obj = payload.data.object;
+      const meta = obj.metadata || {};
+      const orgId = meta.organization_id;
+
+      if (orgId && payload.type === 'checkout.session.completed') {
+        const nextEnd = new Date();
+        nextEnd.setDate(nextEnd.getDate() + (meta.billing_cycle === 'yearly' ? 365 : 31));
+        await admin.from('organizations').update({
+          plan_tier: meta.plan_id || 'pro',
+          subscription_status: 'active',
+          billing_cycle: meta.billing_cycle || 'monthly',
+          gateway_provider: 'stripe',
+          gateway_customer_id: obj.customer || null,
+          gateway_subscription_id: obj.subscription || null,
+          is_active: true,
+          current_period_end: nextEnd.toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq('id', orgId);
+      } else if (payload.type === 'customer.subscription.deleted' && obj.id) {
+        await admin.from('organizations').update({
+          subscription_status: 'canceled',
+          updated_at: new Date().toISOString(),
+        }).eq('gateway_subscription_id', obj.id);
+      }
+      return new Response(JSON.stringify({ received: true }), { status: 200 });
+    }
+
+    return new Response(JSON.stringify({ ignored: true }), { status: 200 });
+  } catch (err: any) {
+    return new Response(JSON.stringify({ error: err.message }), { status: 500 });
+  }
+});

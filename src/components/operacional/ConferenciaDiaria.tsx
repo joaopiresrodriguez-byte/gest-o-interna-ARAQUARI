@@ -8,6 +8,7 @@ import {
   NUMERO_CHEFE_SOCORRO
 } from '../../services/conferenciaService';
 import { toast } from 'sonner';
+import { useAuth } from '../../context/AuthContext';
 
 interface Viatura {
   id: string;
@@ -454,6 +455,8 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
   const [qtdFalta, setQtdFalta] = useState<number>(conf?.quantidade_falta || 1);
   const [repostoReserva, setRepostoReserva] = useState<boolean>(conf?.reposto_reserva || false);
   const [observacao, setObservacao] = useState<string>(conf?.observacao_ocorrencia || conf?.observacao || '');
+  const [evidenciaUrl, setEvidenciaUrl] = useState<string>(conf?.evidencia_foto_url || '');
+  const [uploadingEvidencia, setUploadingEvidencia] = useState<boolean>(false);
   const [expandidoObs, setExpandidoObs] = useState<boolean>(Boolean(isOcorrencia));
 
   const maxEstoque = Math.max(1, item.quantidade || 1);
@@ -494,6 +497,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
       viatura_nome: viaturaCtx?.nome || undefined,
       compartimento_nome: compartimentoCtx?.nome || undefined,
       local_nome: localCtx?.nome || undefined,
+      evidencia_foto_url: evidenciaUrl || undefined,
     });
     onAtualizar();
   }
@@ -538,6 +542,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
       viatura_nome: viaturaCtx?.nome || undefined,
       compartimento_nome: compartimentoCtx?.nome || undefined,
       local_nome: localCtx?.nome || undefined,
+      evidencia_foto_url: evidenciaUrl || undefined,
     });
 
     toast.success('Ocorrência salva com sucesso!');
@@ -832,6 +837,42 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
             </div>
           )}
 
+          {/* EVIDÊNCIA FOTOGRÁFICA OPCIONAL */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', background: '#f8fafc', padding: '8px 10px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+            <label style={{ fontSize: '11px', fontWeight: 'bold', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+              <span>📷 {uploadingEvidencia ? 'Enviando foto...' : evidenciaUrl ? 'Foto anexada ✓ (Alterar)' : 'Anexar foto de evidência (opcional)'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                disabled={uploadingEvidencia}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    setUploadingEvidencia(true);
+                    const ext = file.name.split('.').pop() || 'jpg';
+                    const path = `evidencias/${Date.now()}_${item.id}.${ext}`;
+                    const { error: upErr } = await supabase.storage.from('conference-evidences').upload(path, file, { upsert: true });
+                    if (upErr) throw upErr;
+                    const { data: pub } = supabase.storage.from('conference-evidences').getPublicUrl(path);
+                    setEvidenciaUrl(pub.publicUrl);
+                    toast.success('Foto de evidência anexada!');
+                  } catch (err: any) {
+                    toast.error('Falha ao enviar foto: ' + (err?.message || 'erro desconhecido'));
+                  } finally {
+                    setUploadingEvidencia(false);
+                  }
+                }}
+              />
+            </label>
+            {evidenciaUrl && (
+              <a href={evidenciaUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11px', fontWeight: 'bold', color: '#2563eb' }}>
+                Ver foto
+              </a>
+            )}
+          </div>
+
           {/* BOTÃO REGISTRAR/SALVAR OCORRÊNCIA */}
           <div style={{ display: 'flex', justify: 'flex-end', marginTop: '4px' }}>
             <button
@@ -867,6 +908,8 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
 
 // Componente principal
 const ConferenciaDiaria: React.FC = () => {
+  const { organization } = useAuth();
+  const whatsappChefeOrg = organization?.integrations_config?.whatsapp_chefe_socorro || '';
   const [dados, setDados] = useState<DadosConferencia>({ viaturas: [], locais: [], compartimentos: [], itens: [] });
   const [conferenciaMap, setConferenciaMap] = useState<Record<string, any>>({});
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
@@ -1045,8 +1088,8 @@ const ConferenciaDiaria: React.FC = () => {
 
       setMensagemFormatadaCache(mensagem);
 
-      // Disparar WhatsApp
-      const disparado = enviarConferenciaWhatsApp(mensagem);
+      // Disparar WhatsApp para o número configurado na organização
+      const disparado = enviarConferenciaWhatsApp(mensagem, whatsappChefeOrg || undefined);
 
       // Salvar registro de finalização da conferência diária da guarnição
       await salvarConferencia({
@@ -1061,7 +1104,7 @@ const ConferenciaDiaria: React.FC = () => {
       await recarregarConferencia();
 
       if (disparado) {
-        toast.success(`✅ Conferência finalizada e relatório enviado ao Chefe de Socorro (${NUMERO_CHEFE_SOCORRO})!`);
+        toast.success(`✅ Conferência finalizada e relatório enviado via WhatsApp!`);
         setModalResumoAberto(false);
       } else {
         setFalhaEnvio(true);
@@ -1077,7 +1120,7 @@ const ConferenciaDiaria: React.FC = () => {
 
   const handleReenviarWhatsApp = () => {
     if (!mensagemFormatadaCache) return;
-    const disparado = enviarConferenciaWhatsApp(mensagemFormatadaCache);
+    const disparado = enviarConferenciaWhatsApp(mensagemFormatadaCache, whatsappChefeOrg || undefined);
     if (disparado) {
       toast.success('Relatório enviado com sucesso!');
       setModalResumoAberto(false);
@@ -1130,7 +1173,7 @@ const ConferenciaDiaria: React.FC = () => {
           <button
             onClick={() => {
               if (mensagemFormatadaCache) {
-                enviarConferenciaWhatsApp(mensagemFormatadaCache);
+                enviarConferenciaWhatsApp(mensagemFormatadaCache, whatsappChefeOrg || undefined);
               } else {
                 handleAbrirResumo();
               }

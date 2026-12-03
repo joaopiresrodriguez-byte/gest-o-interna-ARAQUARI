@@ -468,46 +468,48 @@ const InstrucaoB3: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#F9F7F5] relative font-sans text-[#4A443F]">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-surface relative font-sans text-[#4A443F]">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-[#E5E1DA] bg-white/80 backdrop-blur-md px-4 sm:px-6 md:px-8 py-4 sm:py-6 flex flex-col gap-3 sm:gap-4">
+      <header className="sticky top-0 z-20 border-b border-rustic-border bg-white/85 backdrop-blur-md px-4 sm:px-6 md:px-8 py-4 sm:py-6 flex flex-col gap-3 sm:gap-4">
         <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
           <div className="flex flex-col gap-1">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-[#2D2926]">Instrução e Treinamento (B3)</h2>
-            <p className="text-[#8C8379] text-xs sm:text-sm md:text-base">Portal de materiais didáticos e cronograma de instrução do CBMSC.</p>
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-brand-dark">Instrução e Treinamento (B3)</h2>
+            <p className="text-gray-500 text-xs sm:text-sm md:text-base">
+              Portal de materiais didáticos e cronograma de instrução — {tenantSettings?.unit_name || tenantSettings?.station_name || 'Unidade Operacional'}.
+            </p>
           </div>
-          <button onClick={loadData} className="flex items-center gap-2 rounded-lg border border-[#D6CFC7] bg-white px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-[#4A443F] hover:bg-[#F2EFE9] transition-all shadow-sm active:scale-95">
+          <button onClick={loadData} className="flex items-center gap-2 rounded-lg border border-rustic-border bg-white px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-[#4A443F] hover:bg-stone-50 transition-all shadow-sm active:scale-95">
             <span className={`material-symbols-outlined text-[18px] sm:text-[20px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
             <span className="hidden sm:inline">Atualizar Base</span>
           </button>
         </div>
 
         {/* Main Tabs */}
-        <div className="flex items-center gap-2 border-t border-[#F2EFE9] pt-3 tabs-mobile-scroll">
+        <div className="flex items-center gap-2 border-t border-stone-100 pt-3 tabs-mobile-scroll">
           <button 
             onClick={() => setMainTab('acervo')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'acervo' ? 'bg-[#C62828] text-white shadow-lg' : 'text-[#8C8379] hover:bg-[#FAF9F7] hover:text-[#4A443F]'}`}
+            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'acervo' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
           >
             <span className="material-symbols-outlined text-base">auto_stories</span>
             Acervo e Cronograma
           </button>
           <button 
             onClick={() => setMainTab('cadastros')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'cadastros' ? 'bg-[#C62828] text-white shadow-lg' : 'text-[#8C8379] hover:bg-[#FAF9F7] hover:text-[#4A443F]'}`}
+            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'cadastros' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
           >
             <span className="material-symbols-outlined text-base">edit_calendar</span>
             Cadastros e Agendamentos
           </button>
           <button 
             onClick={() => setMainTab('formacao')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'formacao' ? 'bg-[#C62828] text-white shadow-lg' : 'text-[#8C8379] hover:bg-[#FAF9F7] hover:text-[#4A443F]'}`}
+            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'formacao' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
           >
             <span className="material-symbols-outlined text-base">school</span>
             Formação e Treinamentos
           </button>
           <button 
             onClick={() => setMainTab('whatsapp')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'whatsapp' ? 'bg-[#C62828] text-white shadow-lg' : 'text-[#8C8379] hover:bg-[#FAF9F7] hover:text-[#4A443F]'}`}
+            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'whatsapp' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
           >
             <span className="material-symbols-outlined text-base">send_to_mobile</span>
             Cadastro WhatsApp
@@ -515,7 +517,7 @@ const InstrucaoB3: React.FC = () => {
           {isGestorB3 && (
             <button 
               onClick={() => setMainTab('solicitacoes')} 
-              className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all relative cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'solicitacoes' ? 'bg-[#C62828] text-white shadow-lg' : 'text-[#8C8379] hover:bg-[#FAF9F7] hover:text-[#4A443F]'}`}
+              className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all relative cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'solicitacoes' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
             >
               <span className="material-symbols-outlined text-base">inbox_customize</span>
               Solicitações de Apoio
@@ -556,13 +558,13 @@ const InstrucaoB3: React.FC = () => {
             <section className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="text-2xl font-black text-[#2D2926] flex items-center gap-3">
-                  <span className="material-symbols-outlined text-[#C62828] text-3xl">folder_managed</span>
+                  <span className="material-symbols-outlined text-primary text-3xl">folder_managed</span>
                   Acervo Técnico
                 </h3>
                 {profile?.p_instrucao === 'editor' && (
                   <button
                     onClick={() => setMainTab('cadastros')}
-                    className="flex items-center gap-2 self-start px-4 py-2 bg-[#C62828] text-white text-xs font-black uppercase rounded-xl shadow-md hover:bg-[#A32020] transition-all"
+                    className="flex items-center gap-2 self-start px-4 py-2 bg-primary text-on-primary text-xs font-black uppercase rounded-xl shadow-md hover:brightness-90 transition-all"
                   >
                     <span className="material-symbols-outlined text-base">library_add</span>
                     Cadastrar Nova Matéria
@@ -628,7 +630,7 @@ const InstrucaoB3: React.FC = () => {
                         </div>
                         <button
                           onClick={() => handleViewDetails(m)}
-                          className="px-4 py-2 rounded-xl bg-[#2D2926] text-white text-xs font-black uppercase tracking-wider hover:bg-[#C62828] transition-all shadow-md active:scale-90"
+                          className="px-4 py-2 rounded-xl bg-brand-dark text-white text-xs font-black uppercase tracking-wider hover:bg-primary transition-all shadow-md active:scale-90"
                         >
                           Explorar
                         </button>
@@ -823,7 +825,7 @@ const InstrucaoB3: React.FC = () => {
           <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-8 lg:grid-cols-2 animate-in fade-in duration-300">
             <section className="rounded-2xl border border-[#D6CFC7] bg-white shadow-xl overflow-hidden">
               <div className="bg-[#FAF9F7] border-b border-[#E5E1DA] px-6 py-4 flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-[#C62828] flex items-center justify-center text-white">
+                <div className="size-10 rounded-xl bg-primary flex items-center justify-center text-on-primary">
                   <span className="material-symbols-outlined">library_add</span>
                 </div>
                 <h3 className="text-xl font-black text-[#2D2926]">Cadastrar Nova Matéria</h3>

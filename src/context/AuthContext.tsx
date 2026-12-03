@@ -2,8 +2,8 @@ import React, { createContext, useState, useEffect, useContext } from 'react';
 // accessibility: placeholder / aria-label - This file context does not render HTML forms directly.
 import { supabase } from '../services/supabase';
 import { Session, User } from '@supabase/supabase-js';
-import { TenantSettings } from '../services/types';
-import { DEFAULT_TENANT_SETTINGS, resolveTenantId } from '../config/tenant';
+import { TenantSettings, Organization, SaasPlan } from '../services/types';
+import { DEFAULT_TENANT_SETTINGS, DEFAULT_TENANT_ID, resolveTenantId } from '../config/tenant';
 import { applyBrandThemeToRoot } from '../utils/colorExtractor';
 
 export interface UserProfile {
@@ -11,6 +11,7 @@ export interface UserProfile {
     organization_id?: string;
     email: string;
     is_manager: boolean;
+    is_super_admin?: boolean;
     p_avisos: 'reader' | 'editor' | null;
     p_operacional: 'reader' | 'editor' | null;
     p_ssci: 'reader' | 'editor' | null;
@@ -26,16 +27,25 @@ export interface UserProfile {
     updated_at?: string | null;
 }
 
+export type SaasFeatureKey = keyof SaasPlan['features'];
+
 interface AuthContextType {
     session: Session | null;
     user: User | null;
     profile: UserProfile | null;
+    organization: Organization | null;
+    plan: SaasPlan | null;
+    aiUsageCount: number;
     tenantSettings: TenantSettings;
     profileError: any; // Added for debugging
     loading: boolean;
     signOut: () => Promise<void>;
     refreshProfile: () => Promise<void>;
     refreshTenantSettings: () => Promise<void>;
+    refreshOrganization: () => Promise<void>;
+    canUseFeature: (feature: SaasFeatureKey) => boolean;
+    isSubscriptionBlocked: boolean;
+    daysLeftInTrial: number | null;
     isPasswordRecovery: boolean;
     setIsPasswordRecovery: (val: boolean) => void;
 }
@@ -44,12 +54,19 @@ const AuthContext = createContext<AuthContextType>({
     session: null,
     user: null,
     profile: null,
+    organization: null,
+    plan: null,
+    aiUsageCount: 0,
     tenantSettings: DEFAULT_TENANT_SETTINGS,
     profileError: null,
     loading: true,
     signOut: async () => { },
     refreshProfile: async () => { },
     refreshTenantSettings: async () => { },
+    refreshOrganization: async () => { },
+    canUseFeature: () => true,
+    isSubscriptionBlocked: false,
+    daysLeftInTrial: null,
     isPasswordRecovery: false,
     setIsPasswordRecovery: () => { },
 });
@@ -62,6 +79,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [session, setSession] = useState<Session | null>(null);
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [organization, setOrganization] = useState<Organization | null>(null);
+    const [plan, setPlan] = useState<SaasPlan | null>(null);
+    const [aiUsageCount, setAiUsageCount] = useState<number>(0);
     const [tenantSettings, setTenantSettings] = useState<TenantSettings>(DEFAULT_TENANT_SETTINGS);
     const [profileError, setProfileError] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -80,6 +100,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setSession(null);
             setUser(null);
             setProfile(null);
+            setOrganization(null);
+            setPlan(null);
             return true;
         }
         return false;
@@ -99,10 +121,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 .maybeSingle();
 
             if (!error && data) {
-                const settings = {
+                const settings: TenantSettings = {
                     ...DEFAULT_TENANT_SETTINGS,
                     ...data,
                     logo_url: data.logo_url || DEFAULT_TENANT_SETTINGS.logo_url,
+                    terminology: data.terminology || DEFAULT_TENANT_SETTINGS.terminology,
                 };
                 setTenantSettings(settings);
                 updateRootBrandTheme(settings.primary_color, settings.secondary_color);
@@ -117,7 +140,38 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
-    const fetchProfile = async (userId: string) => {
+    const fetchOrganizationAndPlan = async (orgId?: string | null) => {
+        try {
+            const targetOrgId = resolveTenantId(orgId);
+            const startOfMonth = new Date();
+            startOfMonth.setDate(1);
+            startOfMonth.setHours(0, 0, 0, 0);
+
+            const [orgRes, aiRes] = await Promise.all([
+                supabase.from('organizations').select('*').eq('id', targetOrgId).maybeSingle(),
+                supabase
+                    .from('ai_usage_logs')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('organization_id', targetOrgId)
+                    .gte('created_at', startOfMonth.toISOString()),
+            ]);
+
+            if (orgRes.data) {
+                setOrganization(orgRes.data as Organization);
+                const { data: planData } = await supabase
+                    .from('saas_plans')
+                    .select('*')
+                    .eq('id', orgRes.data.plan_tier || 'starter')
+                    .maybeSingle();
+                if (planData) setPlan(planData as SaasPlan);
+            }
+            setAiUsageCount(aiRes.count || 0);
+        } catch (err) {
+            console.warn('Erro ao carregar organização/plano:', err);
+        }
+    };
+
+    const fetchProfile = async (userId: string): Promise<UserProfile | null> => {
         try {
             const { data, error } = await supabase
                 .from('profiles')
@@ -130,15 +184,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 setProfileError(error);
                 setProfile(null);
                 await fetchTenantSettings(null);
+                return null;
             } else {
                 setProfile(data);
                 setProfileError(null);
-                await fetchTenantSettings(data?.organization_id);
+                await Promise.all([
+                    fetchTenantSettings(data?.organization_id),
+                    fetchOrganizationAndPlan(data?.organization_id),
+                ]);
+                return data as UserProfile | null;
             }
         } catch (err) {
             console.error("Unexpected error in fetchProfile:", err);
             setProfileError(err);
             await fetchTenantSettings(null);
+            return null;
         }
     };
 
@@ -166,28 +226,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setUser(currentUser);
 
             if (currentUser) {
-                await fetchProfile(currentUser.id);
-                // Registrar log de acesso do usuário no banco de dados
-                // Buscar organization_id do perfil para garantir o isolamento tenant
-                try {
-                    const { data: profileData } = await supabase
-                        .from('profiles')
-                        .select('organization_id')
-                        .eq('id', currentUser.id)
-                        .maybeSingle();
-                    if (profileData?.organization_id) {
+                const loadedProfile = await fetchProfile(currentUser.id);
+                // Registrar log de acesso utilizando organization_id já carregado no perfil
+                if (loadedProfile?.organization_id) {
+                    try {
                         await supabase.from('user_access_logs').insert({
                             user_id: currentUser.id,
                             user_email: currentUser.email || 'desconhecido@cbm.sc.gov.br',
                             accessed_at: new Date().toISOString(),
-                            organization_id: profileData.organization_id,
+                            organization_id: loadedProfile.organization_id,
                         });
+                    } catch (e) {
+                        console.warn('Erro ao registrar log de acesso:', e);
                     }
-                } catch (e) {
-                    console.warn('Erro ao registrar log de acesso:', e);
                 }
             } else {
                 setProfile(null);
+                setOrganization(null);
+                setPlan(null);
+                setAiUsageCount(0);
                 setProfileError(null);
             }
 
@@ -207,7 +264,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
             if (mounted) {
                 handleAuthChange(session);
-                setLoading(false);
             }
         }).catch(err => {
             console.error('Failed to get session:', err);
@@ -249,13 +305,67 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         await fetchTenantSettings(profile?.organization_id);
     };
 
+    const refreshOrganization = async () => {
+        await fetchOrganizationAndPlan(profile?.organization_id);
+    };
+
     const signOut = async () => {
         localStorage.removeItem(SESSION_START_KEY);
         await supabase.auth.signOut();
     };
 
+    const isLifetimeOrg =
+        organization?.subscription_status === 'lifetime' ||
+        organization?.id === DEFAULT_TENANT_ID ||
+        profile?.organization_id === DEFAULT_TENANT_ID;
+
+    const daysLeftInTrial = React.useMemo(() => {
+        if (isLifetimeOrg || organization?.subscription_status !== 'trialing' || !organization?.trial_ends_at) {
+            return null;
+        }
+        const diffMs = new Date(organization.trial_ends_at).getTime() - Date.now();
+        return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    }, [organization, isLifetimeOrg]);
+
+    const isSubscriptionBlocked = React.useMemo(() => {
+        if (!organization || isLifetimeOrg) return false;
+        if (!organization.is_active) return true;
+        if (organization.subscription_status === 'canceled') return true;
+        if (organization.subscription_status === 'trialing' && organization.trial_ends_at) {
+            return new Date(organization.trial_ends_at).getTime() < Date.now();
+        }
+        return false;
+    }, [organization, isLifetimeOrg]);
+
+    const canUseFeature = (feature: SaasFeatureKey): boolean => {
+        if (isLifetimeOrg) return true;
+        if (!plan?.features) return true; // fallback não bloqueante enquanto carrega
+        return Boolean(plan.features[feature]);
+    };
+
     return (
-        <AuthContext.Provider value={{ session, user, profile, tenantSettings, profileError, loading, signOut, refreshProfile, refreshTenantSettings, isPasswordRecovery, setIsPasswordRecovery }}>
+        <AuthContext.Provider
+            value={{
+                session,
+                user,
+                profile,
+                organization,
+                plan,
+                aiUsageCount,
+                tenantSettings,
+                profileError,
+                loading,
+                signOut,
+                refreshProfile,
+                refreshTenantSettings,
+                refreshOrganization,
+                canUseFeature,
+                isSubscriptionBlocked,
+                daysLeftInTrial,
+                isPasswordRecovery,
+                setIsPasswordRecovery,
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );

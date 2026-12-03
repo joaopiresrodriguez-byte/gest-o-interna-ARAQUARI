@@ -10,9 +10,11 @@ export const NotificationService = {
     /**
      * Opens WhatsApp Web/App with the given message
      */
-    openWhatsApp: (text: string) => {
+    openWhatsApp: (text: string, targetPhone?: string) => {
         const encoded = encodeURIComponent(text);
-        window.open(`https://wa.me/${CONTACTS.whatsapp}?text=${encoded}`, '_blank');
+        const clean = (targetPhone || '').replace(/\D/g, '');
+        const url = clean ? `https://wa.me/${clean}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+        window.open(url, '_blank');
     },
 
     /**

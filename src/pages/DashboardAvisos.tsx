@@ -50,9 +50,10 @@ import { DailyMissionModal } from '../components/shared/DailyMissionModal';
 import { ConcluirMissaoModal } from '../components/shared/ConcluirMissaoModal';
 import { STATUS_MISSAO } from '../services/missoesService';
 import { STATUS_INSTRUCAO, STATUS_RESULTADO_INSTRUCAO, atualizarInstrucao } from '../services/instrucoesService';
+import { OnboardingChecklist } from '../components/saas/OnboardingChecklist';
 
 const DashboardAvisos: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, tenantSettings } = useAuth();
   const isEditor = profile?.p_avisos === 'editor';
 
   const [missions, setMissions] = useState<DailyMission[]>([]);
@@ -514,6 +515,14 @@ const DashboardAvisos: React.FC = () => {
 
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="max-w-[1600px] mx-auto mb-6">
+          <OnboardingChecklist
+            fleetCount={fleet.length}
+            personnelCount={personnel.length}
+            missionsCount={missions.length}
+            onRefresh={loadData}
+          />
+        </div>
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 max-w-[1600px] mx-auto">
 
           {/* Column 1: Aviso do Dia + Missões */}
@@ -794,7 +803,7 @@ const DashboardAvisos: React.FC = () => {
                               <div className="flex items-center gap-2 mt-1.5 flex-wrap text-[10px]">
                                 <span className="font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-100 flex items-center gap-1">
                                   <span className="material-symbols-outlined text-[12px]">location_on</span>
-                                  {mission.is_pbm_araquari ? 'PBM ARAQUARI' : mission.location_address}
+                                  {mission.is_pbm_araquari ? (tenantSettings?.terminology?.base_label || tenantSettings?.station_name || 'Sede') : mission.location_address}
                                 </span>
                                 {gmapsUrl && (
                                   <a

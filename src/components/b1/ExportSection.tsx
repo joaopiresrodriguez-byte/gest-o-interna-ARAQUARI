@@ -4,6 +4,9 @@ import { formatLocalDate } from '../../utils/dateUtils';
 import { toast } from 'sonner';
 import { supabase } from '../../services/supabase';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
+import { useAuth } from '../../context/AuthContext';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 import { ExtratoMensalB1 } from './ExtratoMensalB1';
 import { ExtratoEfetivoB1 } from './ExtratoEfetivoB1';
@@ -28,8 +31,39 @@ const ExportSection: React.FC<Props> = ({
     disciplinaryRecords = [],
     onAddExport
 }) => {
+    const { organization, tenantSettings } = useAuth();
     const today = new Date();
     const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+
+    const gerarBoletimExecutivoPDF = () => {
+        const doc = new jsPDF();
+        const unitName = tenantSettings?.unit_name || organization?.name || 'Unidade Operacional';
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`BOLETIM EXECUTIVO MENSAL — ${unitName}`, 14, 20);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Emitido em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, 14, 27);
+
+        const ativos = personnelList.filter(p => p.status === 'Ativo').length;
+        const ferias = personnelList.filter(p => p.status === 'Férias').length;
+        const afastados = personnelList.filter(p => p.status === 'Afastado' || p.status === 'Licença').length;
+
+        autoTable(doc, {
+            startY: 34,
+            head: [['Indicador Operacional', 'Quantidade']],
+            body: [
+                ['Efetivo Total Cadastrado', String(personnelList.length)],
+                ['Efetivo Ativo', String(ativos)],
+                ['Em Férias', String(ferias)],
+                ['Licenças / Afastamentos', String(afastados)],
+                ['Escalas Registradas no Período', String(escalas.length)],
+            ],
+        });
+
+        doc.save(`Boletim_Executivo_${unitName.replace(/\s+/g, '_')}_${currentMonth}.pdf`);
+        toast.success('Boletim Executivo PDF gerado!');
+    };
 
     const [activeSubTab, setActiveSubTab] = useState<'extrato_efetivo' | 'extrato_mensal' | 'sigrh' | 'sgpe' | 'csv_escalas'>('extrato_efetivo');
     const [selectedPersonnelId, setSelectedPersonnelId] = useState<string>('');
@@ -1053,6 +1087,14 @@ const ExportSection: React.FC<Props> = ({
                         {t.label}
                     </button>
                 ))}
+                <button
+                    type="button"
+                    onClick={gerarBoletimExecutivoPDF}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase bg-emerald-600 text-white hover:bg-emerald-700 transition-all whitespace-nowrap shadow-md ml-auto"
+                >
+                    <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+                    Boletim Executivo (PDF)
+                </button>
             </div>
 
             {/* TAB: EXTRATO DO EFETIVO PERSONALIZADO (BM / BC) */}

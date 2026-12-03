@@ -1066,7 +1066,7 @@ const PatrimonioB4: React.FC = () => {
                             <div className="flex items-center gap-2 flex-wrap text-[10px]">
                               <span className="font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-100 flex items-center gap-1">
                                 <span className="material-symbols-outlined text-[12px]">location_on</span>
-                                {mission.is_pbm_araquari ? 'PBM ARAQUARI' : mission.location_address}
+                                {mission.is_pbm_araquari ? (tenantSettings?.terminology?.base_label || tenantSettings?.station_name || 'Sede') : mission.location_address}
                               </span>
                               {(mission.location_link || mission.location_address) && (
                                 <a

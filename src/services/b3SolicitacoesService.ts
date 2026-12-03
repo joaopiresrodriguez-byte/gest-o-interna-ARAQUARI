@@ -73,25 +73,22 @@ export const b3SolicitacoesService = {
     endereco: string;
     complemento?: string;
   }): Promise<B3SolicitacaoApoio> => {
-    const { data, error } = await supabase
-      .from('b3_solicitacoes_apoio')
-      .insert({
-        whatsapp_origem_id: payload.whatsapp_origem_id,
-        responsavel_nome: payload.responsavel_nome,
-        responsavel_telefone: payload.responsavel_telefone || null,
-        empresa_entidade: payload.empresa_entidade || null,
-        tema: payload.tema,
-        dia: payload.dia,
-        horario: payload.horario,
-        endereco: payload.endereco,
-        complemento: payload.complemento || null,
-        status: 'pendente',
-      })
-      .select('*')
-      .single();
+    const { data, error } = await supabase.rpc('submit_public_b3_solicitacao', {
+      p_org_slug: (payload as any).org_slug || null,
+      p_organization_id: (payload as any).organization_id || null,
+      p_whatsapp_origem_id: payload.whatsapp_origem_id || null,
+      p_responsavel_nome: payload.responsavel_nome,
+      p_responsavel_telefone: payload.responsavel_telefone || null,
+      p_empresa_entidade: payload.empresa_entidade || null,
+      p_tema: payload.tema,
+      p_dia: payload.dia,
+      p_horario: payload.horario,
+      p_endereco: payload.endereco,
+      p_complemento: payload.complemento || null,
+    });
 
     if (error) throw error;
-    return data;
+    return data as B3SolicitacaoApoio;
   },
 
   listarSolicitacoesGestor: async (filtros?: {

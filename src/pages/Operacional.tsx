@@ -129,7 +129,9 @@ const NotificationModal = ({ isOpen, onClose, notificationData, type }: {
   notificationData: { waText: string; emailSubject: string; emailBody: string } | null;
   type: 'receipt' | 'conference';
 }) => {
+  const { organization } = useAuth();
   if (!isOpen || !notificationData) return null;
+  const targetWa = organization?.integrations_config?.whatsapp_b4;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
@@ -144,7 +146,7 @@ const NotificationModal = ({ isOpen, onClose, notificationData, type }: {
 
         <div className="space-y-2">
           <button
-            onClick={() => { NotificationService.openWhatsApp(notificationData.waText); onClose(); }}
+            onClick={() => { NotificationService.openWhatsApp(notificationData.waText, targetWa); onClose(); }}
             className="w-full flex items-center gap-3 p-3 bg-green-50 hover:bg-green-100 border border-green-200 rounded-xl transition-all group"
           >
             <span className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -171,7 +173,7 @@ const NotificationModal = ({ isOpen, onClose, notificationData, type }: {
 
           <button
             onClick={() => {
-              NotificationService.openWhatsApp(notificationData.waText);
+              NotificationService.openWhatsApp(notificationData.waText, targetWa);
               setTimeout(() => NotificationService.openEmail(notificationData.emailSubject, notificationData.emailBody), 800);
               onClose();
             }}
@@ -277,7 +279,7 @@ const CardMissao: React.FC<{
               <div className="flex items-center gap-2 mt-2 flex-wrap text-[10px]">
                 <span className="font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-100 flex items-center gap-1">
                   <span className="material-symbols-outlined text-[12px]">location_on</span>
-                  {missao.is_pbm_araquari ? 'PBM ARAQUARI' : missao.location_address}
+                  {missao.is_pbm_araquari ? (tenantSettings?.terminology?.base_label || tenantSettings?.station_name || 'Sede') : missao.location_address}
                 </span>
                 {(missao.location_link || missao.location_address) && (
                   <a

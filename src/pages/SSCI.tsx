@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { SSCIService } from '../services/ssciService';
 import { SSCIAnalysis, SSCIChatSession, SSCIChatMessage, SSCINormativeDocument } from '../services/types';
-import { GroqService } from '../services/GroqService';
+import { GroqService, setGroqRequestContext } from '../services/GroqService';
 import { supabase } from '../services/supabase';
+import { FeatureGate } from '../components/saas/FeatureGate';
 
 const SSCI: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'ANALISE' | 'PESQUISA' | 'CONHECIMENTO'>('ANALISE');
     const [loading, setLoading] = useState(false);
-    const { profile } = useAuth();
+    const { profile, organization, tenantSettings } = useAuth();
 
     // Toast & Settings
     const [toastMsg, setToastMsg] = useState('');
@@ -102,6 +103,11 @@ const SSCI: React.FC = () => {
             const docs = await SSCIService.getSSCINormativeDocuments();
 
             // 2. Call Groq for deep analysis using PDF extraction
+            setGroqRequestContext({
+                feature: 'ssci_analysis',
+                orgName: organization?.name,
+                aiProfile: organization?.integrations_config?.ai_profile,
+            });
             const groqResult = await GroqService.analisarRequerimentoComGroq({
                 arquivoPDF: pdfFile,
                 incluir_web: includeWebAnalysis,
@@ -216,6 +222,11 @@ const SSCI: React.FC = () => {
             ])).flat();
 
             // 3. Call Groq Chat
+            setGroqRequestContext({
+                feature: 'ssci_chat',
+                orgName: organization?.name,
+                aiProfile: organization?.integrations_config?.ai_profile,
+            });
             const groqResult = await GroqService.chatNormativoGroq(msgText, history, docs, includeWebChat);
 
             const finalMsg = await SSCIService.addSSCIChatMessage({
@@ -321,7 +332,7 @@ const SSCI: React.FC = () => {
             )}
 
             {/* Header */}
-            <header className="px-4 md:px-6 py-3 md:py-4 bg-[#1a1c1e] border-b border-[#2d2f31] shadow-xl flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+            <header className="px-4 md:px-6 py-3 md:py-4 bg-brand-dark border-b border-white/10 shadow-xl flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                 <div className="flex flex-col">
                     <div className="flex items-center gap-3">
                         <h1 className="text-xl md:text-2xl font-black tracking-tight text-white">Módulo SSCI</h1>
@@ -330,10 +341,12 @@ const SSCI: React.FC = () => {
                     <p className="text-xs text-gray-400 font-medium">Análise Estratégica & Inteligência Normativa</p>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                    <button onClick={() => setShowSettings(true)} className="p-2 bg-[#2d2f31] border border-[#3d3f41] rounded-lg text-gray-400 hover:text-white hover:bg-[#3d3f41] transition-all" title="Configurações de API">
-                        <span className="material-symbols-outlined text-[18px] sm:text-[20px]">settings</span>
-                    </button>
-                    <div className="flex bg-[#2d2f31] p-1 rounded-xl border border-[#3d3f41] tabs-mobile-scroll">
+                    {(profile?.is_super_admin || organization?.slug === 'cbmsc-araquari') && (
+                        <button onClick={() => setShowSettings(true)} className="p-2 bg-white/10 border border-white/15 rounded-lg text-gray-300 hover:text-white hover:bg-white/20 transition-all" title="Configurações de API">
+                            <span className="material-symbols-outlined text-[18px] sm:text-[20px]">settings</span>
+                        </button>
+                    )}
+                    <div className="flex bg-white/10 p-1 rounded-xl border border-white/15 tabs-mobile-scroll">
                         {(['ANALISE', 'PESQUISA', 'CONHECIMENTO'] as const).map(tab => (
                             <button
                                 key={tab}
@@ -352,6 +365,11 @@ const SSCI: React.FC = () => {
 
                     {/* --- SECTION 1: TECHNICAL ANALYSIS --- */}
                     {activeTab === 'ANALISE' && (
+                        <FeatureGate
+                            feature="ai_ssci"
+                            title="Análise Normativa com Inteligência Artificial"
+                            description="A análise automática de PDFs e pareceres técnicos com IA faz parte do Plano Pro."
+                        >
                         <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 h-full">
                             {/* Input Form */}
                             <div className="xl:col-span-5 flex flex-col gap-6">
@@ -401,7 +419,9 @@ const SSCI: React.FC = () => {
                                             className="size-4 accent-primary"
                                         />
                                         <div className="flex flex-col">
-                                            <span className="text-xs font-black text-[#181111]">Buscar também no site do CBMSC</span>
+                                            <span className="text-xs font-black text-[#181111]">
+                                                Buscar também na web ({tenantSettings?.unit_name || 'Base Normativa'})
+                                            </span>
                                             <span className="text-[10px] text-gray-400 font-bold">Consulta normas atualizadas na web se necessário</span>
                                         </div>
                                     </div>
@@ -486,10 +506,16 @@ const SSCI: React.FC = () => {
                                 )}
                             </div>
                         </div>
+                        </FeatureGate>
                     )}
 
                     {/* --- SECTION 2: NORMATIVE RESEARCH CHAT --- */}
                     {activeTab === 'PESQUISA' && (
+                        <FeatureGate
+                            feature="ai_ssci"
+                            title="Assistente Normativo com IA"
+                            description="O chat normativo inteligente faz parte do Plano Pro."
+                        >
                         <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 h-[calc(100vh-250px)]">
                             {/* Sessions Sidebar */}
                             <div className="bg-white rounded-2xl border border-rustic-border shadow-sm flex flex-col overflow-hidden">
@@ -609,6 +635,7 @@ const SSCI: React.FC = () => {
                                 </div>
                             </div>
                         </div>
+                        </FeatureGate>
                     )}
 
                     {/* --- SECTION 3: KNOWLEDGE BASE --- */}
