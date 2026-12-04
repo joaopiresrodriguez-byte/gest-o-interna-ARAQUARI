@@ -78,8 +78,13 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
     <>
       {/* ── DESKTOP: Navigation Rail (64px) + Painel Secundário Recolhível ── */}
       <aside className="hidden md:flex h-full flex-shrink-0 z-40 shadow-2xl" aria-label="Navegação principal">
-        {/* Coluna 1: Navigation Rail fixa */}
-        <div className="w-16 bg-brand-dark border-r border-white/10 flex flex-col items-center py-4 justify-between">
+        {/* Coluna 1: Navigation Rail fixa (degradê mais claro da paleta) */}
+        <div
+          className="w-16 border-r border-white/15 flex flex-col items-center py-4 justify-between"
+          style={{
+            background: 'linear-gradient(180deg, color-mix(in srgb, var(--brand-primary) 26%, #23202b) 0%, color-mix(in srgb, var(--brand-primary) 14%, #17151c) 100%)',
+          }}
+        >
           <div className="flex flex-col items-center gap-3 w-full">
             <button
               type="button"
@@ -134,9 +139,14 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
           </div>
         </div>
 
-        {/* Coluna 2: Painel Secundário Recolhível */}
+        {/* Coluna 2: Painel Secundário Recolhível (degradê mais escuro) */}
         {!panelCollapsed && (
-          <div className="w-60 bg-[#141418] text-stone-100 border-r border-white/10 flex flex-col h-full">
+          <div
+            className="w-60 text-stone-100 border-r border-white/10 flex flex-col h-full"
+            style={{
+              background: 'linear-gradient(180deg, #15141a 0%, #0b0a0e 100%)',
+            }}
+          >
             {/* Cabeçalho da Organização */}
             <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
               <div className="min-w-0">

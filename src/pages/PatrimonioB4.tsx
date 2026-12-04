@@ -917,6 +917,16 @@ const PatrimonioB4: React.FC = () => {
                   if ((tab === 'compras' || tab === 'conferencias' || tab === 'baixa_patrimonio') && !isGestorB4) {
                     return false;
                   }
+                  const urlTab = searchParams.get('tab') || 'missoes';
+                  if (urlTab === 'missoes') return tab === 'missoes';
+                  if (['listagem', 'cadastro', 'cautelas', 'baixa_patrimonio'].includes(urlTab)) {
+                    return ['listagem', 'cautelas', 'cadastro', 'baixa_patrimonio'].includes(tab);
+                  }
+                  if (urlTab === 'estoque_aph') return tab === 'estoque_aph';
+                  if (['compras', 'conferencias'].includes(urlTab)) {
+                    return ['compras', 'conferencias'].includes(tab);
+                  }
+                  if (urlTab === 'relatorios') return tab === 'relatorios';
                   return true;
                 })
                 .map(tab => (
@@ -928,7 +938,7 @@ const PatrimonioB4: React.FC = () => {
                   <span className="material-symbols-outlined">
                     {tab === 'missoes' ? 'assignment' : tab === 'listagem' ? 'inventory' : tab === 'estoque_aph' ? 'medical_services' : tab === 'cautelas' ? 'folder_shared' : tab === 'cadastro' ? 'add_box' : tab === 'compras' ? 'shopping_basket' : tab === 'baixa_patrimonio' ? 'delete_forever' : tab === 'relatorios' ? 'analytics' : 'checklist'}
                   </span>
-                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'estoque_aph' ? 'Sala de APH / Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'baixa_patrimonio' ? 'Baixa Patrimônio' : tab === 'relatorios' ? 'Relatórios' : tab}
+                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'listagem' ? 'Listagem de Patrimônio' : tab === 'estoque_aph' ? 'Sala de APH / Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'baixa_patrimonio' ? 'Baixa Patrimônio' : tab === 'relatorios' ? 'Relatórios' : tab}
                 </button>
               ))}
             </div>

@@ -494,47 +494,57 @@ const InstrucaoB3: React.FC = () => {
 
         {/* Main Tabs */}
         <div className="flex items-center gap-2 border-t border-stone-100 pt-3 tabs-mobile-scroll">
-          <button 
-            onClick={() => setMainTab('acervo')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'acervo' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
-          >
-            <span className="material-symbols-outlined text-base">auto_stories</span>
-            Acervo e Cronograma
-          </button>
-          <button 
-            onClick={() => setMainTab('cadastros')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'cadastros' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
-          >
-            <span className="material-symbols-outlined text-base">edit_calendar</span>
-            Cadastros e Agendamentos
-          </button>
-          <button 
-            onClick={() => setMainTab('formacao')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'formacao' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
-          >
-            <span className="material-symbols-outlined text-base">school</span>
-            Formação e Treinamentos
-          </button>
-          <button 
-            onClick={() => setMainTab('whatsapp')} 
-            className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'whatsapp' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
-          >
-            <span className="material-symbols-outlined text-base">send_to_mobile</span>
-            Cadastro WhatsApp
-          </button>
-          {isGestorB3 && (
+          {(!searchParams.get('tab') || ['acervo', 'cadastros'].includes(searchParams.get('tab')!)) && (
+            <>
+              <button 
+                onClick={() => setMainTab('acervo')} 
+                className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'acervo' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
+              >
+                <span className="material-symbols-outlined text-base">auto_stories</span>
+                Acervo e Cronograma
+              </button>
+              <button 
+                onClick={() => setMainTab('cadastros')} 
+                className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'cadastros' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
+              >
+                <span className="material-symbols-outlined text-base">edit_calendar</span>
+                Cadastros e Agendamentos
+              </button>
+            </>
+          )}
+          {searchParams.get('tab') === 'formacao' && (
             <button 
-              onClick={() => setMainTab('solicitacoes')} 
-              className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all relative cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'solicitacoes' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
+              onClick={() => setMainTab('formacao')} 
+              className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'formacao' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
             >
-              <span className="material-symbols-outlined text-base">inbox_customize</span>
-              Solicitações de Apoio
-              {pendentesCount > 0 && (
+              <span className="material-symbols-outlined text-base">school</span>
+              Formação e Treinamentos
+            </button>
+          )}
+          {['whatsapp', 'solicitacoes'].includes(searchParams.get('tab') || '') && (
+            <>
+              <button 
+                onClick={() => setMainTab('whatsapp')} 
+                className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'whatsapp' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
+              >
+                <span className="material-symbols-outlined text-base">send_to_mobile</span>
+                Cadastro WhatsApp
+              </button>
+              {isGestorB3 && (
+                <button 
+                  onClick={() => setMainTab('solicitacoes')} 
+                  className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all relative cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'solicitacoes' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
+                >
+                  <span className="material-symbols-outlined text-base">inbox_customize</span>
+                  Solicitações de Apoio
+                  {pendentesCount > 0 && (
                 <span className="ml-1 px-2 py-0.5 bg-amber-400 text-stone-900 text-[10px] font-black rounded-full shadow-xs animate-bounce">
                   {pendentesCount}
                 </span>
               )}
             </button>
+          )}
+            </>
           )}
         </div>
       </header>

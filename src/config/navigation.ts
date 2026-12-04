@@ -47,7 +47,7 @@ export const NAVIGATION_MODULES: MainModuleItem[] = [
       { id: 'b1-efetivo', title: 'Efetivo & Portal', icon: 'badge', route: '/pessoal?tab=EFETIVO' },
       { id: 'b1-escala', title: 'Escala de Serviço', icon: 'calendar_month', route: '/pessoal?tab=ESCALA' },
       { id: 'b1-bc', title: 'Escala Voluntários / BC', icon: 'volunteer_activism', route: '/pessoal?tab=BC_ESCALA' },
-      { id: 'b1-ferias', title: 'Férias & Afastamentos', icon: 'beach_access', route: '/pessoal?tab=FERIAS' },
+      { id: 'b1-ferias', title: 'Afastamentos', icon: 'beach_access', route: '/pessoal?tab=FERIAS' },
       { id: 'b1-extratos', title: 'Extratos & Boletim PDF', icon: 'upload_file', route: '/pessoal?tab=EXTRATOS' },
     ],
   },
@@ -60,7 +60,6 @@ export const NAVIGATION_MODULES: MainModuleItem[] = [
     permissionKey: 'p_instrucao',
     submodules: [
       { id: 'b3-acervo', title: 'Acervo & Cronograma', icon: 'auto_stories', route: '/instrucao?tab=acervo' },
-      { id: 'b3-cadastros', title: 'Cadastros & Agendamentos', icon: 'edit_calendar', route: '/instrucao?tab=cadastros' },
       { id: 'b3-formacao', title: 'Formação & Treinamentos', icon: 'school', route: '/instrucao?tab=formacao' },
       { id: 'b3-solicitacoes', title: 'Solicitações de Apoio', icon: 'inbox_customize', route: '/instrucao?tab=solicitacoes', badgeKey: 'b3_pending' },
     ],
@@ -74,10 +73,10 @@ export const NAVIGATION_MODULES: MainModuleItem[] = [
     permissionKey: 'p_logistica',
     submodules: [
       { id: 'b4-missoes', title: 'Missões Diárias B4', icon: 'event_note', route: '/logistica?tab=missoes' },
-      { id: 'b4-listagem', title: 'Patrimônio & Viaturas', icon: 'inventory_2', route: '/logistica?tab=listagem' },
-      { id: 'b4-aph', title: 'Sala APH / Estoque', icon: 'medical_services', route: '/logistica?tab=estoque_aph' },
+      { id: 'b4-listagem', title: 'Patrimônio', icon: 'inventory_2', route: '/logistica?tab=listagem' },
+      { id: 'b4-aph', title: 'Sala de APH / Estoque', icon: 'medical_services', route: '/logistica?tab=estoque_aph' },
       { id: 'b4-compras', title: 'Compras & Pendências', icon: 'shopping_cart', route: '/logistica?tab=compras', badgeKey: 'b4_pending' },
-      { id: 'b4-conferencias', title: 'Histórico Conferências', icon: 'checklist', route: '/logistica?tab=conferencias' },
+      { id: 'b4-relatorios', title: 'Relatórios B4', icon: 'bar_chart', route: '/logistica?tab=relatorios' },
     ],
   },
   {

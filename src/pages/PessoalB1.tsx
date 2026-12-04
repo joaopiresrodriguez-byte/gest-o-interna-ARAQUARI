@@ -1007,9 +1007,24 @@ const PessoalB1: React.FC = () => {
           {/* Tabs — scroll horizontal no mobile */}
           <div className="tabs-mobile-scroll border-t border-rustic-border pt-3 md:pt-4">
             <div className="flex gap-1 w-max md:w-auto md:flex-wrap">
-              {(['DASHBOARD', 'EFETIVO', 'DOCUMENTOS', 'ESCALA', 'BC_ESCALA', 'FERIAS', 'DISCIPLINA', 'EXTRATOS', 'CURSOS'] as Tab[]).map(t => (
+              {(() => {
+                const urlTab = (searchParams.get('tab') || 'DASHBOARD').toUpperCase();
+                let visibleTabs: Tab[] = ['DASHBOARD'];
+                if (['EFETIVO', 'DOCUMENTOS', 'DISCIPLINA', 'CURSOS'].includes(urlTab)) {
+                  visibleTabs = ['EFETIVO', 'DOCUMENTOS', 'DISCIPLINA', 'CURSOS'];
+                } else if (urlTab === 'ESCALA') {
+                  visibleTabs = ['ESCALA'];
+                } else if (urlTab === 'BC_ESCALA') {
+                  visibleTabs = ['BC_ESCALA'];
+                } else if (urlTab === 'FERIAS') {
+                  visibleTabs = ['FERIAS'];
+                } else if (urlTab === 'EXTRATOS') {
+                  visibleTabs = ['EXTRATOS'];
+                }
+                return visibleTabs;
+              })().map(t => (
                 <button key={t} onClick={() => setTab(t)} className={`flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap flex-shrink-0 ${tab === t ? 'bg-primary text-white shadow-lg' : 'text-gray-400 hover:bg-stone-50'}`}>
-                  <span className="material-symbols-outlined text-[16px]">{tabIcons[t]}</span>{t.replace('BC_ESCALA', 'ESCALA BC').replace('FERIAS', 'FÉRIAS').replace('DASHBOARD', 'DASHBOARD')}
+                  <span className="material-symbols-outlined text-[16px]">{tabIcons[t]}</span>{t.replace('BC_ESCALA', 'ESCALA BC').replace('FERIAS', 'AFASTAMENTOS').replace('DASHBOARD', 'DASHBOARD')}
                   {t === 'DASHBOARD' && (alerts.filter(a => a.severity === 'critical').length + notifications.filter(n => !n.is_read).length) > 0 && <span className="w-5 h-5 rounded-full bg-gray-600 text-white text-[9px] flex items-center justify-center ml-1">{alerts.filter(a => a.severity === 'critical').length + notifications.filter(n => !n.is_read).length}</span>}
                 </button>
               ))}
