@@ -8,6 +8,7 @@ import NotificationBell from './components/NotificationBell';
 import InstallBanner from './components/shared/InstallBanner';
 import { DEFAULT_TENANT_CONTEXT } from './config/tenant';
 import { CommandPalette } from './components/saas/CommandPalette';
+import { HybridSidebar } from './components/layout/HybridSidebar';
 
 // Lazy loading de páginas para code splitting
 const DashboardAvisos = lazy(() => import('./pages/DashboardAvisos'));
@@ -219,98 +220,14 @@ const AppLayout: React.FC = () => {
         />
       )}
 
-      {/* ── SIDEBAR ── Fixed gaveta on mobile, relative on desktop */}
+      {/* ── SIDEBAR HÍBRIDA (Rail + Painel Expansível Desktop / Drawer Acordeão Mobile) ── */}
       <CommandPalette />
-      <aside
-        className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-brand-dark backdrop-blur-xl border-r border-white/10 flex flex-col h-full flex-shrink-0 shadow-2xl
-          transition-transform duration-300 ease-out
-          ${sidebarAberta ? 'translate-x-0' : '-translate-x-full'}
-          md:relative md:translate-x-0 md:w-64
-        `}
-        aria-label="Menu de navegação"
-      >
-        {/* Sidebar Header - Ive Squircle & Ambient Glow */}
-        <div className="p-5 flex items-center gap-3 border-b border-white/10 bg-white/[0.02]">
-          <div
-            className="bg-center bg-no-repeat bg-cover rounded-2xl size-11 shadow-sm border border-white/20 transition-transform duration-300 hover:scale-105"
-            style={{ backgroundImage: `url("${tenantSettings?.logo_url || 'https://lh3.googleusercontent.com/aida-public/AB6AXuBhhkhZqDlWCkshTqvj49ObzKfPKSTNrk8jLEZpSAaoyFHhzejl3L6l_g1NZkZ1gen8Ccn-QS-xmIystBvz0nu1WNiaYjR6bzF-KWFnnv8i2Urv0at8T9f6Hg63iDrqbXlk8h3V7o8n_Vmv3XOVphoOEnBGSIDkK--xG2SN7JQLLCSPmxhXDvnN0uylpKXjNigsF67qeaR9VnBDdq5rdbRO6xnEAV-CFm-cpQjJrc9-a2p3GCLfDptK5_wDNtMtVoHgBNvUPuycbYU'}")` }}
-          />
-          <div className="flex flex-col flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-white text-xs font-black leading-tight tracking-wider uppercase">Gestão Interna</h1>
-              <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                {organization?.plan_tier || DEFAULT_TENANT_CONTEXT.planTier}
-              </span>
-            </div>
-            <h1 className="text-primary text-[11px] font-bold leading-tight tracking-wider uppercase truncate mt-0.5" title={`${tenantSettings?.unit_name || 'Gestão'} - ${tenantSettings?.station_name || 'Unidade'}`}>
-              {tenantSettings?.station_name || tenantSettings?.unit_name || 'CBMSC Araquari'}
-            </h1>
-          </div>
-          {/* NotificationBell shown inside sidebar on desktop; hidden on mobile (moved to header) */}
-          <div className="hidden md:block">
-            <NotificationBell />
-          </div>
-          {/* Close button for mobile */}
-          <button
-            onClick={fecharSidebar}
-            className="md:hidden p-1.5 text-stone-400 hover:text-white transition-colors rounded-lg hover:bg-white/10"
-            aria-label="Fechar menu"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-
-        {/* Navigation links */}
-        <nav className="flex-1 overflow-y-auto py-5 flex flex-col gap-1 px-3">
-          {profile?.is_super_admin && (
-            <SidebarLink to="/super-admin" icon="monitoring" label="SUPER ADMIN (SAAS)" onNavigate={fecharSidebar} />
-          )}
-          {profile?.is_manager && (
-            <SidebarLink to="/gestao" icon="admin_panel_settings" label="GESTÃO DE ACESSOS" onNavigate={fecharSidebar} />
-          )}
-          {profile?.is_manager && organization?.subscription_status !== 'lifetime' && (
-            <SidebarLink to="/assinatura" icon="workspace_premium" label="ASSINATURA & PLANO" onNavigate={fecharSidebar} />
-          )}
-          {profile?.p_avisos && <SidebarLink to="/avisos" icon="notifications_active" label="AVISOS" onNavigate={fecharSidebar} />}
-          {profile?.p_operacional && <SidebarLink to="/operacional" icon="assignment" label="OPERACIONAL" onNavigate={fecharSidebar} />}
-          {profile?.p_ssci && <SidebarLink to="/ssci" icon="gavel" label="SSCI" onNavigate={fecharSidebar} />}
-          {profile?.p_pessoal && <SidebarLink to="/pessoal" icon="groups" label="B1 - PESSOAL" onNavigate={fecharSidebar} />}
-          {profile?.p_instrucao && <SidebarLink to="/instrucao" icon="menu_book" label="B3 - INSTRUÇÃO" onNavigate={fecharSidebar} />}
-          {profile?.p_logistica && <SidebarLink to="/logistica" icon="local_shipping" label="B4 - LOGÍSTICA" onNavigate={fecharSidebar} />}
-          {profile?.p_social && <SidebarLink to="/social" icon="campaign" label="B5 - REL. PÚBLICAS" onNavigate={fecharSidebar} />}
-        </nav>
-
-        {daysLeftInTrial !== null && (
-          <NavLink
-            to="/assinatura"
-            onClick={fecharSidebar}
-            className="mx-3 mb-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 hover:bg-amber-500/25 transition-all flex items-center justify-between text-[11px] font-bold"
-          >
-            <span>Trial Pro • {daysLeftInTrial}d restantes</span>
-            <span className="underline text-[10px]">Assinar</span>
-          </NavLink>
-        )}
-
-        {/* Sidebar Footer — user actions */}
-        <div className="p-3 border-t border-white/10 bg-white/[0.01] flex flex-col gap-1">
-          <button onClick={() => setIsChangePasswordOpen(true)} className="w-full flex items-center gap-3 text-stone-400 hover:text-white cursor-pointer transition-all px-3 py-2 rounded-xl hover:bg-white/5 active:scale-[0.98]">
-            <span className="material-symbols-outlined text-[18px] text-stone-400">lock</span>
-            <div className="flex flex-col items-start min-w-0">
-              <span className="text-xs font-bold">Alterar Senha</span>
-              <span className="text-[9px] text-stone-500 truncate">Segurança da conta</span>
-            </div>
-          </button>
-
-          <button onClick={signOut} className="w-full flex items-center gap-3 text-stone-400 hover:text-red-400 cursor-pointer transition-all px-3 py-2 rounded-xl hover:bg-red-500/10 active:scale-[0.98]">
-            <span className="material-symbols-outlined text-[18px]">logout</span>
-            <div className="flex flex-col items-start min-w-0">
-              <span className="text-xs font-bold">Sair do Sistema</span>
-              <span className="text-[9px] text-stone-500 truncate">{userName}</span>
-            </div>
-          </button>
-        </div>
-      </aside>
+      <HybridSidebar
+        sidebarAberta={sidebarAberta}
+        fecharSidebar={fecharSidebar}
+        onOpenChangePassword={() => setIsChangePasswordOpen(true)}
+        userName={userName}
+      />
 
       {/* ── MAIN CONTENT AREA ── */}
       <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
