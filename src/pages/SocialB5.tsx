@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SupabaseService, SocialPost, Personnel, Occurrence, PressContact, PortaVoz } from '../services/SupabaseService';
 import { GroqService, setGroqRequestContext } from '../services/GroqService';
@@ -14,7 +15,14 @@ const MEDIA_TYPES: ('TV' | 'Radio' | 'Jornal' | 'Portal' | 'Assessoria' | 'Outro
 const SocialB5: React.FC = () => {
   const { profile, organization, tenantSettings, canUseFeature } = useAuth();
   const orgDisplayName = tenantSettings?.unit_name || organization?.name || 'Unidade Operacional';
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabKey>('DIVULGAÇÃO');
+  useEffect(() => {
+    const t = searchParams.get('tab') as TabKey | null;
+    if (t && ['DIVULGAÇÃO', 'OCORRÊNCIAS', 'IMPRENSA', 'ANIVERSARIANTES'].includes(t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [loading, setLoading] = useState(false);
 
   // Posts state

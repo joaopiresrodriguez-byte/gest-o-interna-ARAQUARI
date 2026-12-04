@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ATIVIDADES_B4, getAtividadeMeta } from '../config/atividadesB4';
 import { toast } from 'sonner';
 import { Personnel, DocumentB1, Vacation, AlertItem, RankHistory, ServiceSwap, DisciplinaryRecord, SigrhExport, Escala, B1Course, EpiDelivery, InternalNotification, BcSelecionado } from '../services/types';
@@ -93,7 +94,14 @@ interface CursoLocal {
 
 
 const PessoalB1: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('DASHBOARD');
+  useEffect(() => {
+    const t = searchParams.get('tab') as Tab | null;
+    if (t && ['EFETIVO', 'CADASTRO', 'ESCALA', 'BC_ESCALA', 'FERIAS', 'DISCIPLINA', 'PERFIL', 'EXTRATOS', 'DOCUMENTOS', 'CURSOS', 'DASHBOARD'].includes(t)) {
+      setTab(t);
+    }
+  }, [searchParams]);
   const [personnelList, setPersonnelList] = useState<Personnel[]>([]);
   const [documents, setDocuments] = useState<DocumentB1[]>([]);
   const [vacations, setVacations] = useState<Vacation[]>([]);

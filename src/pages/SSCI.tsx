@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SSCIService } from '../services/ssciService';
 import { SSCIAnalysis, SSCIChatSession, SSCIChatMessage, SSCINormativeDocument } from '../services/types';
@@ -7,7 +8,14 @@ import { supabase } from '../services/supabase';
 import { FeatureGate } from '../components/saas/FeatureGate';
 
 const SSCI: React.FC = () => {
+    const [searchParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState<'ANALISE' | 'PESQUISA' | 'CONHECIMENTO'>('ANALISE');
+    useEffect(() => {
+        const t = searchParams.get('tab');
+        if (t && ['ANALISE', 'PESQUISA', 'CONHECIMENTO'].includes(t)) {
+            setActiveTab(t as any);
+        }
+    }, [searchParams]);
     const [loading, setLoading] = useState(false);
     const { profile, organization, tenantSettings } = useAuth();
 

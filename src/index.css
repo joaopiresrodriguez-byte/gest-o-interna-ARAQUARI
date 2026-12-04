@@ -424,3 +424,10 @@ body {
         min-height: 40px;
     }
 }
+
+/* Compactação proporcional em telas pequenas (< 640px) */
+@media (max-width: 640px) {
+  html {
+    font-size: 13.5px;
+  }
+}

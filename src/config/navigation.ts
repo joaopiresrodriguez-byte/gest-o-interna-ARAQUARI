@@ -73,11 +73,11 @@ export const NAVIGATION_MODULES: MainModuleItem[] = [
     defaultRoute: '/logistica',
     permissionKey: 'p_logistica',
     submodules: [
-      { id: 'b4-missoes', title: 'Missões Diárias B4', icon: 'event_note', route: '/logistica?tab=MISSOES' },
-      { id: 'b4-listagem', title: 'Patrimônio & Viaturas', icon: 'inventory_2', route: '/logistica?tab=LISTAGEM' },
-      { id: 'b4-aph', title: 'Sala APH / Estoque', icon: 'medical_services', route: '/logistica?tab=APH' },
-      { id: 'b4-compras', title: 'Compras & Pendências', icon: 'shopping_cart', route: '/logistica?tab=COMPRAS', badgeKey: 'b4_pending' },
-      { id: 'b4-conferencias', title: 'Histórico Conferências', icon: 'checklist', route: '/logistica?tab=CONFERENCIAS' },
+      { id: 'b4-missoes', title: 'Missões Diárias B4', icon: 'event_note', route: '/logistica?tab=missoes' },
+      { id: 'b4-listagem', title: 'Patrimônio & Viaturas', icon: 'inventory_2', route: '/logistica?tab=listagem' },
+      { id: 'b4-aph', title: 'Sala APH / Estoque', icon: 'medical_services', route: '/logistica?tab=estoque_aph' },
+      { id: 'b4-compras', title: 'Compras & Pendências', icon: 'shopping_cart', route: '/logistica?tab=compras', badgeKey: 'b4_pending' },
+      { id: 'b4-conferencias', title: 'Histórico Conferências', icon: 'checklist', route: '/logistica?tab=conferencias' },
     ],
   },
   {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SupabaseService, MateriaInstrucao, Training, MateriaApresentacao, MateriaVideo, Personnel } from '../services/SupabaseService';
 import { toast } from 'sonner';
@@ -48,7 +49,14 @@ const InstrucaoB3: React.FC = () => {
   };
 
   // Main Tab State
+  const [searchParams] = useSearchParams();
   const [mainTab, setMainTab] = useState<'acervo' | 'cadastros' | 'formacao' | 'whatsapp' | 'solicitacoes'>('acervo');
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && ['acervo', 'cadastros', 'formacao', 'whatsapp', 'solicitacoes'].includes(t)) {
+      setMainTab(t as any);
+    }
+  }, [searchParams]);
 
   // Filtro por mês para o Cronograma de Instrução (Padrão: mês atual YYYY-MM ou 'todos')
   const defaultMonthStr = (() => {

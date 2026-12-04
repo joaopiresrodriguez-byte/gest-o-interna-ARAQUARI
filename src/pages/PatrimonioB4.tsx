@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ATIVIDADES_B4, getAtividadeMeta } from '../config/atividadesB4';
 import { SupabaseService, Vehicle, PendingNotice, Purchase, DailyMission, Personnel, DailyChecklist, LocalEquipamento, CompartimentoViatura, Training } from '../services/SupabaseService';
 import { toast } from 'sonner';
@@ -282,7 +283,14 @@ const ItemCard: React.FC<ItemCardProps> = ({
 const PatrimonioB4: React.FC = () => {
   const { profile, tenantSettings } = useAuth();
   const isGestorB4 = Boolean(profile?.is_manager || profile?.p_logistica === 'editor');
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph'>('missoes');
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && ['cadastro', 'listagem', 'cautelas', 'compras', 'missoes', 'conferencias', 'relatorios', 'baixa_patrimonio', 'estoque_aph'].includes(t)) {
+      setActiveTab(t as any);
+    }
+  }, [searchParams]);
   const [searchTerm, setSearchTerm] = useState("");
   const [fleet, setFleet] = useState<Vehicle[]>([]);
   const [locais, setLocais] = useState<LocalEquipamento[]>([]);

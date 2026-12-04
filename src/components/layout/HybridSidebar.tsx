@@ -136,7 +136,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
 
         {/* Coluna 2: Painel Secundário Recolhível */}
         {!panelCollapsed && (
-          <div className="w-60 bg-brand-dark/95 border-r border-white/10 flex flex-col h-full">
+          <div className="w-60 bg-[#141418] text-stone-100 border-r border-white/10 flex flex-col h-full">
             {/* Cabeçalho da Organização */}
             <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -305,7 +305,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
 
       {/* ── MOBILE (< 768px): Drawer Deslizante com Acordeão Exclusivo ── */}
       <aside
-        className={`md:hidden fixed inset-y-0 left-0 z-50 w-72 bg-brand-dark backdrop-blur-xl border-r border-white/10 flex flex-col h-full shadow-2xl transition-transform duration-300 ease-out ${
+        className={`md:hidden fixed inset-y-0 left-0 z-50 w-72 bg-[#141418] text-stone-100 border-r border-white/10 flex flex-col h-full shadow-2xl transition-transform duration-300 ease-out ${
           sidebarAberta ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Menu mobile"
