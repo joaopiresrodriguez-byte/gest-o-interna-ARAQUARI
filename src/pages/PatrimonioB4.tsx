@@ -284,10 +284,10 @@ const PatrimonioB4: React.FC = () => {
   const { profile, tenantSettings } = useAuth();
   const isGestorB4 = Boolean(profile?.is_manager || profile?.p_logistica === 'editor');
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph'>('missoes');
+  const [activeTab, setActiveTab] = useState<'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph' | 'estoque_geral'>('missoes');
   useEffect(() => {
     const t = searchParams.get('tab');
-    if (t && ['cadastro', 'listagem', 'cautelas', 'compras', 'missoes', 'conferencias', 'relatorios', 'baixa_patrimonio', 'estoque_aph'].includes(t)) {
+    if (t && ['cadastro', 'listagem', 'cautelas', 'compras', 'missoes', 'conferencias', 'relatorios', 'baixa_patrimonio', 'estoque_aph', 'estoque_geral'].includes(t)) {
       setActiveTab(t as any);
     }
   }, [searchParams]);
@@ -911,7 +911,7 @@ const PatrimonioB4: React.FC = () => {
           {/* Tabs */}
           <div className="bg-surface rounded-xl shadow-sm border border-rustic-border overflow-hidden">
             <div className="border-b border-rustic-border bg-stone-50/50 px-3 md:px-6 pt-3 md:pt-4 flex gap-4 md:gap-8 tabs-mobile-scroll">
-              {(['missoes', 'listagem', 'estoque_aph', 'cautelas', 'cadastro', 'compras', 'conferencias', 'baixa_patrimonio', 'relatorios'] as const)
+              {(['missoes', 'listagem', 'estoque_aph', 'estoque_geral', 'cautelas', 'cadastro', 'compras', 'conferencias', 'baixa_patrimonio', 'relatorios'] as const)
                 .filter(tab => {
                   // Abas 'compras', 'conferencias' e 'baixa_patrimonio' acessadas apenas por gestores
                   if ((tab === 'compras' || tab === 'conferencias' || tab === 'baixa_patrimonio') && !isGestorB4) {
@@ -922,7 +922,9 @@ const PatrimonioB4: React.FC = () => {
                   if (['listagem', 'cadastro', 'cautelas', 'baixa_patrimonio'].includes(urlTab)) {
                     return ['listagem', 'cautelas', 'cadastro', 'baixa_patrimonio'].includes(tab);
                   }
-                  if (urlTab === 'estoque_aph') return tab === 'estoque_aph';
+                  if (urlTab === 'estoque_aph' || urlTab === 'estoque_geral') {
+                    return tab === 'estoque_aph' || tab === 'estoque_geral';
+                  }
                   if (['compras', 'conferencias'].includes(urlTab)) {
                     return ['compras', 'conferencias'].includes(tab);
                   }
@@ -936,9 +938,9 @@ const PatrimonioB4: React.FC = () => {
                   className={`flex flex-col items-center gap-1 pb-3 border-b-[3px] font-bold text-xs uppercase tracking-widest transition-all shrink-0 whitespace-nowrap ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-rustic-brown/40 hover:text-rustic-brown'}`}
                 >
                   <span className="material-symbols-outlined">
-                    {tab === 'missoes' ? 'assignment' : tab === 'listagem' ? 'inventory' : tab === 'estoque_aph' ? 'medical_services' : tab === 'cautelas' ? 'folder_shared' : tab === 'cadastro' ? 'add_box' : tab === 'compras' ? 'shopping_basket' : tab === 'baixa_patrimonio' ? 'delete_forever' : tab === 'relatorios' ? 'analytics' : 'checklist'}
+                    {tab === 'missoes' ? 'assignment' : tab === 'listagem' ? 'inventory' : tab === 'estoque_aph' ? 'medical_services' : tab === 'estoque_geral' ? 'warehouse' : tab === 'cautelas' ? 'folder_shared' : tab === 'cadastro' ? 'add_box' : tab === 'compras' ? 'shopping_basket' : tab === 'baixa_patrimonio' ? 'delete_forever' : tab === 'relatorios' ? 'analytics' : 'checklist'}
                   </span>
-                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'listagem' ? 'Listagem de Patrimônio' : tab === 'estoque_aph' ? 'Sala de APH / Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'baixa_patrimonio' ? 'Baixa Patrimônio' : tab === 'relatorios' ? 'Relatórios' : tab}
+                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'listagem' ? 'Listagem de Patrimônio' : tab === 'estoque_aph' ? 'APH' : tab === 'estoque_geral' ? 'Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'baixa_patrimonio' ? 'Baixa Patrimônio' : tab === 'relatorios' ? 'Relatórios' : tab}
                 </button>
               ))}
             </div>
@@ -2155,7 +2157,11 @@ const PatrimonioB4: React.FC = () => {
               )}
 
               {activeTab === 'estoque_aph' && (
-                <SecaoEstoqueAph />
+                <SecaoEstoqueAph modo="aph" />
+              )}
+
+              {activeTab === 'estoque_geral' && (
+                <SecaoEstoqueAph modo="estoque" />
               )}
 
               {activeTab === 'baixa_patrimonio' && (

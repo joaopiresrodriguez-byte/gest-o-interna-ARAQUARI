@@ -59,7 +59,7 @@ export const EstoqueAphService = {
   /**
    * Lista todos os materiais que estão na Sala de APH ou Reserva de Materiais
    */
-  async getMateriaisEstoque(): Promise<MaterialEstoqueAPH[]> {
+  async getMateriaisEstoque(incluirTodosAmbientes = false): Promise<MaterialEstoqueAPH[]> {
     try {
       const { idSalaAph, idReservaGeral } = await this.getLocaisReserva();
       const localIds = [idSalaAph, idReservaGeral].filter(Boolean) as string[];
@@ -69,7 +69,7 @@ export const EstoqueAphService = {
         .from('fleet')
         .select('*');
 
-      if (localIds.length > 0) {
+      if (!incluirTodosAmbientes && localIds.length > 0) {
         query = query.or(`local_id.in.(${localIds.join(',')}),atividades.cs.{APH}`);
       }
 

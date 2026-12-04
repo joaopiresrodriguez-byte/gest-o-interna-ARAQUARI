@@ -3,11 +3,12 @@ import { toast } from 'sonner';
 import { EstoqueAphService, MaterialEstoqueAPH } from '../../services/estoqueAphService';
 import { SupabaseService } from '../../services/SupabaseService';
 
-export const SecaoEstoqueAph: React.FC = () => {
+export const SecaoEstoqueAph: React.FC<{ modo?: 'aph' | 'estoque' }> = ({ modo = 'aph' }) => {
   const [materiais, setMateriais] = useState<MaterialEstoqueAPH[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroTexto, setFiltroTexto] = useState('');
   const [filtroAlerta, setFiltroAlerta] = useState<'todos' | 'criticos' | 'vencendo'>('todos');
+  const [filtroAmbiente, setFiltroAmbiente] = useState<string>('todos');
 
   // Modal de Movimentação
   const [modalAberto, setModalAberto] = useState(false);
@@ -33,19 +34,20 @@ export const SecaoEstoqueAph: React.FC = () => {
   const carregarDados = async () => {
     setLoading(true);
     try {
-      const data = await EstoqueAphService.getMateriaisEstoque();
+      const data = await EstoqueAphService.getMateriaisEstoque(modo === 'estoque');
       setMateriais(data);
     } catch (e) {
       console.error(e);
-      toast.error('Erro ao carregar estoque da Sala de APH');
+      toast.error(modo === 'aph' ? 'Erro ao carregar estoque da Sala de APH' : 'Erro ao carregar estoque dos ambientes');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    setFiltroAmbiente('todos');
     carregarDados();
-  }, []);
+  }, [modo]);
 
   const abrirModalMov = (item: MaterialEstoqueAPH, tipo: 'ENTRADA' | 'AJUSTE_INVENTARIO' | 'BAIXA_AVARIA') => {
     setItemSelecionado(item);
@@ -136,7 +138,18 @@ export const SecaoEstoqueAph: React.FC = () => {
   const hoje = new Date().toISOString().split('T')[0];
   const limite30Dias = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  const materiaisFiltrados = materiais.filter(m => {
+  // Separação por modo: APH ("sala de aph") vs ESTOQUE (outros ambientes)
+  const ehSalaAph = (m: MaterialEstoqueAPH) => (m.local_nome || '').toLowerCase().includes('sala de aph');
+  const materiaisDoModo = materiais.filter(m => (modo === 'aph' ? ehSalaAph(m) : !ehSalaAph(m)));
+  const ambientesDisponiveis = Array.from(
+    new Set(materiaisDoModo.map(m => m.local_nome).filter((n): n is string => Boolean(n && n.trim())))
+  ).sort((a, b) => a.localeCompare(b));
+
+  const materiaisFiltrados = materiaisDoModo.filter(m => {
+    if (modo === 'estoque' && filtroAmbiente !== 'todos' && (m.local_nome || '') !== filtroAmbiente) {
+      return false;
+    }
+
     const bateTexto = (m.name || '').toLowerCase().includes(filtroTexto.toLowerCase()) ||
       (m.lote || '').toLowerCase().includes(filtroTexto.toLowerCase());
     if (!bateTexto) return false;
@@ -149,8 +162,8 @@ export const SecaoEstoqueAph: React.FC = () => {
     return true;
   });
 
-  const totalCriticos = materiais.filter(m => m.quantidade <= (m.estoque_minimo || 5)).length;
-  const totalVencendo = materiais.filter(m => m.data_validade && m.data_validade <= limite30Dias).length;
+  const totalCriticos = materiaisDoModo.filter(m => m.quantidade <= (m.estoque_minimo || 5)).length;
+  const totalVencendo = materiaisDoModo.filter(m => m.data_validade && m.data_validade <= limite30Dias).length;
 
   return (
     <div className="space-y-6">
@@ -161,8 +174,10 @@ export const SecaoEstoqueAph: React.FC = () => {
             🚑
           </div>
           <div>
-            <p className="text-[10px] font-black uppercase text-stone-400">Total de Insumos APH</p>
-            <p className="text-xl font-black text-rustic-brown">{materiais.length}</p>
+            <p className="text-[10px] font-black uppercase text-stone-400">
+              {modo === 'aph' ? 'Total de Insumos (Sala de APH)' : 'Total em Outros Ambientes'}
+            </p>
+            <p className="text-xl font-black text-rustic-brown">{materiaisDoModo.length}</p>
           </div>
         </div>
 
@@ -209,15 +224,29 @@ export const SecaoEstoqueAph: React.FC = () => {
 
       {/* Barra de Filtro e Busca */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-rustic-border">
-        <div className="relative w-full sm:w-80">
-          <span className="material-symbols-outlined absolute left-3 top-2.5 text-stone-400 text-[18px]">search</span>
-          <input
-            type="text"
-            value={filtroTexto}
-            onChange={e => setFiltroTexto(e.target.value)}
-            placeholder="Buscar por material, lote ou insumo..."
-            className="w-full h-10 pl-9 pr-4 rounded-lg border border-rustic-border text-xs font-medium focus:outline-none focus:border-red-600"
-          />
+        <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+          <div className="relative w-full sm:w-80">
+            <span className="material-symbols-outlined absolute left-3 top-2.5 text-stone-400 text-[18px]">search</span>
+            <input
+              type="text"
+              value={filtroTexto}
+              onChange={e => setFiltroTexto(e.target.value)}
+              placeholder="Buscar por material, lote ou insumo..."
+              className="w-full h-10 pl-9 pr-4 rounded-lg border border-rustic-border text-xs font-medium focus:outline-none focus:border-red-600"
+            />
+          </div>
+          {modo === 'estoque' && (
+            <select
+              value={filtroAmbiente}
+              onChange={e => setFiltroAmbiente(e.target.value)}
+              className="w-full sm:w-56 h-10 px-3 rounded-lg border border-rustic-border text-xs font-bold text-stone-700 bg-white focus:outline-none focus:border-red-600"
+            >
+              <option value="todos">Todos os Ambientes ({ambientesDisponiveis.length})</option>
+              {ambientesDisponiveis.map(amb => (
+                <option key={amb} value={amb}>{amb}</option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
