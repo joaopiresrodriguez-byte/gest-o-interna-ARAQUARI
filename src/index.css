@@ -11,6 +11,17 @@
     --brand-primary-tint: color-mix(in srgb, var(--brand-primary) 12%, transparent);
     --brand-on-primary: #ffffff;
     --brand-secondary: #78350f;
+
+    /* ─── SIGORA Brand Palette ─── */
+    --sigora-navy: #131B4D;
+    --sigora-navy-dark: #0D133A;
+    --sigora-gold: #C59B38;
+    --sigora-gold-light: #E5B84B;
+    --sigora-gold-dark: #9A7422;
+    --sigora-slate: #475569;
+    --sigora-muted: #94A3B8;
+    --sigora-border: #E2E8F0;
+    --sigora-bg-dark: #080B1A;
 }
 
 @theme {

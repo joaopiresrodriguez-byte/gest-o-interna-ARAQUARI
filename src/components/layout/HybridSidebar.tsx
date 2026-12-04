@@ -4,6 +4,7 @@ import { NAVIGATION_MODULES, MainModuleItem, SubModuleItem } from '../../config/
 import { useAuth } from '../../context/AuthContext';
 import { DEFAULT_TENANT_CONTEXT } from '../../config/tenant';
 import NotificationBell from '../NotificationBell';
+import { SigoraLogo } from '../SigoraLogo';
 
 interface HybridSidebarProps {
   sidebarAberta: boolean;
@@ -151,7 +152,8 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
             <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-white text-xs font-black uppercase tracking-wider truncate">Gestão Interna</span>
+                  <SigoraLogo size={20} className="shrink-0" />
+                  <span className="text-white text-xs font-black uppercase tracking-wider truncate">SIGORA</span>
                   <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                     {organization?.plan_tier || DEFAULT_TENANT_CONTEXT.planTier}
                   </span>
@@ -324,7 +326,10 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <div className="size-10 rounded-2xl bg-cover bg-center border border-white/20" style={{ backgroundImage: `url("${logoUrl}")` }} />
             <div className="min-w-0">
-              <p className="text-white text-xs font-black uppercase truncate">Gestão Interna</p>
+              <div className="flex items-center gap-1.5">
+                <SigoraLogo size={16} className="shrink-0" />
+                <p className="text-white text-xs font-black uppercase tracking-wider truncate">SIGORA</p>
+              </div>
               <p className="text-primary text-[10px] font-bold uppercase truncate">
                 {tenantSettings?.station_name || tenantSettings?.unit_name || 'Unidade'}
               </p>

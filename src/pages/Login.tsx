@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../services/supabase';
 import { DEFAULT_TENANT_ID } from '../config/tenant';
 import { applyBrandThemeToRoot, extractColorsFromImage } from '../utils/colorExtractor';
+import { SigoraLogo } from '../components/SigoraLogo';
 
 const translateError = (msg: string): string => {
     const map: Record<string, string> = {
@@ -304,13 +305,13 @@ const Login: React.FC = () => {
             : invitedOrg?.name || 'Plataforma White-Label de Prontidão & Operações';
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center relative bg-slate-950 overflow-y-auto py-8 px-4">
-            {/* Background Executivo Derivado da Marca (Sem imagens genéricas amadoras) */}
+        <div className="min-h-screen w-full flex items-center justify-center relative bg-[#080B1A] overflow-y-auto py-8 px-4">
+            {/* Background Executivo SIGORA (Obsidiana Noturna + Azul Comando + Ouro Soberano) */}
             <div className="fixed inset-0 z-0 pointer-events-none">
                 <div
-                    className="absolute inset-0 opacity-30"
+                    className="absolute inset-0 opacity-40"
                     style={{
-                        background: `radial-gradient(circle at 20% 20%, var(--brand-primary), transparent 45%), radial-gradient(circle at 80% 80%, var(--brand-primary), transparent 45%)`,
+                        background: `radial-gradient(circle at 20% 20%, rgba(19, 27, 77, 0.75), transparent 50%), radial-gradient(circle at 80% 80%, rgba(197, 155, 56, 0.16), transparent 45%)`,
                     }}
                 />
                 <div
@@ -323,23 +324,23 @@ const Login: React.FC = () => {
             </div>
 
             {/* Login Card */}
-            <div className="relative z-10 w-full max-w-md p-7 sm:p-8 bg-white/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-300">
+            <div className="relative z-10 w-full max-w-md p-7 sm:p-8 bg-white rounded-2xl shadow-2xl border border-[#E2E8F0] animate-in fade-in zoom-in duration-300">
                 <div className="flex flex-col items-center mb-6">
                     {displayLogo ? (
                         <img
                             src={displayLogo}
                             alt="Logo"
-                            className="w-20 h-20 rounded-2xl object-contain bg-stone-50 p-1.5 mb-3 shadow-md border border-stone-200"
+                            className="w-20 h-20 rounded-2xl object-contain bg-stone-50 p-1.5 mb-3 shadow-md border border-[#E2E8F0]"
                         />
                     ) : (
-                        <div className="w-16 h-16 bg-primary text-on-primary rounded-2xl flex items-center justify-center mb-3 shadow-lg">
-                            <span className="material-symbols-outlined text-3xl">shield_with_heart</span>
+                        <div className="mb-2 flex items-center justify-center">
+                            <SigoraLogo size={64} />
                         </div>
                     )}
-                    <h1 className="text-xl font-black text-stone-900 uppercase tracking-tight text-center">
-                        Gestão Interna
+                    <h1 className="text-3xl font-black text-[#131B4D] uppercase tracking-wider text-center">
+                        SIGORA
                     </h1>
-                    <p className="text-xs font-bold text-primary uppercase tracking-wider text-center mt-0.5">
+                    <p className="text-[11px] font-extrabold text-[#C59B38] uppercase tracking-[0.08em] text-center mt-1">
                         {displaySubtitle}
                     </p>
                 </div>
@@ -512,15 +513,15 @@ const Login: React.FC = () => {
                     )}
 
                     <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">
+                        <label className="block text-xs font-bold text-[#475569] uppercase mb-1 ml-1">
                             {signupType === 'new_org' && viewMode === 'signup' ? 'Email Corporativo do Gestor' : 'Email'}
                         </label>
                         <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined">mail</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] material-symbols-outlined">mail</span>
                             <input
                                 type="email"
                                 required
-                                className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all font-medium text-gray-700 text-sm"
+                                className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E2E8F0] rounded-xl focus:ring-2 focus:ring-[#131B4D]/20 focus:border-[#131B4D] outline-none transition-all font-medium text-[#475569] placeholder:text-[#94A3B8] text-sm"
                                 placeholder="seu@email.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -546,13 +547,13 @@ const Login: React.FC = () => {
 
                     {viewMode !== 'forgot' && (
                         <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Senha</label>
+                            <label className="block text-xs font-bold text-[#475569] uppercase mb-1 ml-1">Senha</label>
                             <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined">lock</span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] material-symbols-outlined">lock</span>
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     required
-                                    className="w-full pl-10 pr-12 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all font-medium text-gray-700 text-sm"
+                                    className="w-full pl-10 pr-12 py-2.5 bg-white border border-[#E2E8F0] rounded-xl focus:ring-2 focus:ring-[#131B4D]/20 focus:border-[#131B4D] outline-none transition-all font-medium text-[#475569] placeholder:text-[#94A3B8] text-sm"
                                     placeholder="••••••••"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -560,7 +561,7 @@ const Login: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569] transition-colors"
                                     tabIndex={-1}
                                 >
                                     <span className="material-symbols-outlined text-xl">
@@ -576,7 +577,7 @@ const Login: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => switchView('forgot')}
-                                className="text-xs text-primary hover:underline font-medium"
+                                className="text-xs text-[#131B4D] hover:underline font-semibold"
                             >
                                 Esqueceu a senha?
                             </button>
@@ -586,10 +587,10 @@ const Login: React.FC = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="mt-1 w-full py-3 bg-primary text-on-primary hover:brightness-110 font-black text-sm rounded-xl shadow-md transition-all duration-200 active:scale-[0.98] disabled:opacity-70 flex items-center justify-center gap-2"
+                        className="mt-1 w-full py-3 bg-[#131B4D] hover:bg-[#0D133A] text-[#E5B84B] font-black text-sm rounded-xl shadow-md transition-all duration-200 active:scale-[0.98] disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer"
                     >
                         {loading ? (
-                            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                            <span className="w-5 h-5 border-2 border-[#E5B84B]/30 border-t-[#E5B84B] rounded-full animate-spin"></span>
                         ) : (
                             getTitle()
                         )}
@@ -599,9 +600,9 @@ const Login: React.FC = () => {
                 {viewMode === 'login' && (
                     <div className="mt-4">
                         <div className="flex items-center gap-3 my-3.5">
-                            <div className="flex-1 h-px bg-gray-200" />
-                            <span className="text-xs text-gray-400 font-medium whitespace-nowrap">ou continue com</span>
-                            <div className="flex-1 h-px bg-gray-200" />
+                            <div className="flex-1 h-px bg-[#E2E8F0]" />
+                            <span className="text-xs text-[#94A3B8] font-medium whitespace-nowrap">ou continue com</span>
+                            <div className="flex-1 h-px bg-[#E2E8F0]" />
                         </div>
 
                         <button
@@ -609,7 +610,7 @@ const Login: React.FC = () => {
                             type="button"
                             onClick={handleLoginGoogle}
                             disabled={loading}
-                            className="w-full py-2.5 px-4 flex items-center justify-center gap-3 bg-white border border-gray-200 rounded-xl shadow-xs hover:shadow-sm hover:border-gray-300 transition-all active:scale-[0.98] disabled:opacity-70"
+                            className="w-full py-2.5 px-4 flex items-center justify-center gap-3 bg-white border border-[#E2E8F0] rounded-xl shadow-xs hover:shadow-sm hover:border-[#94A3B8]/50 transition-all active:scale-[0.98] disabled:opacity-70 cursor-pointer"
                         >
                             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                                 <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" />
@@ -617,16 +618,16 @@ const Login: React.FC = () => {
                                 <path fill="#FBBC05" d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332Z" />
                                 <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.163 6.656 3.58 9 3.58Z" />
                             </svg>
-                            <span className="text-sm font-semibold text-gray-700">Entrar com Google</span>
+                            <span className="text-sm font-semibold text-[#475569]">Entrar com Google</span>
                         </button>
                     </div>
                 )}
 
-                <div className="mt-5 text-center text-xs text-gray-500 font-medium space-y-2">
+                <div className="mt-5 text-center text-xs text-[#475569] font-medium space-y-2">
                     {viewMode === 'login' && (
                         <p>
                             Não tem acesso?{' '}
-                            <button onClick={() => switchView('signup')} className="text-primary font-bold hover:underline">
+                            <button onClick={() => switchView('signup')} className="text-[#131B4D] font-bold hover:underline">
                                 Criar organização ou usar convite
                             </button>
                         </p>
@@ -634,7 +635,7 @@ const Login: React.FC = () => {
                     {viewMode === 'signup' && (
                         <p>
                             Já possui conta?{' '}
-                            <button onClick={() => switchView('login')} className="text-primary font-bold hover:underline">
+                            <button onClick={() => switchView('login')} className="text-[#131B4D] font-bold hover:underline">
                                 Fazer login
                             </button>
                         </p>
@@ -642,15 +643,15 @@ const Login: React.FC = () => {
                     {viewMode === 'forgot' && (
                         <p>
                             Lembrou a senha?{' '}
-                            <button onClick={() => switchView('login')} className="text-primary font-bold hover:underline">
+                            <button onClick={() => switchView('login')} className="text-[#131B4D] font-bold hover:underline">
                                 Voltar ao login
                             </button>
                         </p>
                     )}
                 </div>
 
-                <div className="mt-6 text-center border-t border-gray-100 pt-3.5">
-                    <p className="text-[10px] text-gray-400">© 2026 Sistema Integrado de Gestão Interna</p>
+                <div className="mt-6 text-center border-t border-[#E2E8F0] pt-3.5">
+                    <p className="text-[10px] text-[#94A3B8]">© 2026 SIGORA Sistema Integrado de Gestão Interna</p>
                 </div>
             </div>
         </div>
