@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { SigoraLogo } from '../components/SigoraLogo';
 import { supabase } from '../services/supabase';
 import { SaasPlan } from '../services/types';
 import { toast } from 'sonner';
@@ -121,18 +122,29 @@ const AssinaturaPlanos: React.FC = () => {
     <div className="flex-1 h-full overflow-y-auto bg-slate-50/70 p-4 md:p-8 space-y-6 font-display">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Cabeçalho */}
-        <div className="bg-brand-dark text-white rounded-2xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-white/10 text-white/90">
-              Assinatura & Limites da Organização
-            </span>
-            <h1 className="text-2xl md:text-3xl font-black mt-2">{organization?.name}</h1>
-            <p className="text-xs sm:text-sm text-white/75 mt-1">
-              Plano Atual:{' '}
-              <strong className="uppercase text-white">{plan?.name || organization?.plan_tier}</strong>
-              {isLifetime && ' • Conta Matriz Vitalícia (Isenta de Cobrança)'}
-              {!isLifetime && daysLeftInTrial !== null && ` • Período de Teste (${daysLeftInTrial} dias restantes)`}
-            </p>
+        <div
+          className="text-white rounded-2xl p-6 md:p-8 shadow-lg border border-[#C59B38]/30 flex flex-col md:flex-row md:items-center justify-between gap-4"
+          style={{ background: 'linear-gradient(135deg, #131B4D 0%, #0D133A 100%)' }}
+        >
+          <div className="flex items-start gap-4">
+            <div className="hidden sm:flex p-2.5 rounded-2xl bg-[#080B1A]/60 border border-[#C59B38]/30 shrink-0">
+              <SigoraLogo size={44} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <SigoraLogo size={18} className="sm:hidden shrink-0" />
+                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#C59B38]/15 text-[#E5B84B] border border-[#C59B38]/30">
+                  SIGORA • Assinatura & Limites da Organização
+                </span>
+              </div>
+              <h1 className="text-2xl md:text-3xl font-black mt-2">{organization?.name}</h1>
+              <p className="text-xs sm:text-sm text-white/75 mt-1">
+                Plano Atual:{' '}
+                <strong className="uppercase text-[#E5B84B]">{plan?.name || organization?.plan_tier}</strong>
+                {isLifetime && ' • Conta Matriz Vitalícia (Isenta de Cobrança)'}
+                {!isLifetime && daysLeftInTrial !== null && ` • Período de Teste (${daysLeftInTrial} dias restantes)`}
+              </p>
+            </div>
           </div>
 
           {!isLifetime && (
@@ -224,9 +236,9 @@ const AssinaturaPlanos: React.FC = () => {
                     type="button"
                     disabled={loadingCheckout !== null}
                     onClick={() => handleSubscribe(p.id)}
-                    className={`w-full py-3 rounded-xl text-xs font-black transition-all active:scale-[0.98] flex items-center justify-center gap-2 ${
+                    className={`w-full py-3 rounded-xl text-xs font-black transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${
                       isPopular
-                        ? 'bg-primary text-on-primary shadow-md hover:brightness-110'
+                        ? 'bg-[#131B4D] text-[#E5B84B] shadow-md hover:bg-[#0D133A]'
                         : 'bg-stone-900 text-white hover:bg-stone-800'
                     }`}
                   >
