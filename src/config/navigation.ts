@@ -73,7 +73,10 @@ export const NAVIGATION_MODULES: MainModuleItem[] = [
     permissionKey: 'p_logistica',
     submodules: [
       { id: 'b4-missoes', title: 'Missões Diárias B4', icon: 'event_note', route: '/logistica?tab=missoes' },
-      { id: 'b4-listagem', title: 'Patrimônio', icon: 'inventory_2', route: '/logistica?tab=listagem' },
+      { id: 'b4-frota', title: 'Frota & Viaturas', icon: 'directions_car', route: '/logistica?tab=frota' },
+      { id: 'b4-materiais', title: 'Materiais & Ambientes', icon: 'inventory_2', route: '/logistica?tab=materiais' },
+      { id: 'b4-tombados', title: 'Patrimônio & Tombados', icon: 'verified', route: '/logistica?tab=tombados' },
+      { id: 'b4-cautelas', title: 'Cautelas & Conferências', icon: 'folder_shared', route: '/logistica?tab=cautelas' },
       { id: 'b4-aph', title: 'Sala de APH / Estoque', icon: 'medical_services', route: '/logistica?tab=estoque_aph' },
       { id: 'b4-compras', title: 'Compras & Pendências', icon: 'shopping_cart', route: '/logistica?tab=compras', badgeKey: 'b4_pending' },
       { id: 'b4-relatorios', title: 'Relatórios B4', icon: 'bar_chart', route: '/logistica?tab=relatorios' },

@@ -10,6 +10,9 @@ import ExtratoB4 from '../components/b4/ExtratoB4';
 import GerenciarCompartimentos from '../components/b4/GerenciarCompartimentos';
 import VisualizacaoViatura from '../components/b4/VisualizacaoViatura';
 import HistoricoConferencias from '../components/b4/HistoricoConferencias';
+import { FrotaViaturasB4 } from '../components/b4/FrotaViaturasB4';
+import { MateriaisAmbientesB4 } from '../components/b4/MateriaisAmbientesB4';
+import { PatrimonioTombadosB4 } from '../components/b4/PatrimonioTombadosB4';
 import { FormWindow } from '../components/ui/FormWindow';
 import SecaoCautelasB4 from '../components/b4/SecaoCautelasB4';
 import BaixaPatrimonio from '../components/b4/BaixaPatrimonio';
@@ -286,10 +289,14 @@ const PatrimonioB4: React.FC = () => {
   const { profile, tenantSettings } = useAuth();
   const isGestorB4 = Boolean(profile?.is_manager || profile?.p_logistica === 'editor');
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph' | 'estoque_geral'>('missoes');
+  const [activeTab, setActiveTab] = useState<'frota' | 'materiais' | 'tombados' | 'cadastro' | 'listagem' | 'cautelas' | 'compras' | 'missoes' | 'conferencias' | 'relatorios' | 'baixa_patrimonio' | 'estoque_aph' | 'estoque_geral'>('missoes');
   useEffect(() => {
     const t = searchParams.get('tab');
-    if (t && ['cadastro', 'listagem', 'cautelas', 'compras', 'missoes', 'conferencias', 'relatorios', 'baixa_patrimonio', 'estoque_aph', 'estoque_geral'].includes(t)) {
+    if (t === 'listagem') {
+      setActiveTab('frota');
+      return;
+    }
+    if (t && ['frota', 'materiais', 'tombados', 'cadastro', 'cautelas', 'compras', 'missoes', 'conferencias', 'relatorios', 'baixa_patrimonio', 'estoque_aph', 'estoque_geral'].includes(t)) {
       setActiveTab(t as any);
     }
   }, [searchParams]);
@@ -913,22 +920,25 @@ const PatrimonioB4: React.FC = () => {
           {/* Tabs */}
           <div className="bg-surface rounded-xl shadow-sm border border-rustic-border overflow-hidden">
             <div className="border-b border-rustic-border bg-stone-50/50 px-3 md:px-6 pt-3 md:pt-4 flex gap-4 md:gap-8 tabs-mobile-scroll">
-              {(['missoes', 'listagem', 'estoque_aph', 'estoque_geral', 'cautelas', 'cadastro', 'compras', 'conferencias', 'baixa_patrimonio', 'relatorios'] as const)
+              {(['missoes', 'frota', 'materiais', 'tombados', 'estoque_aph', 'estoque_geral', 'cautelas', 'compras', 'conferencias', 'relatorios'] as const)
                 .filter(tab => {
-                  // Abas 'compras', 'conferencias' e 'baixa_patrimonio' acessadas apenas por gestores
-                  if ((tab === 'compras' || tab === 'conferencias' || tab === 'baixa_patrimonio') && !isGestorB4) {
+                  // Abas 'compras' e 'conferencias' acessadas apenas por gestores
+                  if ((tab === 'compras' || tab === 'conferencias') && !isGestorB4) {
                     return false;
                   }
                   const urlTab = searchParams.get('tab') || 'missoes';
                   if (urlTab === 'missoes') return tab === 'missoes';
-                  if (['listagem', 'cadastro', 'cautelas', 'baixa_patrimonio'].includes(urlTab)) {
-                    return ['listagem', 'cautelas', 'cadastro', 'baixa_patrimonio'].includes(tab);
+                  if (['frota', 'materiais', 'tombados', 'listagem', 'cadastro', 'baixa_patrimonio'].includes(urlTab)) {
+                    return ['frota', 'materiais', 'tombados'].includes(tab);
                   }
                   if (urlTab === 'estoque_aph' || urlTab === 'estoque_geral') {
                     return tab === 'estoque_aph' || tab === 'estoque_geral';
                   }
-                  if (['compras', 'conferencias'].includes(urlTab)) {
-                    return ['compras', 'conferencias'].includes(tab);
+                  if (urlTab === 'cautelas' || urlTab === 'conferencias') {
+                    return tab === 'cautelas' || tab === 'conferencias';
+                  }
+                  if (urlTab === 'compras') {
+                    return tab === 'compras';
                   }
                   if (urlTab === 'relatorios') return tab === 'relatorios';
                   return true;
@@ -940,9 +950,9 @@ const PatrimonioB4: React.FC = () => {
                   className={`flex flex-col items-center gap-1 pb-3 border-b-[3px] font-bold text-xs uppercase tracking-widest transition-all shrink-0 whitespace-nowrap ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-rustic-brown/40 hover:text-rustic-brown'}`}
                 >
                   <span className="material-symbols-outlined">
-                    {tab === 'missoes' ? 'assignment' : tab === 'listagem' ? 'inventory' : tab === 'estoque_aph' ? 'medical_services' : tab === 'estoque_geral' ? 'warehouse' : tab === 'cautelas' ? 'folder_shared' : tab === 'cadastro' ? 'add_box' : tab === 'compras' ? 'shopping_basket' : tab === 'baixa_patrimonio' ? 'delete_forever' : tab === 'relatorios' ? 'analytics' : 'checklist'}
+                    {tab === 'missoes' ? 'assignment' : tab === 'frota' ? 'directions_car' : tab === 'materiais' ? 'inventory_2' : tab === 'tombados' ? 'verified' : tab === 'estoque_aph' ? 'medical_services' : tab === 'estoque_geral' ? 'warehouse' : tab === 'cautelas' ? 'folder_shared' : tab === 'compras' ? 'shopping_basket' : tab === 'relatorios' ? 'analytics' : 'checklist'}
                   </span>
-                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'listagem' ? 'Listagem de Patrimônio' : tab === 'estoque_aph' ? 'APH' : tab === 'estoque_geral' ? 'Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'baixa_patrimonio' ? 'Baixa Patrimônio' : tab === 'relatorios' ? 'Relatórios' : tab}
+                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'frota' ? 'Frota & Viaturas' : tab === 'materiais' ? 'Materiais & Ambientes' : tab === 'tombados' ? 'Patrimônio & Tombados' : tab === 'estoque_aph' ? 'APH' : tab === 'estoque_geral' ? 'Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'relatorios' ? 'Relatórios' : tab}
                 </button>
               ))}
             </div>
@@ -1155,6 +1165,51 @@ const PatrimonioB4: React.FC = () => {
                     })}
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'frota' && (
+                <FrotaViaturasB4
+                  fleet={fleet}
+                  isEditor={isGestorB4}
+                  onNovaViatura={() => {
+                    setNewItemType('Viatura');
+                    setIsCadastroDrawerOpen(true);
+                  }}
+                  onVerMateriais={(v) => setVisualizandoViatura(v)}
+                  onGerenciarCompartimentos={(v) => setViaturaCompartimentos(v)}
+                  onAbrirQrCode={(v) => setQrVehicle(v)}
+                  onEditarViatura={(v) => iniciarEdicaoFleetItem(v)}
+                />
+              )}
+
+              {activeTab === 'materiais' && (
+                <MateriaisAmbientesB4
+                  fleet={fleet}
+                  locais={locaisEquipamento}
+                  personnelList={personnelList}
+                  isEditor={isGestorB4}
+                  onNovoMaterial={() => {
+                    setNewItemType('Equipamento');
+                    setIsCadastroDrawerOpen(true);
+                  }}
+                  onNovoAmbiente={() => setModalNovoLocalOpen(true)}
+                  onVerLocal={(loc) => setVisualizandoLocal(loc)}
+                  onVerViatura={(v) => setVisualizandoViatura(v)}
+                  onAbrirQrCodeLocal={(loc) => setQrLocal(loc)}
+                  onEditarItem={(item) => iniciarEdicaoFleetItem(item)}
+                />
+              )}
+
+              {activeTab === 'tombados' && (
+                <PatrimonioTombadosB4
+                  fleet={fleet}
+                  isEditor={isGestorB4}
+                  onCadastrarPatrimonio={() => {
+                    setNewItemType('Equipamento');
+                    setIsCadastroDrawerOpen(true);
+                  }}
+                  onEditarItem={(item) => iniciarEdicaoFleetItem(item)}
+                />
               )}
 
               {activeTab === 'listagem' && (
@@ -1749,28 +1804,6 @@ const PatrimonioB4: React.FC = () => {
                 </div>
               )}
 
-              {activeTab === 'cadastro' && (
-                <div className="max-w-xl mx-auto bg-white border border-rustic-border p-8 rounded-2xl shadow-sm text-center space-y-4">
-                  <div className="w-14 h-14 rounded-2xl bg-primary-tint text-primary flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-3xl">add_circle</span>
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-black text-stone-900">Cadastro de Patrimônio</h2>
-                    <p className="text-xs text-stone-500 mt-1">Cadastre equipamentos, viaturas ou materiais com controle de quantidade, patrimônio e conferência.</p>
-                  </div>
-                  {profile?.p_logistica === 'editor' ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsCadastroDrawerOpen(true)}
-                      className="px-6 py-3 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all inline-flex items-center gap-2 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">add</span>
-                      Novo Cadastro
-                    </button>
-                  ) : (
-                    <span className="inline-block text-xs font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg">Apenas leitura</span>
-                  )}
-
                   <FormWindow
                     isOpen={isCadastroDrawerOpen}
                     onClose={() => setIsCadastroDrawerOpen(false)}
@@ -2053,8 +2086,6 @@ const PatrimonioB4: React.FC = () => {
                     )}
                     </div>
                   </FormWindow>
-                </div>
-              )}
 
 
               {activeTab === 'compras' && (
