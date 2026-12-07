@@ -928,7 +928,10 @@ const PatrimonioB4: React.FC = () => {
                   }
                   const urlTab = searchParams.get('tab') || 'missoes';
                   if (urlTab === 'missoes') return tab === 'missoes';
-                  if (['frota', 'materiais', 'tombados', 'listagem', 'cadastro', 'baixa_patrimonio'].includes(urlTab)) {
+                  if (urlTab === 'frota') return tab === 'frota';
+                  if (urlTab === 'materiais') return tab === 'materiais';
+                  if (urlTab === 'tombados' || urlTab === 'baixa_patrimonio') return tab === 'tombados';
+                  if (urlTab === 'listagem' || urlTab === 'cadastro') {
                     return ['frota', 'materiais', 'tombados'].includes(tab);
                   }
                   if (urlTab === 'estoque_aph' || urlTab === 'estoque_geral') {
@@ -1175,9 +1178,9 @@ const PatrimonioB4: React.FC = () => {
                     setNewItemType('Viatura');
                     setIsCadastroDrawerOpen(true);
                   }}
-                  onVerMateriais={(v) => setVisualizandoViatura(v)}
-                  onGerenciarCompartimentos={(v) => setViaturaCompartimentos(v)}
-                  onAbrirQrCode={(v) => setQrVehicle(v)}
+                  onVerMateriais={(v) => setVisualizarViaturaObj(v)}
+                  onGerenciarCompartimentos={(v) => setGerenciarCompViatura(v)}
+                  onAbrirQrCode={(v) => setVisualizarViaturaObj(v)}
                   onEditarViatura={(v) => iniciarEdicaoFleetItem(v)}
                 />
               )}
@@ -1185,17 +1188,26 @@ const PatrimonioB4: React.FC = () => {
               {activeTab === 'materiais' && (
                 <MateriaisAmbientesB4
                   fleet={fleet}
-                  locais={locaisEquipamento}
+                  locais={locais}
                   personnelList={personnelList}
                   isEditor={isGestorB4}
                   onNovoMaterial={() => {
                     setNewItemType('Equipamento');
                     setIsCadastroDrawerOpen(true);
                   }}
-                  onNovoAmbiente={() => setModalNovoLocalOpen(true)}
-                  onVerLocal={(loc) => setVisualizandoLocal(loc)}
-                  onVerViatura={(v) => setVisualizandoViatura(v)}
-                  onAbrirQrCodeLocal={(loc) => setQrLocal(loc)}
+                  onNovoAmbiente={() => {
+                    setActiveTab('listagem');
+                    setShowAddLocal(true);
+                  }}
+                  onVerLocal={(loc) => {
+                    setSelectedLocation(loc.nome);
+                    setActiveTab('listagem');
+                  }}
+                  onVerViatura={(v) => setVisualizarViaturaObj(v)}
+                  onAbrirQrCodeLocal={(loc) => {
+                    setSelectedLocation(loc.nome);
+                    setActiveTab('listagem');
+                  }}
                   onEditarItem={(item) => iniciarEdicaoFleetItem(item)}
                 />
               )}
