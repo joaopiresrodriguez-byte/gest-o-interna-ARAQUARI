@@ -504,14 +504,14 @@ const InstrucaoB3: React.FC = () => {
                 className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'acervo' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
               >
                 <span className="material-symbols-outlined text-base">auto_stories</span>
-                Acervo e Cronograma
+                Acervo Técnico
               </button>
               <button 
                 onClick={() => setMainTab('cadastros')} 
                 className={`flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer shrink-0 whitespace-nowrap ${mainTab === 'cadastros' ? 'bg-primary text-on-primary shadow-lg' : 'text-gray-500 hover:bg-stone-50 hover:text-brand-dark'}`}
               >
-                <span className="material-symbols-outlined text-base">edit_calendar</span>
-                Cadastros e Agendamentos
+                <span className="material-symbols-outlined text-base">event</span>
+                Cronograma de Instrução
               </button>
             </>
           )}
@@ -584,8 +584,8 @@ const InstrucaoB3: React.FC = () => {
                 </h3>
                 {profile?.p_instrucao === 'editor' && (
                   <button
-                    onClick={() => setMainTab('cadastros')}
-                    className="flex items-center gap-2 self-start px-4 py-2 bg-primary text-on-primary text-xs font-black uppercase rounded-xl shadow-md hover:brightness-90 transition-all"
+                    onClick={() => setIsMateriaDrawerOpen(true)}
+                    className="flex items-center gap-2 self-start px-4 py-2 bg-primary text-on-primary text-xs font-black uppercase rounded-xl shadow-md hover:brightness-90 transition-all cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-base">library_add</span>
                     Cadastrar Nova Matéria
@@ -662,7 +662,12 @@ const InstrucaoB3: React.FC = () => {
                 {materias.length === 0 && <div className="col-span-full py-20 text-center text-[#8C8379] font-medium italic border-2 border-dashed border-[#D6CFC7] rounded-3xl">Nenhuma matéria no acervo.</div>}
               </div>
             </section>
+          </div>
+        )}
 
+        {/* TAB: CRONOGRAMA DE INSTRUÇÃO */}
+        {mainTab === 'cadastros' && (
+          <div className="mx-auto max-w-[1600px] space-y-8 animate-in fade-in duration-300">
             <section className="rounded-2xl border border-black/10 bg-brand-dark text-white shadow-xl overflow-hidden">
               <div className="px-6 py-4 bg-white/5 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
@@ -696,8 +701,8 @@ const InstrucaoB3: React.FC = () => {
 
                   {profile?.p_instrucao === 'editor' && (
                     <button
-                      onClick={() => setMainTab('cadastros')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2E7D32] hover:bg-[#205722] text-white rounded-xl text-xs font-black uppercase transition-all shadow-md"
+                      onClick={() => setIsAgendamentoDrawerOpen(true)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2E7D32] hover:bg-[#205722] text-white rounded-xl text-xs font-black uppercase transition-all shadow-md cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">event</span>
                       Agendar Instrução
@@ -841,69 +846,17 @@ const InstrucaoB3: React.FC = () => {
           </div>
         )}
 
-        {/* TAB: CADASTROS E AGENDAMENTOS */}
-        {mainTab === 'cadastros' && (
-          <div className="mx-auto max-w-4xl space-y-6 animate-in fade-in duration-300">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl border border-[#D6CFC7] p-6 shadow-sm flex flex-col justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="size-11 rounded-xl bg-primary flex items-center justify-center text-on-primary shrink-0">
-                    <span className="material-symbols-outlined">library_add</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-[#2D2926]">Acervo Técnico</h3>
-                    <p className="text-xs text-[#8C8379] mt-1">Cadastre novas matérias, ementas, slides e vídeos didáticos.</p>
-                  </div>
-                </div>
-                {profile?.p_instrucao === 'editor' ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsMateriaDrawerOpen(true)}
-                    className="w-full py-3 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">add</span>
-                    Cadastrar Nova Matéria
-                  </button>
-                ) : (
-                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg text-center">Apenas leitura</span>
-                )}
-              </div>
-
-              <div className="bg-white rounded-2xl border border-[#D6CFC7] p-6 shadow-sm flex flex-col justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="size-11 rounded-xl bg-[#2E7D32] flex items-center justify-center text-white shrink-0">
-                    <span className="material-symbols-outlined">event</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-[#2D2926]">Cronograma de Instrução</h3>
-                    <p className="text-xs text-[#8C8379] mt-1">Agende datas, horários, locais e instrutores responsáveis.</p>
-                  </div>
-                </div>
-                {profile?.p_instrucao === 'editor' ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsAgendamentoDrawerOpen(true)}
-                    className="w-full py-3 bg-[#2E7D32] text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">add</span>
-                    Agendar Instrução
-                  </button>
-                ) : (
-                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg text-center">Apenas leitura</span>
-                )}
-              </div>
-            </div>
-
-            <FormWindow
-              isOpen={isMateriaDrawerOpen}
-              onClose={() => setIsMateriaDrawerOpen(false)}
-              variant="drawer"
-              size="lg"
-              title="Cadastrar Nova Matéria"
-              subtitle="Adicione uma matéria ao acervo técnico B3"
-              icon="library_add"
-              hideFooter
-            >
+        {/* Drawers diretos de Cadastro (Matéria e Agendamento) */}
+        <FormWindow
+          isOpen={isMateriaDrawerOpen}
+          onClose={() => setIsMateriaDrawerOpen(false)}
+          variant="drawer"
+          size="lg"
+          title="Cadastrar Nova Matéria"
+          subtitle="Adicione uma matéria ao acervo técnico B3"
+          icon="library_add"
+          hideFooter
+        >
 
               {profile?.p_instrucao === 'editor' ? (
                 <div className="p-8 space-y-6">
@@ -1177,9 +1130,6 @@ const InstrucaoB3: React.FC = () => {
                 </div>
               )}
             </FormWindow>
-
-          </div>
-        )}
 
         {/* TAB: FORMAÇÃO */}
         {mainTab === 'formacao' && (
