@@ -1189,7 +1189,7 @@ const PatrimonioB4: React.FC = () => {
                 <MateriaisAmbientesB4
                   fleet={fleet}
                   locais={locais}
-                  personnelList={personnelList}
+                  personnelList={personnel}
                   isEditor={isGestorB4}
                   onNovoMaterial={() => {
                     setNewItemType('Equipamento');
