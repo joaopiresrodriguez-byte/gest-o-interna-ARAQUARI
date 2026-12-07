@@ -508,65 +508,54 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
 
           {/* ============ TAB: DIVULGAÇÃO ============ */}
           {activeTab === 'DIVULGAÇÃO' && (
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-              {/* Form */}
-              <div className="xl:col-span-1">
-                <section className="bg-surface rounded-2xl border border-rustic-border shadow-sm overflow-hidden sticky top-0">
-                  <div className="bg-gradient-to-r from-[#2c1810] to-[#4a2c20] p-5 text-white">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                        <span className="material-symbols-outlined text-xl">edit_note</span>
-                      </div>
-                      <div>
-                        <h2 className="text-lg font-bold">Nova Publicação</h2>
-                        <p className="text-white/70 text-xs">Crie conteúdo institucional</p>
-                      </div>
+            <div className="w-full space-y-4">
+              {/* Drawer: Nova Publicação */}
+              <FormWindow
+                isOpen={isPostDrawerOpen}
+                onClose={() => setIsPostDrawerOpen(false)}
+                variant="drawer"
+                size="md"
+                title="Nova Publicação"
+                subtitle="Crie conteúdo institucional"
+                icon="edit_note"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handlePublishPost().then(() => setIsPostDrawerOpen(false));
+                }}
+                submitLabel="Publicar"
+                isSubmitting={loading}
+              >
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Título</label>
+                    <input value={postTitle} onChange={e => setPostTitle(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="Título da publicação" required />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Categoria</label>
+                    <select value={postCategory} onChange={e => setPostCategory(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm">
+                      {POST_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Conteúdo</label>
+                    <textarea value={postContent} onChange={e => setPostContent(e.target.value)} rows={5} className="w-full p-3 rounded-xl border border-rustic-border bg-stone-50 text-sm resize-none" placeholder="Escreva o conteúdo da publicação..." required />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Foto da Publicação</label>
+                    <div className="flex gap-2 items-center">
+                      <input value={postImageUrl} onChange={e => setPostImageUrl(e.target.value)} className="flex-1 h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="https://... ou faça upload" />
+                      <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-rustic-border rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 transition-colors shrink-0">
+                        <span className="material-symbols-outlined text-[16px]">{uploadingPostImage ? 'sync' : 'upload'}</span>
+                        {uploadingPostImage ? 'Subindo...' : 'Upload'}
+                        <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'post')} />
+                      </label>
                     </div>
                   </div>
-                  <div className="p-5 space-y-4">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Título</label>
-                      <input value={postTitle} onChange={e => setPostTitle(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="Título da publicação" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Categoria</label>
-                      <select value={postCategory} onChange={e => setPostCategory(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm">
-                        {POST_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Conteúdo</label>
-                      <textarea value={postContent} onChange={e => setPostContent(e.target.value)} className="w-full h-32 p-3 rounded-xl border border-rustic-border bg-stone-50 text-sm resize-none" placeholder="Escreva o conteúdo da publicação..." />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Foto da Publicação</label>
-                      <div className="flex gap-2 items-center">
-                        <input value={postImageUrl} onChange={e => setPostImageUrl(e.target.value)} className="flex-1 h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="https://... ou faça upload" />
-                        <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-rustic-border rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 transition-colors shrink-0">
-                          <span className="material-symbols-outlined text-[16px]">{uploadingPostImage ? 'sync' : 'upload'}</span>
-                          {uploadingPostImage ? 'Subindo...' : 'Upload'}
-                          <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'post')} />
-                        </label>
-                      </div>
-                    </div>
-
-                    {isEditor ? (
-                      <button onClick={handlePublishPost} disabled={loading} className="w-full py-3 bg-primary text-white rounded-xl font-bold shadow-md hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
-                        <span className="material-symbols-outlined text-[18px]">send</span>
-                        Publicar
-                      </button>
-                    ) : (
-                      <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl text-center">
-                        <span className="material-symbols-outlined text-amber-500 text-sm">lock</span>
-                        <p className="text-[10px] font-black uppercase text-amber-700 mt-1">Apenas leitura</p>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
+                </div>
+              </FormWindow>
 
               {/* Feed */}
-              <div className="xl:col-span-2 space-y-4">
+              <div className="w-full space-y-4">
                 {/* Filters */}
                 <div className="flex flex-wrap gap-3">
                   <input value={postFilter} onChange={e => setPostFilter(e.target.value)} className="flex-1 min-w-[200px] h-10 px-4 rounded-xl border border-rustic-border bg-white text-sm" placeholder="🔍 Buscar publicações..." />
@@ -621,89 +610,59 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
 
           {/* ============ TAB: OCORRÊNCIAS ============ */}
           {activeTab === 'OCORRÊNCIAS' && (
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-              {/* Form */}
-              <div className="xl:col-span-1">
-                <section className="bg-surface rounded-2xl border border-rustic-border shadow-sm overflow-hidden sticky top-0">
-                  <div className="bg-gradient-to-r from-red-800 to-red-900 p-5 text-white">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                        <span className="material-symbols-outlined text-xl">local_fire_department</span>
-                      </div>
-                      <div>
-                        <h2 className="text-lg font-bold">Registrar Ocorrência</h2>
-                        <p className="text-white/70 text-xs">Cadastre eventos operacionais</p>
-                      </div>
+            <div className="w-full space-y-4">
+              {/* Drawer: Registrar Ocorrência */}
+              <FormWindow
+                isOpen={isOccDrawerOpen}
+                onClose={() => setIsOccDrawerOpen(false)}
+                variant="drawer"
+                size="md"
+                title="Registrar Ocorrência"
+                subtitle="Cadastre eventos operacionais"
+                icon="local_fire_department"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSaveOccurrence().then(() => setIsOccDrawerOpen(false));
+                }}
+                submitLabel="Registrar Ocorrência"
+                isSubmitting={loading}
+              >
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Tipo de Ocorrência *</label>
+                    <select value={occType} onChange={e => setOccType(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" required>
+                      <option value="">Selecione...</option>
+                      {OCCURRENCE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Data e Hora *</label>
+                    <input type="datetime-local" value={occDate} onChange={e => setOccDate(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" required />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Localização *</label>
+                    <input value={occLocation} onChange={e => setOccLocation(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="Endereço / referência" required />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Descrição *</label>
+                    <textarea value={occDescription} onChange={e => setOccDescription(e.target.value)} rows={4} className="w-full p-3 rounded-xl border border-rustic-border bg-stone-50 text-sm resize-none" placeholder="Breve resumo da ocorrência..." required />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Foto da Ocorrência (opcional)</label>
+                    <div className="flex gap-2 items-center">
+                      <input value={occImageUrl} onChange={e => setOccImageUrl(e.target.value)} className="flex-1 h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="https://... ou faça upload" />
+                      <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-rustic-border rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 transition-colors shrink-0">
+                        <span className="material-symbols-outlined text-[16px]">{uploadingOccImage ? 'sync' : 'upload'}</span>
+                        {uploadingOccImage ? 'Subindo...' : 'Upload'}
+                        <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'occ')} />
+                      </label>
                     </div>
                   </div>
-                  <div className="p-5 space-y-4">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Tipo de Ocorrência *</label>
-                      <select value={occType} onChange={e => setOccType(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm">
-                        <option value="">Selecione...</option>
-                        {OCCURRENCE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Data e Hora *</label>
-                      <input type="datetime-local" value={occDate} onChange={e => setOccDate(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Localização *</label>
-                      <input value={occLocation} onChange={e => setOccLocation(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="Endereço / referência" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Unidades Envolvidas</label>
-                      <input value={occUnits} onChange={e => setOccUnits(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="Ex: ABT-01, ASE-03" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Descrição *</label>
-                      <textarea value={occDescription} onChange={e => setOccDescription(e.target.value)} className="w-full h-24 p-3 rounded-xl border border-rustic-border bg-stone-50 text-sm resize-none" placeholder="Breve resumo da ocorrência..." />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Desfecho</label>
-                      <textarea value={occOutcome} onChange={e => setOccOutcome(e.target.value)} className="w-full h-16 p-3 rounded-xl border border-rustic-border bg-stone-50 text-sm resize-none" placeholder="Resultado / ações tomadas" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Foto da Ocorrência (opcional)</label>
-                      <div className="flex gap-2 items-center">
-                        <input value={occImageUrl} onChange={e => setOccImageUrl(e.target.value)} className="flex-1 h-10 px-3 rounded-xl border border-rustic-border bg-stone-50 text-sm" placeholder="https://... ou faça upload" />
-                        <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-rustic-border rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 transition-colors shrink-0">
-                          <span className="material-symbols-outlined text-[16px]">{uploadingOccImage ? 'sync' : 'upload'}</span>
-                          {uploadingOccImage ? 'Subindo...' : 'Upload'}
-                          <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'occurrence')} />
-                        </label>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-500 uppercase ml-1">Visibilidade</label>
-                      <div className="flex gap-2">
-                        <button onClick={() => setOccVisibility('internal')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all ${occVisibility === 'internal' ? 'bg-stone-700 text-white border-stone-700' : 'bg-white text-gray-500 border-rustic-border hover:bg-gray-50'}`}>
-                          <span className="material-symbols-outlined text-[14px] mr-1 align-text-bottom">lock</span> Interno
-                        </button>
-                        <button onClick={() => setOccVisibility('public')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all ${occVisibility === 'public' ? 'bg-green-700 text-white border-green-700' : 'bg-white text-gray-500 border-rustic-border hover:bg-gray-50'}`}>
-                          <span className="material-symbols-outlined text-[14px] mr-1 align-text-bottom">public</span> Público
-                        </button>
-                      </div>
-                    </div>
-
-                    {isEditor ? (
-                      <button onClick={handleSaveOccurrence} disabled={loading} className="w-full py-3 bg-red-700 text-white rounded-xl font-bold shadow-md hover:bg-red-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
-                        <span className="material-symbols-outlined text-[18px]">save</span>
-                        Registrar Ocorrência
-                      </button>
-                    ) : (
-                      <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl text-center">
-                        <span className="material-symbols-outlined text-amber-500 text-sm">lock</span>
-                        <p className="text-[10px] font-black uppercase text-amber-700 mt-1">Apenas leitura</p>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
+                </div>
+              </FormWindow>
 
               {/* Listing */}
-              <div className="xl:col-span-2 space-y-4">
+              <div className="w-full space-y-4">
                 <div className="flex flex-wrap gap-3">
                   <select value={occFilterType} onChange={e => setOccFilterType(e.target.value)} className="h-10 px-3 rounded-xl border border-rustic-border bg-white text-sm font-bold">
                     <option value="">Todos os tipos</option>
