@@ -10,6 +10,7 @@ import ExtratoB4 from '../components/b4/ExtratoB4';
 import GerenciarCompartimentos from '../components/b4/GerenciarCompartimentos';
 import VisualizacaoViatura from '../components/b4/VisualizacaoViatura';
 import HistoricoConferencias from '../components/b4/HistoricoConferencias';
+import { FormWindow } from '../components/ui/FormWindow';
 import SecaoCautelasB4 from '../components/b4/SecaoCautelasB4';
 import BaixaPatrimonio from '../components/b4/BaixaPatrimonio';
 import { SecaoEstoqueAph } from '../components/b4/SecaoEstoqueAph';
@@ -281,6 +282,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PatrimonioB4: React.FC = () => {
+  const [isCadastroDrawerOpen, setIsCadastroDrawerOpen] = useState(false);
   const { profile, tenantSettings } = useAuth();
   const isGestorB4 = Boolean(profile?.is_manager || profile?.p_logistica === 'editor');
   const [searchParams] = useSearchParams();
@@ -1748,12 +1750,38 @@ const PatrimonioB4: React.FC = () => {
               )}
 
               {activeTab === 'cadastro' && (
-                <div className="max-w-xl mx-auto bg-stone-50 border border-rustic-border p-8 rounded-2xl shadow-inner">
-                  <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">add_circle</span>
-                    Novo Cadastro
-                  </h2>
-                  <div className="space-y-4">
+                <div className="max-w-xl mx-auto bg-white border border-rustic-border p-8 rounded-2xl shadow-sm text-center space-y-4">
+                  <div className="w-14 h-14 rounded-2xl bg-primary-tint text-primary flex items-center justify-center mx-auto">
+                    <span className="material-symbols-outlined text-3xl">add_circle</span>
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-stone-900">Cadastro de Patrimônio</h2>
+                    <p className="text-xs text-stone-500 mt-1">Cadastre equipamentos, viaturas ou materiais com controle de quantidade, patrimônio e conferência.</p>
+                  </div>
+                  {profile?.p_logistica === 'editor' ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsCadastroDrawerOpen(true)}
+                      className="px-6 py-3 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">add</span>
+                      Novo Cadastro
+                    </button>
+                  ) : (
+                    <span className="inline-block text-xs font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg">Apenas leitura</span>
+                  )}
+
+                  <FormWindow
+                    isOpen={isCadastroDrawerOpen}
+                    onClose={() => setIsCadastroDrawerOpen(false)}
+                    variant="drawer"
+                    size="lg"
+                    title="Novo Cadastro"
+                    subtitle="Cadastre equipamentos, viaturas ou materiais"
+                    icon="add_circle"
+                    hideFooter
+                  >
+                    <div className="space-y-4 text-left">
                     <div>
                       <label className="text-xs font-bold text-gray-500 uppercase ml-1 block mb-1">Nome do Item *</label>
                       <input value={newItemName} onChange={e => setNewItemName(e.target.value)} className="w-full h-11 px-4 rounded-lg border border-rustic-border" placeholder="Nome do Item" />
@@ -2023,7 +2051,8 @@ const PatrimonioB4: React.FC = () => {
                         <p className="text-xs font-black uppercase text-amber-700">Apenas leitura</p>
                       </div>
                     )}
-                  </div>
+                    </div>
+                  </FormWindow>
                 </div>
               )}
 
