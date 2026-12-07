@@ -12,6 +12,8 @@ export { Skeleton, SkeletonText, SkeletonCard, SkeletonGrid } from './Skeleton';
 export type { SkeletonProps } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
+export { FormWindow } from './FormWindow';
+export type { FormWindowProps } from './FormWindow';
 export {
   OptionSlidersIcon,
   EditPencilIcon,

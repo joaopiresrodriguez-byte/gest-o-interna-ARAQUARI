@@ -5,6 +5,7 @@ import { SupabaseService, SocialPost, Personnel, Occurrence, PressContact, Porta
 import { GroqService, setGroqRequestContext } from '../services/GroqService';
 import { toast } from 'sonner';
 import { PersonnelSelect } from '../components/shared/PersonnelSelect';
+import { FormWindow } from '../components/ui/FormWindow';
 
 type TabKey = 'DIVULGAÇÃO' | 'OCORRÊNCIAS' | 'IMPRENSA' | 'ANIVERSARIANTES';
 
@@ -13,6 +14,8 @@ const POST_CATEGORIES = ['Institucional', 'Campanha', 'Operação', 'Evento', 'T
 const MEDIA_TYPES: ('TV' | 'Radio' | 'Jornal' | 'Portal' | 'Assessoria' | 'Outros')[] = ['TV', 'Radio', 'Jornal', 'Portal', 'Assessoria', 'Outros'];
 
 const SocialB5: React.FC = () => {
+  const [isPostDrawerOpen, setIsPostDrawerOpen] = useState(false);
+  const [isOccDrawerOpen, setIsOccDrawerOpen] = useState(false);
   const { profile, organization, tenantSettings, canUseFeature } = useAuth();
   const orgDisplayName = tenantSettings?.unit_name || organization?.name || 'Unidade Operacional';
   const [searchParams] = useSearchParams();
@@ -457,11 +460,29 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
               <h1 className="text-xl sm:text-2xl md:text-4xl font-black text-[#2c1810] tracking-tight">Comunicação Social</h1>
               <p className="text-rustic-brown/70 mt-1 md:mt-2 text-xs sm:text-sm md:text-lg">Divulgação Institucional, Ocorrências e Relações Públicas</p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button onClick={loadData} className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm border border-rustic-border bg-white rounded-lg hover:bg-gray-50 shadow-sm transition-colors">
                 <span className="material-symbols-outlined text-[18px]">refresh</span>
                 Atualizar
               </button>
+              {isEditor && activeTab === 'DIVULGAÇÃO' && (
+                <button
+                  onClick={() => setIsPostDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">add</span>
+                  Nova Publicação
+                </button>
+              )}
+              {isEditor && activeTab === 'OCORRÊNCIAS' && (
+                <button
+                  onClick={() => setIsOccDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 transition-all cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">add</span>
+                  Registrar Ocorrência
+                </button>
+              )}
             </div>
           </div>
 

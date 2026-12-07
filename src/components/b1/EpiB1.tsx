@@ -3,6 +3,7 @@ import { PersonnelService } from '../../services/personnelService';
 import { EpiDelivery, Personnel } from '../../services/types';
 import { toast } from 'sonner';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
+import { FormWindow } from '../ui/FormWindow';
 
 const ITEM_TYPES = ['Uniforme', 'EPI', 'Equipamento Individual', 'Outros'] as const;
 const CONDITIONS = ['Novo', 'Bom', 'Regular'] as const;
@@ -120,11 +121,20 @@ export default function EpiB1({ personnelList }: Props) {
                 </button>
             </div>
 
-            {/* Form */}
-            {showForm && (
-                <form onSubmit={handleSubmit} className="bg-primary border border-rustic-border rounded-2xl p-4 space-y-3">
-                    <h4 className="text-sm font-semibold text-primary-text">Nova Entrega de EPI / Uniforme</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Form em Modal Padronizado */}
+            <FormWindow
+                isOpen={showForm}
+                onClose={() => setShowForm(false)}
+                variant="modal"
+                size="md"
+                title="Nova Entrega de EPI / Uniforme"
+                subtitle="Registre a entrega e vincule ao patrimônio B4"
+                icon="checkroom"
+                onSubmit={handleSubmit}
+                submitLabel="Salvar Entrega"
+                isSubmitting={saving}
+            >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1">
                             <label className="text-xs text-secondary-text">Militar *</label>
                             <PersonnelSelect
@@ -187,13 +197,7 @@ export default function EpiB1({ personnelList }: Props) {
                                 placeholder="Informações adicionais..." className="w-full bg-secondary border border-rustic-border rounded-lg px-3 py-2 text-sm text-primary-text focus:outline-none focus:border-cbm-red" />
                         </div>
                     </div>
-                    <div className="flex justify-end">
-                        <button type="submit" disabled={saving} className="px-4 py-2 bg-cbm-red text-white rounded-lg text-sm font-medium hover:bg-opacity-90 transition-opacity disabled:opacity-50">
-                            {saving ? 'Salvando...' : 'Salvar Entrega'}
-                        </button>
-                    </div>
-                </form>
-            )}
+            </FormWindow>
 
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-2">
