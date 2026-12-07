@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Personnel } from '../../services/types';
 import { toast } from 'sonner';
+import { FormWindow } from '../ui/FormWindow';
 
 interface Props {
     open: boolean;
@@ -121,30 +122,19 @@ export default function ModalCadastroMilitar({ open, initialData, onClose, onSav
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-rustic-border">
-                {/* Header Modal */}
-                <div className="bg-stone-50 p-6 border-b border-stone-200 sticky top-0 z-10 flex items-center justify-between">
-                    <div>
-                        <h2 className="font-black text-xl text-gray-800 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary text-2xl">
-                                {initialData?.id ? 'edit_note' : 'person_add'}
-                            </span>
-                            {initialData?.id ? `Editar Militar: ${initialData.name}` : 'Novo Cadastro de Militar'}
-                        </h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Preencha as informações do militar abaixo</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="w-9 h-9 rounded-xl bg-stone-200/60 text-stone-600 hover:bg-stone-300 flex items-center justify-center transition-colors"
-                    >
-                        <span className="material-symbols-outlined text-xl">close</span>
-                    </button>
-                </div>
-
-                {/* Form Body */}
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <FormWindow
+            isOpen={open}
+            onClose={onClose}
+            variant="drawer"
+            size="xl"
+            title={initialData?.id ? `Editar Militar: ${initialData.name}` : 'Novo Cadastro de Militar'}
+            subtitle="Preencha as informações do militar abaixo"
+            icon={initialData?.id ? 'edit_note' : 'person_add'}
+            onSubmit={handleSubmit}
+            submitLabel={initialData?.id ? 'Atualizar' : 'Cadastrar Efetivo'}
+            isSubmitting={saving}
+        >
+            <div className="space-y-6">
                     {/* Informações Gerais */}
                     <div>
                         <h3 className="font-black text-xs uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
@@ -460,27 +450,7 @@ export default function ModalCadastroMilitar({ open, initialData, onClose, onSav
                             </div>
                         </div>
                     </div>
-
-                    {/* Footer Actions */}
-                    <div className="flex justify-end gap-3 pt-6 border-t border-stone-200">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-6 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs rounded-xl transition-colors"
-                        >
-                            CANCELAR
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="px-6 py-2.5 bg-primary text-white font-black text-xs rounded-xl hover:brightness-110 shadow-md transition-all disabled:opacity-50 flex items-center gap-2"
-                        >
-                            <span className="material-symbols-outlined text-base">save</span>
-                            {saving ? 'SALVANDO...' : initialData?.id ? 'ATUALIZAR' : 'CADASTRAR EFETIVO'}
-                        </button>
-                    </div>
-                </form>
             </div>
-        </div>
+        </FormWindow>
     );
 }
