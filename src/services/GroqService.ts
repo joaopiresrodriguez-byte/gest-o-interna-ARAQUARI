@@ -22,7 +22,7 @@ export interface ChatMessage {
 
 const getApiKey = () => {
     const localKey = localStorage.getItem("MANUAL_GROQ_KEY");
-    return localKey || env.VITE_GROQ_API_KEY || "";
+    return localKey || "";
 }
 
 type AiRequestContext = {
