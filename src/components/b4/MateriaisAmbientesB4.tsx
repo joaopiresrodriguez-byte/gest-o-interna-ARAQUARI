@@ -96,11 +96,11 @@ export const MateriaisAmbientesB4: React.FC<MateriaisAmbientesB4Props> = ({
             >
               <option value="todas">Todas as Atividades</option>
               {ATIVIDADES_B4.map((ativ) => {
-                const resps = getResponsaveisAtividade(ativ.id);
+                const resps = getResponsaveisAtividade(ativ);
                 const respLabel = resps.length > 0 ? ` — Resp: ${resps.map((r) => r.war_name || r.name).join(', ')}` : '';
                 return (
-                  <option key={ativ.id} value={ativ.id}>
-                    {ativ.label}{respLabel}
+                  <option key={ativ} value={ativ}>
+                    {ativ}{respLabel}
                   </option>
                 );
               })}
@@ -212,62 +212,73 @@ export const MateriaisAmbientesB4: React.FC<MateriaisAmbientesB4Props> = ({
             </div>
           </div>
 
-          {/* Lista de Materiais Filtrados */}
-          <div className="bg-white rounded-2xl border border-rustic-border overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-stone-700">
-                Equipamentos & Materiais ({materiaisFiltrados.length})
-              </h4>
-            </div>
-            <div className="divide-y divide-stone-100">
-              {materiaisFiltrados.length === 0 ? (
-                <div className="p-8 text-center text-xs text-stone-400 italic">
-                  Nenhum material encontrado com os filtros atuais.
-                </div>
-              ) : (
-                materiaisFiltrados.map((item) => (
-                  <div key={item.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-stone-50/70">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-stone-900 truncate">{item.name}</p>
-                      <p className="text-[11px] text-stone-500">
-                        Ambiente: {item.local?.nome || item.location || 'Não definido'} • Qtd: {item.quantidade ?? 1}
-                        {item.brand ? ` • Marca: ${item.brand}` : ''}
-                      </p>
-                    </div>
-                    {isEditor && (
-                      <button
-                        type="button"
-                        onClick={() => onEditarItem(item)}
-                        className="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer shrink-0"
-                      >
-                        Editar
-                      </button>
-                    )}
+          {/* Lista de Materiais Filtrados (exibida ao selecionar um ambiente ou buscar) */}
+          {(filtroAmbiente !== 'todos' || busca.trim() !== '' || filtroAtividade !== 'todas') && (
+            <div className="bg-white rounded-2xl border border-rustic-border overflow-hidden shadow-xs">
+              <div className="px-5 py-3.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+                <h4 className="text-xs font-black uppercase tracking-wider text-stone-700">
+                  Equipamentos & Materiais ({materiaisFiltrados.length})
+                </h4>
+                {filtroAmbiente !== 'todos' && (
+                  <button
+                    type="button"
+                    onClick={() => setFiltroAmbiente('todos')}
+                    className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                  >
+                    Fechar lista do ambiente
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-stone-100">
+                {materiaisFiltrados.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-stone-400 italic">
+                    Nenhum material encontrado com os filtros atuais.
                   </div>
-                ))
-              )}
+                ) : (
+                  materiaisFiltrados.map((item) => (
+                    <div key={item.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-stone-50/70">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-stone-900 truncate">{item.name}</p>
+                        <p className="text-[11px] text-stone-500">
+                          Ambiente: {item.local?.nome || item.location || 'Não definido'} • Qtd: {item.quantidade ?? 1}
+                          {item.brand ? ` • Marca: ${item.brand}` : ''}
+                        </p>
+                      </div>
+                      {isEditor && (
+                        <button
+                          type="button"
+                          onClick={() => onEditarItem(item)}
+                          className="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer shrink-0"
+                        >
+                          Editar
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 
       {/* MODO 2: Por Atividade Operacional */}
       {viewMode === 'atividade' && (
         <div className="space-y-4">
-          {ATIVIDADES_B4.filter((a) => filtroAtividade === 'todas' || a.id === filtroAtividade).map((ativ) => {
-            const meta = getAtividadeMeta(ativ.id);
+          {ATIVIDADES_B4.filter((a) => filtroAtividade === 'todas' || a === filtroAtividade).map((ativ) => {
+            const meta = getAtividadeMeta(ativ);
             const itensDaAtividade = materiaisFiltrados.filter((m) =>
-              (m.atividades || []).includes(ativ.id)
+              (m.atividades || []).includes(ativ)
             );
-            const responsaveis = getResponsaveisAtividade(ativ.id);
+            const responsaveis = getResponsaveisAtividade(ativ);
 
             return (
-              <div key={ativ.id} className="bg-white rounded-2xl border border-rustic-border overflow-hidden shadow-xs">
+              <div key={ativ} className="bg-white rounded-2xl border border-rustic-border overflow-hidden shadow-xs">
                 <div className="px-5 py-4 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="material-symbols-outlined text-primary">{meta?.icon || 'category'}</span>
                     <div>
-                      <h4 className="text-sm font-black text-stone-900">{ativ.label}</h4>
+                      <h4 className="text-sm font-black text-stone-900">{ativ}</h4>
                       <p className="text-[11px] text-stone-500 font-medium">
                         {itensDaAtividade.length} equipamento(s) / material(is)
                       </p>

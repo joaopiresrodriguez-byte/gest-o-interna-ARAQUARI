@@ -39,6 +39,9 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
   const [manutKm, setManutKm] = useState<string>('');
   const [manutRevisao, setManutRevisao] = useState<string>('');
   const [manutOleo, setManutOleo] = useState<string>('');
+  const [manutDescricao, setManutDescricao] = useState<string>('');
+  const [manutEmpenho, setManutEmpenho] = useState<string>('');
+  const [manutValor, setManutValor] = useState<string>('');
   const [salvandoManut, setSalvandoManut] = useState(false);
 
   const abrirManutencao = (v: Vehicle) => {
@@ -47,6 +50,9 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
     setManutKm(v.current_km !== undefined && v.current_km !== null ? String(v.current_km) : '');
     setManutRevisao(v.last_revision || '');
     setManutOleo(v.oil_type || '');
+    setManutDescricao('');
+    setManutEmpenho('');
+    setManutValor('');
   };
 
   const salvarManutencao = async (e: React.FormEvent) => {
@@ -54,6 +60,16 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
     if (!manutencaoViatura) return;
     setSalvandoManut(true);
     try {
+      const resumoManut = [
+        manutDescricao.trim() ? `Serviço: ${manutDescricao.trim()}` : '',
+        manutEmpenho.trim() ? `Empenho: ${manutEmpenho.trim()}` : '',
+        manutValor.trim() ? `Valor: R$ ${manutValor.trim()}` : '',
+      ].filter(Boolean).join(' | ');
+
+      const updatedDetails = resumoManut
+        ? `${manutencaoViatura.details ? manutencaoViatura.details + '\n' : ''}[Manutenção ${new Date().toLocaleDateString('pt-BR')}] ${resumoManut}`
+        : manutencaoViatura.details;
+
       const { error } = await supabase
         .from('fleet')
         .update({
@@ -61,6 +77,7 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
           current_km: manutKm ? Number(manutKm) : null,
           last_revision: manutRevisao || null,
           oil_type: manutOleo.trim() || null,
+          details: updatedDetails || null,
         })
         .eq('id', manutencaoViatura.id);
 
@@ -72,6 +89,18 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
       toast.error('Erro ao salvar manutenção: ' + (err?.message || err));
     } finally {
       setSalvandoManut(false);
+    }
+  };
+
+  const excluirViatura = async (v: Vehicle) => {
+    if (!window.confirm(`Tem certeza que deseja excluir a viatura "${v.name}"? Esta ação não pode ser desfeita.`)) return;
+    try {
+      const { error } = await supabase.from('fleet').delete().eq('id', v.id);
+      if (error) throw error;
+      toast.success(`Viatura ${v.name} excluída com sucesso!`);
+      onReload?.();
+    } catch (err: any) {
+      toast.error('Erro ao excluir viatura: ' + (err?.message || err));
     }
   };
 
@@ -247,14 +276,24 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
                     </button>
                   )}
                   {isEditor && (
-                    <button
-                      type="button"
-                      onClick={() => onEditarViatura(v)}
-                      className="col-span-2 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">edit</span>
-                      Editar Viatura
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onEditarViatura(v)}
+                        className="px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">edit</span>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => excluirViatura(v)}
+                        className="px-3 py-2 rounded-xl border border-red-200 bg-red-50/60 hover:bg-red-100 text-red-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                        Excluir
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -319,6 +358,38 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
               placeholder="Ex: 5W30 Sintético"
               className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
             />
+          </div>
+          <div>
+            <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">O que foi manutenido (Descrição do Serviço)</label>
+            <textarea
+              rows={3}
+              value={manutDescricao}
+              onChange={(e) => setManutDescricao(e.target.value)}
+              placeholder="Descreva as peças trocadas ou serviços realizados..."
+              className="w-full p-3 rounded-lg border border-stone-300 text-sm font-medium resize-none"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">Nº do Empenho</label>
+              <input
+                type="text"
+                value={manutEmpenho}
+                onChange={(e) => setManutEmpenho(e.target.value)}
+                placeholder="Ex: 2026NE00123"
+                className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">Valor da Manutenção (R$)</label>
+              <input
+                type="text"
+                value={manutValor}
+                onChange={(e) => setManutValor(e.target.value)}
+                placeholder="Ex: 1.450,00"
+                className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
+              />
+            </div>
           </div>
         </div>
       </FormWindow>

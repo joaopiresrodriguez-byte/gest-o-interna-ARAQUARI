@@ -935,7 +935,7 @@ const PatrimonioB4: React.FC = () => {
                     return ['frota', 'materiais', 'tombados'].includes(tab);
                   }
                   if (urlTab === 'estoque_aph' || urlTab === 'estoque_geral') {
-                    return tab === 'estoque_aph' || tab === 'estoque_geral';
+                    return tab === 'estoque_aph';
                   }
                   if (urlTab === 'cautelas' || urlTab === 'conferencias') {
                     return tab === 'cautelas' || tab === 'conferencias';
@@ -955,7 +955,7 @@ const PatrimonioB4: React.FC = () => {
                   <span className="material-symbols-outlined">
                     {tab === 'missoes' ? 'assignment' : tab === 'frota' ? 'directions_car' : tab === 'materiais' ? 'inventory_2' : tab === 'tombados' ? 'verified' : tab === 'estoque_aph' ? 'medical_services' : tab === 'estoque_geral' ? 'warehouse' : tab === 'cautelas' ? 'folder_shared' : tab === 'compras' ? 'shopping_basket' : tab === 'relatorios' ? 'analytics' : 'checklist'}
                   </span>
-                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'frota' ? 'Frota & Viaturas' : tab === 'materiais' ? 'Materiais & Ambientes' : tab === 'tombados' ? 'Patrimônio & Tombados' : tab === 'estoque_aph' ? 'APH' : tab === 'estoque_geral' ? 'Estoque' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'relatorios' ? 'Relatórios' : tab}
+                  {tab === 'missoes' ? 'Missões Diárias' : tab === 'frota' ? 'Frota & Viaturas' : tab === 'materiais' ? 'Materiais & Ambientes' : tab === 'tombados' ? 'Patrimônio & Tombados' : tab === 'estoque_aph' ? 'Sala de APH' : tab === 'cautelas' ? 'Cautelas' : tab === 'conferencias' ? 'Conferências' : tab === 'relatorios' ? 'Relatórios' : tab}
                 </button>
               ))}
             </div>
