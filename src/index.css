@@ -4,13 +4,13 @@
 @plugin "@tailwindcss/container-queries";
 
 :root {
-    /* Dynamic Brand Variables injetadas pelo AuthContext com fallback gracioso */
-    --brand-primary: #d81818;
-    --brand-primary-dark: #b01010;
-    --brand-primary-light: #f44336;
+    /* Dynamic Brand Variables injetadas pelo AuthContext com fallback SIGORA */
+    --brand-primary: #131B4D;
+    --brand-primary-dark: #0D133A;
+    --brand-primary-light: #1e2a6e;
     --brand-primary-tint: color-mix(in srgb, var(--brand-primary) 12%, transparent);
     --brand-on-primary: #ffffff;
-    --brand-secondary: #78350f;
+    --brand-secondary: #C59B38;
 
     /* ─── SIGORA Brand Palette ─── */
     --sigora-navy: #131B4D;

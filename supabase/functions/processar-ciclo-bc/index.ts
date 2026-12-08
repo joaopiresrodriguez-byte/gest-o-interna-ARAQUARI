@@ -143,7 +143,7 @@ serve(async (req) => {
 
         if (bc.phone) {
           const msg =
-            `🔥 *CBMSC Araquari — Bombeiro Comunitário*\n\n` +
+            `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
             `Olá, *${bc.war_name || bc.name}*! As intenções de serviço para o mês de *${mesAnoFormat}* estão abertas.\n\n` +
             `📅 Prazo para preenchimento: *até o dia 25/${mesStr.replace(/^0/, '')}*\n\n` +
             `Acesse o link abaixo e informe seus dias de disponibilidade:\n${link}\n\n` +
@@ -236,7 +236,7 @@ serve(async (req) => {
 
         if (bc.phone) {
           const msg =
-            `🔥 *CBMSC Araquari — Bombeiro Comunitário*\n\n` +
+            `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
             `Olá, *${bc.war_name || bc.name}*! ⚡ Abertura MANUAL das intenções de serviço para *${mesAnoFormat}*.\n\n` +
             `⏰ *Prazo: 24 horas* (abertura emergencial pelo gestor)\n\n` +
             `Acesse agora e informe sua disponibilidade:\n${link}`;
@@ -334,10 +334,10 @@ serve(async (req) => {
 
         if (bc.phone) {
           const msg = ehManual
-            ? `🔥 *CBMSC Araquari — Bombeiro Comunitário*\n\n` +
+            ? `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
               `Olá, *${bc.war_name || bc.name}*! ⚡ Link de intenção para *${mesAnoFormat}* (abertura emergencial).\n\n` +
               `⏰ *Prazo: ${prazoStr}*\n\nAcesse:\n${link}`
-            : `🔥 *CBMSC Araquari — Bombeiro Comunitário*\n\n` +
+            : `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
               `Olá, *${bc.war_name || bc.name}*! 📋 Lembrete: intenções de serviço para *${mesAnoFormat}*.\n\n` +
               `⏰ Prazo: *até dia ${prazoStr}*\n\nAcesse:\n${link}`;
 
@@ -495,7 +495,7 @@ serve(async (req) => {
           .join('\n');
 
         const msg =
-          `🔥 *CBMSC Araquari — Escala BC Publicada*\n\n` +
+          `🔥 *SIGORA — Escala BC Publicada*\n\n` +
           `Olá, *${bc.war_name || bc.name}*! Você foi escalado para o serviço de Bombeiro Comunitário em *${mesAnoFormat}*:\n\n` +
           `${listaDiasStr}\n\n` +
           `Em caso de dúvidas, entre em contato com a seção B1.`;
