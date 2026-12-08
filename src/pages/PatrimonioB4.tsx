@@ -1182,6 +1182,7 @@ const PatrimonioB4: React.FC = () => {
                   onGerenciarCompartimentos={(v) => setGerenciarCompViatura(v)}
                   onAbrirQrCode={(v) => setVisualizarViaturaObj(v)}
                   onEditarViatura={(v) => iniciarEdicaoFleetItem(v)}
+                  onReload={loadData}
                 />
               )}
 

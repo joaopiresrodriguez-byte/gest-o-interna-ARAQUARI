@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Vehicle } from '../../services/types';
+import { FormWindow } from '../ui/FormWindow';
+import { supabase } from '../../services/supabase';
+import { toast } from 'sonner';
 
 interface FrotaViaturasB4Props {
   fleet: Vehicle[];
@@ -9,6 +12,7 @@ interface FrotaViaturasB4Props {
   onGerenciarCompartimentos: (viatura: Vehicle) => void;
   onAbrirQrCode: (viatura: Vehicle) => void;
   onEditarViatura: (viatura: Vehicle) => void;
+  onReload?: () => void;
 }
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
@@ -26,9 +30,50 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
   onGerenciarCompartimentos,
   onAbrirQrCode,
   onEditarViatura,
+  onReload,
 }) => {
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
+  const [manutencaoViatura, setManutencaoViatura] = useState<Vehicle | null>(null);
+  const [manutStatus, setManutStatus] = useState<Vehicle['status']>('active');
+  const [manutKm, setManutKm] = useState<string>('');
+  const [manutRevisao, setManutRevisao] = useState<string>('');
+  const [manutOleo, setManutOleo] = useState<string>('');
+  const [salvandoManut, setSalvandoManut] = useState(false);
+
+  const abrirManutencao = (v: Vehicle) => {
+    setManutencaoViatura(v);
+    setManutStatus(v.status || 'active');
+    setManutKm(v.current_km !== undefined && v.current_km !== null ? String(v.current_km) : '');
+    setManutRevisao(v.last_revision || '');
+    setManutOleo(v.oil_type || '');
+  };
+
+  const salvarManutencao = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manutencaoViatura) return;
+    setSalvandoManut(true);
+    try {
+      const { error } = await supabase
+        .from('fleet')
+        .update({
+          status: manutStatus,
+          current_km: manutKm ? Number(manutKm) : null,
+          last_revision: manutRevisao || null,
+          oil_type: manutOleo.trim() || null,
+        })
+        .eq('id', manutencaoViatura.id);
+
+      if (error) throw error;
+      toast.success(`Manutenção de ${manutencaoViatura.name} atualizada!`);
+      setManutencaoViatura(null);
+      onReload?.();
+    } catch (err: any) {
+      toast.error('Erro ao salvar manutenção: ' + (err?.message || err));
+    } finally {
+      setSalvandoManut(false);
+    }
+  };
 
   const viaturas = useMemo(
     () => fleet.filter((item) => item.type === 'Viatura'),
@@ -158,6 +203,11 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
                         Óleo: {v.oil_type}
                       </span>
                     )}
+                    {v.last_revision && (
+                      <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-bold">
+                        Revisão: {new Date(v.last_revision + 'T12:00:00').toLocaleDateString('pt-BR')}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -189,11 +239,21 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
                   {isEditor && (
                     <button
                       type="button"
+                      onClick={() => abrirManutencao(v)}
+                      className="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">build</span>
+                      Manutenção
+                    </button>
+                  )}
+                  {isEditor && (
+                    <button
+                      type="button"
                       onClick={() => onEditarViatura(v)}
-                      className="px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="col-span-2 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">edit</span>
-                      Editar
+                      Editar Viatura
                     </button>
                   )}
                 </div>
@@ -202,6 +262,66 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
           })}
         </div>
       )}
+
+      {/* Modal de Manutenção Periódica */}
+      <FormWindow
+        isOpen={Boolean(manutencaoViatura)}
+        onClose={() => setManutencaoViatura(null)}
+        variant="modal"
+        size="md"
+        title={`Manutenção Periódica — ${manutencaoViatura?.name || ''}`}
+        subtitle="Atualize status operacional, quilometragem, última revisão e óleo"
+        icon="build"
+        onSubmit={salvarManutencao}
+        submitLabel="Salvar Manutenção"
+        isSubmitting={salvandoManut}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">Status Operacional</label>
+            <select
+              value={manutStatus}
+              onChange={(e) => setManutStatus(e.target.value as Vehicle['status'])}
+              className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-bold text-stone-800 bg-white"
+            >
+              <option value="active">QAP (Operante)</option>
+              <option value="maintenance">Em Manutenção</option>
+              <option value="down">Baixada</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">KM Atual</label>
+              <input
+                type="number"
+                value={manutKm}
+                onChange={(e) => setManutKm(e.target.value)}
+                placeholder="Ex: 45200"
+                className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">Última Revisão</label>
+              <input
+                type="date"
+                value={manutRevisao}
+                onChange={(e) => setManutRevisao(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-black uppercase text-stone-500 mb-1">Tipo de Óleo / Especificação</label>
+            <input
+              type="text"
+              value={manutOleo}
+              onChange={(e) => setManutOleo(e.target.value)}
+              placeholder="Ex: 5W30 Sintético"
+              className="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-medium"
+            />
+          </div>
+        </div>
+      </FormWindow>
     </div>
   );
 };

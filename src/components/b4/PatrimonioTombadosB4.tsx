@@ -18,11 +18,17 @@ export const PatrimonioTombadosB4: React.FC<PatrimonioTombadosB4Props> = ({
   const [subTab, setSubTab] = useState<'tombados' | 'baixa'>('tombados');
   const [busca, setBusca] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<string>('todos');
-  const [apenasComPatrimonio, setApenasComPatrimonio] = useState(true);
+
+  const temPatrimonioValido = (pat?: string) => {
+    if (!pat || !pat.trim()) return false;
+    const num = Number(pat.trim());
+    if (!Number.isNaN(num) && num <= 0) return false;
+    return true;
+  };
 
   const kpis = useMemo(() => {
-    const comPatrimonio = fleet.filter((f) => Boolean(f.patrimonio_number?.trim()));
-    const semPatrimonio = fleet.filter((f) => !f.patrimonio_number?.trim());
+    const comPatrimonio = fleet.filter((f) => temPatrimonioValido(f.patrimonio_number));
+    const semPatrimonio = fleet.filter((f) => !temPatrimonioValido(f.patrimonio_number));
     const viaturasTombadas = comPatrimonio.filter((f) => f.type === 'Viatura').length;
     const equipamentosTombados = comPatrimonio.filter((f) => f.type !== 'Viatura').length;
     return {
@@ -36,9 +42,7 @@ export const PatrimonioTombadosB4: React.FC<PatrimonioTombadosB4Props> = ({
   const itensFiltrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return fleet.filter((item) => {
-      const temPatrimonio = Boolean(item.patrimonio_number?.trim());
-      if (apenasComPatrimonio && !temPatrimonio) return false;
-      if (!apenasComPatrimonio && temPatrimonio) return false;
+      if (!temPatrimonioValido(item.patrimonio_number)) return false;
 
       if (filtroTipo !== 'todos' && item.type !== filtroTipo) return false;
       if (!q) return true;
@@ -49,7 +53,7 @@ export const PatrimonioTombadosB4: React.FC<PatrimonioTombadosB4Props> = ({
         (item.brand || '').toLowerCase().includes(q)
       );
     });
-  }, [fleet, busca, filtroTipo, apenasComPatrimonio]);
+  }, [fleet, busca, filtroTipo]);
 
   return (
     <div className="space-y-6">
@@ -137,16 +141,6 @@ export const PatrimonioTombadosB4: React.FC<PatrimonioTombadosB4Props> = ({
                 <option value="Outro">Outro</option>
               </select>
             </div>
-
-            <label className="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={apenasComPatrimonio}
-                onChange={(e) => setApenasComPatrimonio(e.target.checked)}
-                className="rounded text-primary focus:ring-primary"
-              />
-              <span>Exibir apenas itens COM Nº de Patrimônio</span>
-            </label>
           </div>
 
           {/* Tabela Executiva Auditável */}
