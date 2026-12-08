@@ -27,6 +27,7 @@ const BcIntencaoPublica = lazy(() => import('./pages/BcIntencaoPublica').then(m 
 const SolicitarApoioPublico = lazy(() => import('./pages/SolicitarApoioPublico'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const AcessoPendente = lazy(() => import('./pages/AcessoPendente'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const AssinaturaPlanos = lazy(() => import('./pages/AssinaturaPlanos'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
 const PortalColaborador = lazy(() => import('./pages/PortalColaborador'));
@@ -432,6 +433,14 @@ const App: React.FC = () => {
               element={
                 <Suspense fallback={<LoadingFallback message="Carregando..." />}>
                   <AcessoPendente />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/apresentacao"
+              element={
+                <Suspense fallback={<LoadingFallback message="Carregando..." />}>
+                  <LandingPage />
                 </Suspense>
               }
             />
