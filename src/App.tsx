@@ -273,13 +273,13 @@ const AppLayout: React.FC = () => {
                   {profile?.is_manager && <Route path="/gestao" element={<GestaoUsuarios />} />}
                   {profile?.is_manager && <Route path="/assinatura" element={<AssinaturaPlanos />} />}
 
-                  <Route path="/avisos" element={profile?.p_avisos ? <DashboardAvisos /> : <Navigate to="/" replace />} />
-                  <Route path="/operacional" element={profile?.p_operacional ? <Operacional /> : <Navigate to="/" replace />} />
-                  <Route path="/ssci" element={profile?.p_ssci ? <SSCI /> : <Navigate to="/" replace />} />
-                  <Route path="/pessoal" element={profile?.p_pessoal ? <PessoalB1 /> : <Navigate to="/" replace />} />
-                  <Route path="/instrucao" element={profile?.p_instrucao ? <InstrucaoB3 /> : <Navigate to="/" replace />} />
-                  <Route path="/logistica" element={profile?.p_logistica ? <PatrimonioB4 /> : <Navigate to="/" replace />} />
-                  <Route path="/social" element={profile?.p_social ? <SocialB5 /> : <Navigate to="/" replace />} />
+                  <Route path="/avisos" element={(profile?.p_avisos === 'reader' || profile?.p_avisos === 'editor') ? <DashboardAvisos /> : <Navigate to="/" replace />} />
+                  <Route path="/operacional" element={(profile?.p_operacional === 'reader' || profile?.p_operacional === 'editor') ? <Operacional /> : <Navigate to="/" replace />} />
+                  <Route path="/ssci" element={(profile?.p_ssci === 'reader' || profile?.p_ssci === 'editor') ? <SSCI /> : <Navigate to="/" replace />} />
+                  <Route path="/pessoal" element={(profile?.p_pessoal === 'reader' || profile?.p_pessoal === 'editor') ? <PessoalB1 /> : <Navigate to="/" replace />} />
+                  <Route path="/instrucao" element={(profile?.p_instrucao === 'reader' || profile?.p_instrucao === 'editor') ? <InstrucaoB3 /> : <Navigate to="/" replace />} />
+                  <Route path="/logistica" element={(profile?.p_logistica === 'reader' || profile?.p_logistica === 'editor') ? <PatrimonioB4 /> : <Navigate to="/" replace />} />
+                  <Route path="/social" element={(profile?.p_social === 'reader' || profile?.p_social === 'editor') ? <SocialB5 /> : <Navigate to="/" replace />} />
 
                   <Route path="*" element={<Navigate to="/avisos" replace />} />
                 </Routes>
@@ -337,6 +337,12 @@ const ProtectedApp: React.FC = () => {
     );
   }
 
+  useEffect(() => {
+    if (session && profile && profile.status && profile.status !== 'ativo') {
+      signOut();
+    }
+  }, [session, profile, signOut]);
+
   if (!session) {
     return (
       <Suspense fallback={<LoadingFallback message="Carregando login..." />}>
@@ -347,7 +353,6 @@ const ProtectedApp: React.FC = () => {
 
   // Profile loaded and status is not 'ativo' — block access
   if (profile && profile.status && profile.status !== 'ativo') {
-    signOut();
     return (
       <Suspense fallback={<LoadingFallback message="Carregando login..." />}>
         <Login />

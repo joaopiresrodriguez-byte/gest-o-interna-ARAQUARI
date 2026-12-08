@@ -11,12 +11,13 @@ serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     const admin = createClient(supabaseUrl, serviceKey);
 
-    const payload = await req.json();
+    const rawBody = await req.text();
+    const payload = JSON.parse(rawBody);
 
     // 1. Eventos Asaas
     if (payload.event && payload.payment) {
       const asaasToken = Deno.env.get('ASAAS_WEBHOOK_TOKEN');
-      if (asaasToken && req.headers.get('asaas-access-token') !== asaasToken) {
+      if (!asaasToken || req.headers.get('asaas-access-token') !== asaasToken) {
         return new Response('Unauthorized', { status: 401 });
       }
 
@@ -50,8 +51,32 @@ serve(async (req) => {
       return new Response(JSON.stringify({ received: true }), { status: 200 });
     }
 
-    // 2. Eventos Stripe (Checkout Session Completed / Subscription Deleted)
+    // 2. Eventos Stripe (validação obrigatória de assinatura HMAC-SHA256)
     if (payload.type && payload.data?.object) {
+      const stripeSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+      const sigHeader = req.headers.get('stripe-signature') || '';
+      if (!stripeSecret || !sigHeader) {
+        return new Response('Unauthorized: missing stripe signature', { status: 401 });
+      }
+      const parts = Object.fromEntries(sigHeader.split(',').map((p) => p.split('=')));
+      const timestamp = parts['t'];
+      const v1 = parts['v1'];
+      if (!timestamp || !v1) {
+        return new Response('Unauthorized: invalid stripe signature format', { status: 401 });
+      }
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(stripeSecret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(`${timestamp}.${rawBody}`));
+      const expectedHex = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (expectedHex !== v1) {
+        return new Response('Unauthorized: invalid stripe signature', { status: 401 });
+      }
       const obj = payload.data.object;
       const meta = obj.metadata || {};
       const orgId = meta.organization_id;

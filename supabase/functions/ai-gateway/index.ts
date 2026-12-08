@@ -115,7 +115,11 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const { feature = 'ssci_chat', messages = [], model = 'llama-3.3-70b-versatile', temperature = 0.2, max_tokens = 3000 } = body;
+    const ALLOWED_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it'];
+    const { feature = 'ssci_chat', messages: rawMessages = [], model: rawModel = 'llama-3.3-70b-versatile', temperature = 0.2, max_tokens: rawMaxTokens = 2048 } = body;
+    const model = ALLOWED_MODELS.includes(rawModel) ? rawModel : 'llama-3.3-70b-versatile';
+    const max_tokens = Math.min(Math.max(Number(rawMaxTokens) || 1024, 64), 2048);
+    const messages = Array.isArray(rawMessages) ? rawMessages.slice(-30) : [];
 
     const groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
