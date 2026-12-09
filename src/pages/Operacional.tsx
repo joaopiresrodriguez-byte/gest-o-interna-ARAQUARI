@@ -502,7 +502,7 @@ type MainTab = 'missoes' | 'conferencia' | 'cautelas' | 'recebimentos';
 
 const Operacional: React.FC = () => {
   const [activeTab, setActiveTab] = useState<MainTab>('missoes');
-  const { user, profile } = useAuth();
+  const { user, profile, tenantSettings } = useAuth();
   const isEditor = profile?.p_operacional === 'editor';
 
   // Shared data states
