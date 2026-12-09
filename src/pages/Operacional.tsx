@@ -129,7 +129,7 @@ const NotificationModal = ({ isOpen, onClose, notificationData, type }: {
   notificationData: { waText: string; emailSubject: string; emailBody: string } | null;
   type: 'receipt' | 'conference';
 }) => {
-  const { organization } = useAuth();
+  const { organization, tenantSettings } = useAuth();
   if (!isOpen || !notificationData) return null;
   const targetWa = organization?.integrations_config?.whatsapp_b4;
 
