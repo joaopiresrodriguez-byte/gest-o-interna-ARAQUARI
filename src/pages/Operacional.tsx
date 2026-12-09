@@ -225,6 +225,7 @@ const CardMissao: React.FC<{
   onExcluir?: () => void;
   onEditarCompleto?: (missao: DailyMission) => void;
 }> = ({ missao, isEditor, isFuture, onAtualizar, onIniciar, onExcluir, onEditarCompleto }) => {
+  const { tenantSettings } = useAuth();
   const [editando, setEditando] = useState(false);
   const [status, setStatus] = useState<StatusMissao>((missao.status as StatusMissao) || 'agendada');
   const [observacoes, setObservacoes] = useState(missao.observacoes || '');
