@@ -112,10 +112,13 @@ BEGIN
 END $$;
 
 -- ---------- 2. RPC publica: abertura automatica dia 15 (lazy) ----------
+-- VOLATILE (nao STABLE como na 20261213): a funcao faz INSERT na
+-- criacao lazy do ciclo e STABLE rejeita escrita
+-- ("INSERT is not allowed in a non-volatile function").
 CREATE OR REPLACE FUNCTION public.get_public_bc_ciclo_data(p_mes text)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ VOLATILE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $function$
 DECLARE
@@ -180,28 +183,30 @@ BEGIN
     RETURN;
   END IF;
 
+  IF coalesce(current_setting('app.settings.supabase_url', true), '') = ''
+     OR coalesce(current_setting('app.settings.service_role_key', true), '') = '' THEN
+    RAISE NOTICE 'app.settings.supabase_url/service_role_key nao configurados — job dia 15 nao agendado por esta migration (configure via SQL Editor como postgres e rode SELECT cron.schedule(...), ou agende com URL+chave anon literais). Abertura lazy via RPC segue ativa.';
+    RETURN;
+  END IF;
+
   PERFORM cron.unschedule(jobid)
      FROM cron.job
-    WHERE jobname = 'bc-abertura-ciclo-dia20';
+    WHERE jobname IN ('bc-abertura-ciclo-dia20', 'bc-abertura-ciclo-dia15');
 
-  EXECUTE $q$
-    SELECT cron.schedule(
-      'bc-abertura-ciclo-dia15',
-      '0 11 15 * *',
-      $cmd$
-      SELECT net.http_post(
-          url     := current_setting('app.settings.supabase_url') || '/functions/v1/processar-ciclo-bc',
-          headers := jsonb_build_object(
-              'Content-Type',  'application/json',
-              'Authorization', 'Bearer ' || current_setting('app.settings.service_role_key')
-          ),
-          body    := '{"action":"abrir_ciclo_dia15"}'::jsonb
-      ) AS request_id;
-      $cmd$
-    ) ON CONFLICT (jobname) DO UPDATE
-      SET schedule = EXCLUDED.schedule,
-          command  = EXCLUDED.command
-  $q$;
+  PERFORM cron.schedule(
+    'bc-abertura-ciclo-dia15',
+    '0 11 15 * *',
+    $cmd$
+    SELECT net.http_post(
+        url     := current_setting('app.settings.supabase_url') || '/functions/v1/processar-ciclo-bc',
+        headers := jsonb_build_object(
+            'Content-Type',  'application/json',
+            'Authorization', 'Bearer ' || current_setting('app.settings.service_role_key')
+        ),
+        body    := '{"action":"abrir_ciclo_dia15"}'::jsonb
+    ) AS request_id;
+    $cmd$
+  );
 END $$;
 
 NOTIFY pgrst, 'reload schema';
