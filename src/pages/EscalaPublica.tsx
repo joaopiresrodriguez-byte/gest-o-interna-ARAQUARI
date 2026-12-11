@@ -24,10 +24,12 @@ export const EscalaPublica: React.FC = () => {
   const [vacations, setVacations] = useState<Vacation[]>([]);
   const [bcSelecionados, setBcSelecionados] = useState<BcSelecionado[]>([]);
   const [orgBranding, setOrgBranding] = useState<{ unit_name?: string; station_name?: string; primary_color?: string }>({});
+  const [erroEscala, setErroEscala] = useState<string | null>(null);
 
   const carregarDados = async () => {
     try {
       setLoading(true);
+      setErroEscala(null);
 
       const { data: rpcData, error: rpcErr } = await supabase.rpc('get_public_escala_data', {
         p_org_slug: orgParam || null,
@@ -44,24 +46,7 @@ export const EscalaPublica: React.FC = () => {
         return;
       }
 
-      const [anoStr, mesStr] = month.split('-');
-      const anoNum = parseInt(anoStr, 10);
-      const mesNum = parseInt(mesStr, 10);
-      const primeiroDia = `${month}-01`;
-      const ultimoDiaNum = new Date(anoNum, mesNum, 0).getDate();
-      const ultimoDia = `${month}-${String(ultimoDiaNum).padStart(2, '0')}`;
-
-      const [resEscalas, resPersonnel, resVacations, resBcSelecionados] = await Promise.all([
-        supabase.from('escalas').select('*').order('data'),
-        supabase.from('personnel').select('*').eq('status', 'Ativo').order('name'),
-        supabase.from('personnel_vacations').select('*'),
-        supabase.from('bc_selecionados').select('*').gte('dia', primeiroDia).lte('dia', ultimoDia),
-      ]);
-
-      setEscalas((resEscalas.data as Escala[]) || []);
-      setPersonnelList((resPersonnel.data as Personnel[]) || []);
-      setVacations((resVacations.data as Vacation[]) || []);
-      setBcSelecionados((resBcSelecionados.data as BcSelecionado[]) || []);
+      setErroEscala('Não foi possível carregar a escala pública no momento.');
     } catch (err) {
       console.error('Erro ao carregar escala pública:', err);
     } finally {
@@ -125,6 +110,12 @@ export const EscalaPublica: React.FC = () => {
               bcSelecionados={bcSelecionados}
               onMonthChange={setMonth}
             />
+          </div>
+        )}
+
+        {erroEscala && (
+          <div className="bg-red-950/60 border border-red-800 rounded-2xl p-4 text-center text-sm text-red-200">
+            {erroEscala}
           </div>
         )}
 
