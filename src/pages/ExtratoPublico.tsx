@@ -3,8 +3,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import {
   formatarMensagemWhatsAppConferencia,
-  enviarConferenciaWhatsApp,
-  NUMERO_CHEFE_SOCORRO
+  enviarConferenciaWhatsApp
 } from '../services/conferenciaService';
 import { toast } from 'sonner';
 
@@ -666,7 +665,7 @@ export function ExtratoPublico() {
                           </div>
 
                           {/* BOTÕES DE MARCAÇÃO NÍTIDOS (OK vs OCORRÊNCIA) */}
-                          <div style={{ display: 'flex', gap: '6px', shrink: 0 }}>
+                          <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                             <button
                               onClick={() => marcarOk(item)}
                               style={{
@@ -785,7 +784,7 @@ export function ExtratoPublico() {
 
       {/* MODAL DE RESUMO (BLOCOS 3, 4 E 5) */}
       {modalResumoAberto && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(4px)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyCenter: 'center', padding: '16px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(4px)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
           <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '16px', width: '100%', maxWidth: '600px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', color: 'white', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', margin: 'auto' }}>
             
             {/* CABEÇALHO DO RESUMO */}

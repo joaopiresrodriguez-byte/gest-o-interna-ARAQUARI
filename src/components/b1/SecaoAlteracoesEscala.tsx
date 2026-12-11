@@ -726,7 +726,7 @@ export const SecaoAlteracoesEscala: React.FC<SecaoAlteracoesEscalaProps> = ({
               <PersonnelSelect
                 personnelList={personnelList}
                 value={desligMilitarId}
-                onChange={val => setDesligMilitarId(val ? String(val) : '')}
+                onChange={val => setDesligMilitarId(val ? Number(val) : '')}
                 placeholder="Selecione o Militar..."
                 showStatusBadge={true}
                 filterFn={p => p.status === 'Ativo' || p.status === 'Cedido'}
@@ -748,7 +748,7 @@ export const SecaoAlteracoesEscala: React.FC<SecaoAlteracoesEscalaProps> = ({
               <label className="text-[10px] font-black uppercase text-stone-500">Novo Status no Efetivo</label>
               <select
                 value={desligStatus}
-                onChange={e => setDesligStatus(e.target.value)}
+                onChange={e => setDesligStatus(e.target.value as 'Cedido' | 'Afastado' | 'Licença' | 'Ativo')}
                 className="w-full h-11 px-3 rounded-lg border border-red-300 bg-white text-xs font-bold text-rustic-brown focus:ring-2 focus:ring-red-400 focus:outline-none"
               >
                 <option value="Cedido">Cedido (Transferido para outro BBM/Unidade)</option>

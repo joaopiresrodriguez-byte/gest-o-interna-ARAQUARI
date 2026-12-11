@@ -3,7 +3,6 @@ import { supabase } from '../../services/supabase';
 import { ModalEdicao } from '../shared/ModalEdicao';
 import { ActionButton } from '../ui/Icons';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
-import { Personnel } from '../../services/types';
 import { useAuth } from '../../context/AuthContext';
 
 
@@ -308,7 +307,7 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
         <strong>Legenda de cores:</strong>
         {guarnicoes.map(g => (
           <span key={g.id} className="inline-flex items-center gap-1 ml-3">
-            <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: CORES[g.codigo] }} />
+            <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: CORES[g.codigo]?.hex }} />
             Guarnição {g.codigo}
           </span>
         ))}

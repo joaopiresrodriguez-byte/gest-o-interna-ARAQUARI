@@ -1209,7 +1209,7 @@ export const bcEscalaService = {
   publicarEscalaDefinitiva: async (mesRef: string): Promise<{ publicadas: number }> =>
     bcEscalaService.publicarEscala(mesRef),
 
-  publicarEscala: async (mesRef: string): Promise<{ publicadas: number }> => {
+  publicarEscala: async (mesRef: string): Promise<{ publicadas: number; emailsEnviados: number }> => {
     // 1. Atualizar ciclo para publicado
     await supabase
       .from('bc_ciclos')
@@ -1225,7 +1225,7 @@ export const bcEscalaService = {
     const selecionadosMes = (selecionados || []).filter(s => s.dia.startsWith(mesRef));
 
     if (selecionadosMes.length === 0) {
-      return { publicadas: 0 };
+      return { publicadas: 0, emailsEnviados: 0 };
     }
 
     // 3. Inserir ou atualizar na tabela `escalas` do sistema para cada dia

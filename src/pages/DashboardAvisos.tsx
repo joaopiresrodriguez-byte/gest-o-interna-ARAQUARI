@@ -362,23 +362,6 @@ const DashboardAvisos: React.FC = () => {
     };
   }, [selectedDate]);
 
-  const toggleMission = async (id: string, currentStatus: string) => {
-    if (!isEditor) {
-      toast.warning('Você não tem permissão para alterar missões.');
-      return;
-    }
-    const newStatus = currentStatus === 'concluida' ? 'em_andamento' : 'concluida';
-    setMissions(prev => prev.map(m => m.id === id ? { ...m, status: newStatus as any } : m));
-    try {
-      await SupabaseService.updateDailyMission(id, { status: newStatus as any });
-      toast.success(newStatus === 'concluida' ? 'Missão concluída!' : 'Missão reaberta.');
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast.error('Erro ao atualizar missão.');
-      loadData();
-    }
-  };
-
   const handleSaveReport = async () => {
     if (!isEditor) {
       toast.warning('Você não tem permissão para criar avisos.');

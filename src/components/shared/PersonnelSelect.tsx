@@ -32,7 +32,6 @@ export const PersonnelSelect: React.FC<PersonnelSelectProps> = ({
   showStatusBadge = false,
   size = 'md',
   id,
-  required,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -105,7 +104,7 @@ export const PersonnelSelect: React.FC<PersonnelSelectProps> = ({
       setIsOpen(false);
     } else if (e.key === 'Enter' && isOpen && filteredList.length > 0) {
       e.preventDefault();
-      handleSelect(filteredList[0].id);
+      handleSelect(filteredList[0].id ?? '');
     }
   };
 
@@ -214,14 +213,13 @@ export const PersonnelSelect: React.FC<PersonnelSelectProps> = ({
             ) : (
               filteredList.map(person => {
                 const isSelected = String(person.id) === String(value);
-                const militaryName = formatPersonnelMilitaryName(person);
                 const grad = person.graduation || person.rank || '';
 
                 return (
                   <button
                     key={person.id}
                     type="button"
-                    onClick={() => handleSelect(person.id)}
+                    onClick={() => handleSelect(person.id ?? '')}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-between gap-2 ${
                       isSelected
                         ? 'bg-amber-50/80 text-amber-900 border border-amber-200/80'

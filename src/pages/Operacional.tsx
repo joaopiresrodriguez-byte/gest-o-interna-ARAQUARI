@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { SupabaseService, ProductReceipt, DailyMission, Training, MateriaInstrucao } from '../services/SupabaseService';
+import { supabase } from '../services/supabase';
 import { OperationalService } from '../services/operationalService';
 import { NotificationService } from '../services/NotificationService';
 import { toast } from 'sonner';
@@ -129,7 +130,7 @@ const NotificationModal = ({ isOpen, onClose, notificationData, type }: {
   notificationData: { waText: string; emailSubject: string; emailBody: string } | null;
   type: 'receipt' | 'conference';
 }) => {
-  const { organization, tenantSettings } = useAuth();
+  const { organization } = useAuth();
   if (!isOpen || !notificationData) return null;
   const targetWa = organization?.integrations_config?.whatsapp_b4;
 
@@ -503,7 +504,7 @@ type MainTab = 'missoes' | 'conferencia' | 'cautelas' | 'recebimentos';
 
 const Operacional: React.FC = () => {
   const [activeTab, setActiveTab] = useState<MainTab>('missoes');
-  const { user, profile, tenantSettings } = useAuth();
+  const { user, profile } = useAuth();
   const isEditor = profile?.p_operacional === 'editor';
 
   // Shared data states
@@ -525,11 +526,6 @@ const Operacional: React.FC = () => {
   const [materiasList, setMateriasList] = useState<MateriaInstrucao[]>([]);
   const [missionToEdit, setMissionToEdit] = useState<DailyMission | null>(null);
   const [instrucaoToEdit, setInstrucaoToEdit] = useState<Training | null>(null);
-  const [missionForm, setMissionForm] = useState({
-    title: '', description: '', mission_date: new Date().toISOString().split('T')[0],
-    start_time: '', end_time: '', priority: 'media' as DailyMission['priority'],
-    responsible_name: '', status: 'agendada' as DailyMission['status'],
-  });
   const [showMissionForm, setShowMissionForm] = useState(false);
   const [missionFilter, setMissionFilter] = useState<string>('all');
 
@@ -577,26 +573,6 @@ const Operacional: React.FC = () => {
   useEffect(() => { loadAllData(); }, [loadAllData]);
 
   // ============ MISSION HANDLERS ============
-
-  const handleAddMission = useCallback(async () => {
-    if (!missionForm.title) return toast.error("Título da missão é obrigatório!");
-    setLoading(true);
-    try {
-      await SupabaseService.addDailyMission({
-        ...missionForm,
-        created_by: user?.email || 'N/A',
-      });
-      toast.success("Missão criada com sucesso!");
-      setMissionForm(prev => ({ ...prev, title: '', description: '', start_time: '', end_time: '', responsible_name: '' }));
-      setShowMissionForm(false);
-      loadAllData();
-    } catch (error) {
-      console.error("Error adding mission:", error);
-      toast.error("Erro ao criar missão.");
-    } finally {
-      setLoading(false);
-    }
-  }, [missionForm, user?.email, loadAllData]);
 
   const handleUpdateMissionStatus = useCallback(async (id: string, status: DailyMission['status']) => {
     try {
@@ -686,7 +662,7 @@ const Operacional: React.FC = () => {
       let responsavelNomeGuerra = user?.email || 'N/A';
       if (user?.email) {
         try {
-          const { data: p } = await SupabaseService.supabase
+          const { data: p } = await supabase
             .from('personnel')
             .select('war_name, name, graduation')
             .eq('email', user.email.toLowerCase().trim())

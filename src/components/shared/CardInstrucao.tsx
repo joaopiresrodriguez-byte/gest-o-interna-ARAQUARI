@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Training, Personnel, MateriaInstrucao } from '../../services/types';
-import { STATUS_INSTRUCAO, STATUS_RESULTADO_INSTRUCAO, StatusInstrucao, atualizarInstrucao } from '../../services/instrucoesService';
+import { STATUS_INSTRUCAO, STATUS_RESULTADO_INSTRUCAO, atualizarInstrucao } from '../../services/instrucoesService';
 import { toast } from 'sonner';
 
 interface CardInstrucaoProps {

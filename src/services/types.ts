@@ -202,6 +202,7 @@ export interface Personnel {
     graduation?: string;
     last_cadastro_review?: string;
     matricula?: string;
+    portal_token?: string;
     cidade_residencia?: string;
     data_inclusao?: string;
     data_ultima_promocao?: string;
@@ -364,6 +365,7 @@ export interface MateriaVideo {
     materia_id: string;
     title: string;
     file_url: string;
+    video_url?: string;
     thumbnail_url?: string;
     file_name: string;
     size_mb?: number;

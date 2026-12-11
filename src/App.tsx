@@ -6,7 +6,6 @@ import { LoadingFallback } from './components/LoadingFallback';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import NotificationBell from './components/NotificationBell';
 import InstallBanner from './components/shared/InstallBanner';
-import { DEFAULT_TENANT_CONTEXT } from './config/tenant';
 import { CommandPalette } from './components/saas/CommandPalette';
 import { HybridSidebar } from './components/layout/HybridSidebar';
 
@@ -133,7 +132,7 @@ const BottomNavItem = React.memo<{
 BottomNavItem.displayName = 'BottomNavItem';
 
 const AppLayout: React.FC = () => {
-  const { signOut, user, profile, organization, daysLeftInTrial, isSubscriptionBlocked, tenantSettings, profileError } = useAuth();
+  const { signOut, user, profile, isSubscriptionBlocked, tenantSettings, profileError } = useAuth();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = React.useState(false);
   const [sidebarAberta, setSidebarAberta] = React.useState(false);
   const userName = user?.email?.split('@')[0] || 'Usuário';

@@ -35,7 +35,7 @@ export const ConcluirMissaoModal: React.FC<ConcluirMissaoModalProps> = ({
       setStatus((mission.status as StatusMissao) || 'concluida');
       setObservacoes(mission.observacoes || '');
 
-      const militarLogado = profile?.name || profile?.war_name || user?.email || '';
+      const militarLogado = profile?.full_name || user?.email || '';
       setCompletedBy(mission.completed_by || militarLogado);
     }
   }, [isOpen, mission, profile, user]);

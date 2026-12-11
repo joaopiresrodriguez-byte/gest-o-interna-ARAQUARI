@@ -141,7 +141,7 @@ export const BcIntencaoPublica: React.FC = () => {
     } catch (err: any) {
       setErroAutenticacao(err.message || 'Erro ao validar identidade.');
     } finally {
-      setAutentando(false);
+      setAutenticando(false);
     }
   };
 
@@ -202,6 +202,9 @@ export const BcIntencaoPublica: React.FC = () => {
       if (tokenParam) {
         await bcEscalaService.salvarIntencoesPorToken(tokenParam, intencoes);
       } else {
+        if (bombeiro.id === undefined || bombeiro.id === null) {
+          throw new Error('Bombeiro comunitário não identificado. Valide sua identidade novamente.');
+        }
         await bcEscalaService.salvarIntencoesColetivo(bombeiro.id, ciclo.mes_referencia, intencoes);
       }
 

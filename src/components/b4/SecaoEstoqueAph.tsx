@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { EstoqueAphService, MaterialEstoqueAPH } from '../../services/estoqueAphService';
-import { SupabaseService } from '../../services/SupabaseService';
 
 export const SecaoEstoqueAph: React.FC<{ modo?: 'aph' | 'estoque' }> = ({ modo = 'aph' }) => {
   const [materiais, setMateriais] = useState<MaterialEstoqueAPH[]>([]);

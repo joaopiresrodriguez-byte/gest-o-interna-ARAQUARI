@@ -85,7 +85,7 @@ export const SubmoduloSolicitacoesApoio: React.FC = () => {
       setSalvandoParecer(true);
       
       if (novoStatus === 'deferida') {
-        const res = await b3SolicitacoesService.deferir(
+        await b3SolicitacoesService.deferir(
           solicitacaoSelecionada,
           tipoDeferimento,
           parecerTexto,

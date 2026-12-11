@@ -37,8 +37,8 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
   const [endTime, setEndTime] = useState('');
   const [responsibleId, setResponsibleId] = useState('');
   const [responsibleName, setResponsibleName] = useState('');
-  const [chefeSocorroId, setChefeSocorroId] = useState('');
-  const [chefeSocorroNome, setChefeSocorroNome] = useState('');
+  const [, setChefeSocorroId] = useState('');
+  const [, setChefeSocorroNome] = useState('');
   const [priority, setPriority] = useState<DailyMission['priority']>('media');
 
   // Fila de missões preparadas em lote
@@ -119,7 +119,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
 
   const handleSelectResponsible = (pId: string) => {
     setResponsibleId(pId);
-    const p = personnelList.find(item => item.id === pId);
+    const p = personnelList.find(item => String(item.id) === pId);
     if (p) {
       const rank = p.rank ? `${p.rank} ` : '';
       setResponsibleName(`${rank}${p.name || p.war_name || ''}`.trim());

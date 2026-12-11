@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Personnel } from '../../services/types';
 import { formatLocalDate } from '../../utils/dateUtils';
 

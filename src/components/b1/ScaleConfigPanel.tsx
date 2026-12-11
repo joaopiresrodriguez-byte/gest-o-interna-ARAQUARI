@@ -37,9 +37,9 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
     const [stats, setStats] = useState({ guarnicoes: 0, membros: 0 });
 
     // Multi-month period selection
-    const [periodo, setPeriodo] = useState<PeriodoOption>('atual');
-    const [customStart, setCustomStart] = useState(month);
-    const [customEnd, setCustomEnd] = useState(() => {
+    const [periodo] = useState<PeriodoOption>('atual');
+    const [customStart] = useState(month);
+    const [customEnd] = useState(() => {
         const d = new Date();
         d.setMonth(d.getMonth() + 2);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

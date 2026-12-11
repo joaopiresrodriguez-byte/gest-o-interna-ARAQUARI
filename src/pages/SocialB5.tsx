@@ -261,7 +261,7 @@ const SocialB5: React.FC = () => {
     setLoading(true);
     try {
       await SupabaseService.addPortaVoz({
-        personnel_id: p.id,
+        personnel_id: Number(p.id),
         name: p.war_name || p.name,
         rank: p.rank || 'Militar',
         phone: p.phone || 'Sem telefone registrado',
@@ -654,7 +654,7 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
                       <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-rustic-border rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 transition-colors shrink-0">
                         <span className="material-symbols-outlined text-[16px]">{uploadingOccImage ? 'sync' : 'upload'}</span>
                         {uploadingOccImage ? 'Subindo...' : 'Upload'}
-                        <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'occ')} />
+                        <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleUploadImage(e.target.files[0], 'occurrence')} />
                       </label>
                     </div>
                   </div>

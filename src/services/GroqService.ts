@@ -3,8 +3,6 @@ import Groq from "groq-sdk";
 import { SearchService } from "./SearchService";
 import { extrairTextoPDF, validarPDF } from "./pdfExtractor";
 
-const env = (import.meta as any).env || {};
-
 export interface AnalysisInput {
     arquivoPDF: File;
     incluir_web?: boolean;
@@ -129,7 +127,9 @@ const groq = {
 
                 const client = new Groq({ apiKey, dangerouslyAllowBrowser: true });
                 const completion = await client.chat.completions.create({
-                    ...params,
+                    model: params.model || 'llama-3.3-70b-versatile',
+                    temperature: params.temperature ?? 0.2,
+                    max_tokens: params.max_tokens ?? 3000,
                     messages: messages as any,
                 });
 

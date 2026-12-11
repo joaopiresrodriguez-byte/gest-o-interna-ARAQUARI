@@ -1,4 +1,3 @@
-import React from 'react'; // eslint-disable-line @typescript-eslint/no-unused-vars
 import { Personnel, Vacation } from '../../services/types';
 import { formatLocalDate } from '../../utils/dateUtils';
 
@@ -18,9 +17,6 @@ export default function PainelAfastamentos({ personnelList, vacations }: Props) 
     const nextYear = nextMonthObj.getFullYear();
     const nextMonthNum = nextMonthObj.getMonth();
     const nextMonthPrefix = `${nextYear}-${String(nextMonthNum + 1).padStart(2, '0')}`;
-
-    // Mês atual YYYY-MM
-    const curMonthPrefix = `${curYear}-${String(curMonth + 1).padStart(2, '0')}`;
 
     // 30 dias atrás (YYYY-MM-DD) para janela móvel de retornos
     const thirtyDaysAgo = new Date();

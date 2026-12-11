@@ -8,7 +8,6 @@ import { ScaleReportingService } from '../services/scaleReportingService';
 export const EscalaPublica: React.FC = () => {
   const [searchParams] = useSearchParams();
   const mesParam = searchParams.get('mes') || '';
-  const militarParam = searchParams.get('militar') || '';
   const orgParam = searchParams.get('org') || '';
 
   const [month, setMonth] = useState<string>(() => {
@@ -24,7 +23,6 @@ export const EscalaPublica: React.FC = () => {
   const [personnelList, setPersonnelList] = useState<Personnel[]>([]);
   const [vacations, setVacations] = useState<Vacation[]>([]);
   const [bcSelecionados, setBcSelecionados] = useState<BcSelecionado[]>([]);
-  const [filtroMilitar, setFiltroMilitar] = useState<string>(militarParam);
   const [orgBranding, setOrgBranding] = useState<{ unit_name?: string; station_name?: string; primary_color?: string }>({});
 
   const carregarDados = async () => {

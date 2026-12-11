@@ -30,6 +30,7 @@ import ModalEdicaoFerias from '../components/b1/ModalEdicaoFerias';
 import { SecaoAlteracoesEscala } from '../components/b1/SecaoAlteracoesEscala';
 import { PainelRevisaoEscalaBC } from '../components/b1/PainelRevisaoEscalaBC';
 import { PersonnelSelect } from '../components/shared/PersonnelSelect';
+import { useAuth } from '../context/AuthContext';
 
 type Tab = 'EFETIVO' | 'CADASTRO' | 'ESCALA' | 'BC_ESCALA' | 'FERIAS' | 'DISCIPLINA' | 'PERFIL' | 'EXTRATOS' | 'DOCUMENTOS' | 'CURSOS' | 'DASHBOARD';
 
@@ -94,6 +95,7 @@ interface CursoLocal {
 
 
 const PessoalB1: React.FC = () => {
+  const { organization } = useAuth();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('DASHBOARD');
   useEffect(() => {
@@ -217,13 +219,6 @@ const PessoalB1: React.FC = () => {
   const [scaleAnchorDate, setScaleAnchorDate] = useState(() => new Date().toISOString().split('T')[0]);
 
   const [scaleMonth, setScaleMonth] = useState(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; });
-
-  // Swap form
-  const [swapPersonId, setSwapPersonId] = useState<number | ''>('');
-  const [swapOrigDate, setSwapOrigDate] = useState('');
-  const [swapNewDate, setSwapNewDate] = useState('');
-  const [swapReason, setSwapReason] = useState('');
-  const [swapWithId, setSwapWithId] = useState<number | ''>('');
 
   // Profile view
   const [profilePerson, setProfilePerson] = useState<Personnel | null>(null);
@@ -501,27 +496,6 @@ const PessoalB1: React.FC = () => {
       }).catch(() => { });
       toast.success('Período registrado!');
       setVacPersonnelId(''); setVacStart(''); setVacEnd(''); setVacNotes('');
-      loadData();
-    } catch (err: any) { toast.error('Erro: ' + err.message); }
-  };
-
-  // Handle Swap
-  const _handleSaveSwap = async () => {
-    if (!swapPersonId || !swapOrigDate || !swapNewDate || !swapReason) return toast.error('Preencha todos os campos!');
-    const monthRef = swapOrigDate.substring(0, 7);
-    const count = await PersonnelService.getSwapCountThisMonth(swapPersonId as number, monthRef);
-    if (count >= 2) return toast.error(`⛔ BLOQUEADO: Militar já possui ${count} trocas neste mês. Limite de 2 trocas/mês atingido.`);
-    try {
-      await PersonnelService.addServiceSwap({ personnel_id: swapPersonId as number, original_date: swapOrigDate, new_date: swapNewDate, swap_with_personnel_id: swapWithId ? swapWithId as number : undefined, reason: swapReason, swap_date: new Date().toISOString().split('T')[0], month_ref: monthRef });
-      const swapPerson = personnelList.find(p => p.id === swapPersonId);
-      PersonnelService.addNotification({
-        title: 'Troca de Serviço Registrada',
-        message: `${swapPerson?.name || 'Militar'}: troca de ${swapOrigDate} para ${swapNewDate}. Motivo: ${swapReason}`,
-        source_event: 'swap_registered', is_read: false,
-        target_personnel_id: swapPersonId as number,
-      }).catch(() => { });
-      toast.success('Troca de serviço registrada!');
-      setSwapPersonId(''); setSwapOrigDate(''); setSwapNewDate(''); setSwapReason(''); setSwapWithId('');
       loadData();
     } catch (err: any) { toast.error('Erro: ' + err.message); }
   };

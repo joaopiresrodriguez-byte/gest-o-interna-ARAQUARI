@@ -63,12 +63,7 @@ export const ExtratoMensalB1: React.FC<Props> = ({ personnelList, vacations, esc
     const loadMonthData = async () => {
         try {
             setLoading(true);
-            const [yearStr, monthNumStr] = monthRef.split('-');
-            const year = Number(yearStr);
-            const monthNum = Number(monthNumStr);
-            const daysInMonth = new Date(year, monthNum, 0).getDate();
             const startMonthDate = `${monthRef}-01`;
-            const endMonthDate = `${monthRef}-${String(daysInMonth).padStart(2, '0')}`;
 
             // 1. Permutas / Trocas do Mês da tabela legada de swaps
             const { data: swapsData } = await supabase

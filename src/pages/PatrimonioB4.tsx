@@ -309,30 +309,17 @@ const PatrimonioB4: React.FC = () => {
   const [dailyMissions, setDailyMissions] = useState<DailyMission[]>([]);
   const [trainings, setTrainings] = useState<Training[]>([]);
   const [personnel, setPersonnel] = useState<Personnel[]>([]);
-  const [dailyChecklists, setDailyChecklists] = useState<DailyChecklist[]>([]);
+  const [, setDailyChecklists] = useState<DailyChecklist[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showEmptyLocais, setShowEmptyLocais] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   // Hook de edição universal para Equipamentos / Viaturas (fleet)
   const {
     itemEditando: fleetItemEditando,
-    salvando: salvandoFleetItem,
-    erro: erroFleetItem,
     abrirEdicao: abrirEdicaoFleetItem,
     cancelarEdicao: cancelarEdicaoFleetItem,
-    atualizarCampo: atualizarCampoFleetItem,
-    salvarEdicao: salvarEdicaoFleetItem,
     editando: editandoFleetItem,
   } = useEdicao<Vehicle>('fleet');
-
-  const handleSalvarFleetItem = async () => {
-    const ok = await salvarEdicaoFleetItem();
-    if (ok) {
-      toast.success('Item B4 atualizado!');
-      loadData();
-    }
-  };
 
   // Hook de edição universal para Locais B4 (locais_equipamento)
   const {
@@ -359,7 +346,6 @@ const PatrimonioB4: React.FC = () => {
     itemEditando: missionEditando,
     salvando: salvandoMission,
     erro: erroMission,
-    abrirEdicao: abrirEdicaoMission,
     cancelarEdicao: cancelarEdicaoMission,
     atualizarCampo: atualizarCampoMission,
     salvarEdicao: salvarEdicaoMission,
@@ -459,17 +445,6 @@ const PatrimonioB4: React.FC = () => {
   const applyPlateMask = (value: string) => {
     return value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z]{3})(\d.*)$/, '$1-$2').slice(0, 8);
   };
-
-  // Mission Form State
-  const [missionTitle, setMissionTitle] = useState("");
-  const [missionDesc, setMissionDesc] = useState("");
-  const [missionDate, setMissionDate] = useState(new Date().toISOString().split('T')[0]);
-  const [missionStart, setMissionStart] = useState("");
-  const [missionEnd, setMissionEnd] = useState("");
-  const [missionRespId, setMissionRespId] = useState("");
-  const [missionPriority, setMissionPriority] = useState<DailyMission['priority']>('media');
-  const [missionStatus, setMissionStatus] = useState<DailyMission['status']>('agendada');
-  const [missionObs, setMissionObs] = useState("");
 
   // Filters for Missions (Padrão: apenas agendada)
   const [missionFilterStatus, setMissionFilterStatus] = useState<string>("agendada");
@@ -718,44 +693,6 @@ const PatrimonioB4: React.FC = () => {
     } catch (error: any) {
       console.error("Error saving item:", error);
       toast.error(`Erro ao salvar item: ${error.message || error.details || JSON.stringify(error)}`);
-    }
-  };
-
-  const handleCreateMission = async () => {
-    if (!missionTitle || !missionDate) return toast.error("Título e Data são obrigatórios!");
-
-    const resp = personnel.find(p => p.id?.toString() === missionRespId);
-
-    const newMission: DailyMission = {
-      title: missionTitle,
-      description: missionDesc,
-      mission_date: missionDate,
-      start_time: missionStart || undefined,
-      end_time: missionEnd || undefined,
-      responsible_id: missionRespId || undefined,
-      responsible_name: resp ? `${resp.graduation || resp.rank || ''} ${resp.name}`.trim() : undefined,
-      priority: missionPriority,
-      status: missionStatus,
-      notes: missionObs,
-      created_by: "Administrador B4"
-    };
-
-    setLoading(true);
-    try {
-      await SupabaseService.addDailyMission(newMission);
-      toast.success("Missão cadastrada com sucesso!");
-      setMissionTitle("");
-      setMissionDesc("");
-      setMissionObs("");
-      setMissionStart("");
-      setMissionEnd("");
-      setMissionRespId("");
-      loadData();
-    } catch (error) {
-      console.error('Error creating mission:', error);
-      toast.error("Erro ao cadastrar missão.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -1181,7 +1118,7 @@ const PatrimonioB4: React.FC = () => {
                   onVerMateriais={(v) => setVisualizarViaturaObj(v)}
                   onGerenciarCompartimentos={(v) => setGerenciarCompViatura(v)}
                   onAbrirQrCode={(v) => setVisualizarViaturaObj(v)}
-                  onEditarViatura={(v) => iniciarEdicaoFleetItem(v)}
+                  onEditarViatura={(v) => abrirEdicaoFleetItem(v)}
                   onReload={loadData}
                 />
               )}
@@ -1201,15 +1138,15 @@ const PatrimonioB4: React.FC = () => {
                     setShowAddLocal(true);
                   }}
                   onVerLocal={(loc) => {
-                    setSelectedLocation(loc.nome);
+                    setFilterLocation(loc.nome);
                     setActiveTab('listagem');
                   }}
                   onVerViatura={(v) => setVisualizarViaturaObj(v)}
                   onAbrirQrCodeLocal={(loc) => {
-                    setSelectedLocation(loc.nome);
+                    setFilterLocation(loc.nome);
                     setActiveTab('listagem');
                   }}
-                  onEditarItem={(item) => iniciarEdicaoFleetItem(item)}
+                  onEditarItem={(item) => abrirEdicaoFleetItem(item)}
                 />
               )}
 
@@ -1221,7 +1158,7 @@ const PatrimonioB4: React.FC = () => {
                     setNewItemType('Equipamento');
                     setIsCadastroDrawerOpen(true);
                   }}
-                  onEditarItem={(item) => iniciarEdicaoFleetItem(item)}
+                  onEditarItem={(item) => abrirEdicaoFleetItem(item)}
                 />
               )}
 
@@ -2548,7 +2485,7 @@ const PatrimonioB4: React.FC = () => {
           if (missionToEdit?.id) {
             await SupabaseService.updateDailyMission(missionToEdit.id, {
               ...list[0],
-              editado_por_nome: profile?.nome_completo || profile?.nome_guerra || profile?.email || 'Administrador B4',
+              editado_por_nome: profile?.full_name || profile?.email || 'Administrador B4',
               editado_por_id: profile?.id || undefined,
               editado_em: new Date().toISOString(),
             });

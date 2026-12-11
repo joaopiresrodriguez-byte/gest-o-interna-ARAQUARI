@@ -246,19 +246,20 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
         const ultimoDia = `${month}-${String(ultimoDiaNum).padStart(2, '0')}`;
 
         if (!propBcSelecionados || propBcSelecionados.length === 0) {
-            supabase
-                .from('bc_selecionados')
-                .select('*')
-                .gte('dia', primeiroDia)
-                .lte('dia', ultimoDia)
-                .then(res => {
+            (async () => {
+                try {
+                    const res = await supabase
+                        .from('bc_selecionados')
+                        .select('*')
+                        .gte('dia', primeiroDia)
+                        .lte('dia', ultimoDia);
                     if (isMounted && res.data) {
                         setInternalBcSelecionados(res.data as BcSelecionado[]);
                     }
-                })
-                .catch(err => {
+                } catch (err) {
                     console.warn('Erro ao carregar bc_selecionados no ScaleCalendar:', err);
-                });
+                }
+            })();
         } else {
             setInternalBcSelecionados(propBcSelecionados);
         }
@@ -793,7 +794,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                                                                     dayNum: cell.dayNum!,
                                                                     teamLetter,
                                                                     escalados: escaladosNoDia,
-                                                                    dayEscala
+                                                                    dayEscala: dayEscala ?? null
                                                                 });
                                                             }}
                                                             className="w-full text-[9px] font-black text-blue-700 hover:text-blue-900 text-center bg-blue-50 hover:bg-blue-100/90 py-0.5 rounded border border-blue-200 transition-colors shadow-2xs cursor-pointer"
@@ -955,7 +956,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                                                         dayNum: d,
                                                         teamLetter,
                                                         escalados: escaladosNoDia,
-                                                        dayEscala
+                                                        dayEscala: dayEscala ?? null
                                                     })}
                                                     className="px-2 py-1 bg-white hover:bg-stone-100 text-[11px] font-bold text-stone-700 rounded-lg border border-stone-300 transition-colors"
                                                 >

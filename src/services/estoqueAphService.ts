@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { Vehicle } from './types';
 
 export interface MaterialEstoqueAPH {
   id: string;

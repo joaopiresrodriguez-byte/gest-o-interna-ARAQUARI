@@ -5,7 +5,7 @@ import {
   salvarConferencia,
   formatarMensagemWhatsAppConferencia,
   enviarConferenciaWhatsApp,
-  NUMERO_CHEFE_SOCORRO
+  type StatusConferencia
 } from '../../services/conferenciaService';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
@@ -534,7 +534,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
       status: confStatus,
       observacao: observacao.trim() || undefined,
       tipo_ocorrencia: tipoOcorrencia,
-      sub_tipo_avaria: tipoOcorrencia === 'avariado' ? subTipoAvaria : undefined,
+      sub_tipo_avaria: tipoOcorrencia === 'avariado' ? (subTipoAvaria ?? undefined) : undefined,
       quantidade_falta: tipoOcorrencia === 'falta' ? qtdFalta : undefined,
       reposto_reserva: tipoOcorrencia === 'falta' ? repostoReserva : false,
       observacao_ocorrencia: observacao.trim() || undefined,
@@ -784,7 +784,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
           {/* OPÇÃO 2 — FALTA */}
           {tipoOcorrencia === 'falta' && (
             <div style={{ background: '#fef2f2', padding: '10px', borderRadius: '6px', border: '1px solid #fecaca', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', itemsCenter: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <label style={{ fontSize: '11px', fontWeight: 'bold', color: '#991b1b' }}>
                   Quantidade Faltante:
                 </label>
@@ -874,7 +874,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
           </div>
 
           {/* BOTÃO REGISTRAR/SALVAR OCORRÊNCIA */}
-          <div style={{ display: 'flex', justify: 'flex-end', marginTop: '4px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
             <button
               type="button"
               onClick={salvarDetalhesOcorrencia}
@@ -923,7 +923,7 @@ const ConferenciaDiaria: React.FC = () => {
   const [salvandoEEnviando, setSalvandoEEnviando] = useState(false);
   const [falhaEnvio, setFalhaEnvio] = useState(false);
   const [mensagemFormatadaCache, setMensagemFormatadaCache] = useState('');
-  const [obsGuarnicao, setObsGuarnicao] = useState('');
+  const [, setObsGuarnicao] = useState('');
 
   const confGuarnicao = conferenciaMap['guarnicao_servico'];
   useEffect(() => {
@@ -957,7 +957,6 @@ const ConferenciaDiaria: React.FC = () => {
 
   useEffect(() => {
     const hojeStr = new Date().toISOString().split('T')[0];
-    const mesRef = hojeStr.substring(0, 7);
 
     Promise.all([
       buscarDados(),
@@ -1513,7 +1512,7 @@ const ConferenciaDiaria: React.FC = () => {
       })}
 
       {/* BARRA FIXA INFERIOR DE FINALIZAÇÃO */}
-      <div style={{ position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: '#1e293b', color: 'white', padding: '10px 20px', borderRadius: '999px', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', display: 'flex', items: 'center', gap: '16px' }}>
+      <div style={{ position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: '#1e293b', color: 'white', padding: '10px 20px', borderRadius: '999px', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: '16px' }}>
         <div style={{ fontSize: '12px' }}>
           <span>Conferidos: <strong>{totalConferidos}</strong></span> ·{' '}
           <span style={{ color: '#4ade80' }}>OK: <strong>{itensOk.length}</strong></span> ·{' '}
@@ -1529,7 +1528,7 @@ const ConferenciaDiaria: React.FC = () => {
 
       {/* MODAL DE RESUMO (BLOCOS 3, 4 E 5) */}
       {modalResumoAberto && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', zIndex: 50, display: 'flex', alignItems: 'center', justifyCenter: 'center', padding: '16px' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
           <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '16px', width: '100%', maxWidth: '640px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', color: 'white', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}>
             
             {/* CABEÇALHO DO RESUMO */}
@@ -1627,7 +1626,7 @@ const ConferenciaDiaria: React.FC = () => {
             </div>
 
             {/* BOTÕES DE AÇÃO DO RESUMO */}
-            <div style={{ padding: '16px 20px', borderTop: '1px solid #1e293b', display: 'flex', justifyBetween: 'space-between', gap: '12px' }}>
+            <div style={{ padding: '16px 20px', borderTop: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
               <button
                 onClick={() => setModalResumoAberto(false)}
                 disabled={salvandoEEnviando}
@@ -1639,7 +1638,7 @@ const ConferenciaDiaria: React.FC = () => {
               {falhaEnvio ? (
                 <button
                   onClick={handleReenviarWhatsApp}
-                  style={{ flex: 1.5, padding: '12px', background: '#d97706', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', display: 'flex', items: 'center', justifyCenter: 'center', gap: '6px' }}
+                  style={{ flex: 1.5, padding: '12px', background: '#d97706', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                 >
                   📲 Tentar Enviar Novamente
                 </button>
@@ -1647,7 +1646,7 @@ const ConferenciaDiaria: React.FC = () => {
                 <button
                   onClick={handleConfirmarEEnviar}
                   disabled={salvandoEEnviando}
-                  style={{ flex: 1.5, padding: '12px', background: '#166534', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', display: 'flex', items: 'center', justifyCenter: 'center', gap: '6px' }}
+                  style={{ flex: 1.5, padding: '12px', background: '#166534', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                 >
                   {salvandoEEnviando ? '⏳ Finalizando...' : '📲 Confirmar e Enviar'}
                 </button>

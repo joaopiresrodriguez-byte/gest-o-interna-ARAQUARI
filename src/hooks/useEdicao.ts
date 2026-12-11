@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../services/supabase';
 import { useToast } from './useToast';
 
-export function useEdicao<T extends { id?: string }>(tabela: string) {
+export function useEdicao<T extends { id?: string | number }>(tabela: string) {
   const [itemEditando, setItemEditando] = useState<T | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
