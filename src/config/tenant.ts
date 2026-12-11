@@ -47,11 +47,16 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
 };
 
 /**
- * Retorna o organization_id atual ou o fallback do tenant matriz.
+ * Retorna o organization_id atual.
+ * Sem org explícita retorna `null` (NÃO cai para o tenant matriz):
+ * atribuir a matriz por padrão vazaria dados entre organizações.
+ * Araquari continua funcionando porque seu org_id é a matriz
+ * explicitamente (perfil.organization_id).
  */
-export function resolveTenantId(currentOrgId?: string | null): string {
+export function resolveTenantId(currentOrgId?: string | null): string | null {
   if (currentOrgId && currentOrgId.trim().length > 0) {
     return currentOrgId;
   }
-  return DEFAULT_TENANT_ID;
+  console.warn('[tenant] resolveTenantId sem org explícita — retornando null (sem fallback matriz).');
+  return null;
 }

@@ -88,6 +88,7 @@ const GestaoUsuarios: React.FC = () => {
             const extracted = await extractColorsFromImage(file);
             setDetectedPalette(extracted.palette);
             const orgId = resolveTenantId(loggedProfile?.organization_id);
+            if (!orgId) { toast.error('Organização atual não identificada. Recarregue e tente novamente.'); return; }
 
             const reader = new FileReader();
             reader.onload = async () => {
@@ -168,6 +169,7 @@ const GestaoUsuarios: React.FC = () => {
         setSalvandoSettings(true);
         try {
             const orgId = resolveTenantId(loggedProfile?.organization_id);
+            if (!orgId) { toast.error('Organização atual não identificada. Recarregue e tente novamente.'); return; }
             const [tsRes, orgRes] = await Promise.all([
                 supabase
                     .from('tenant_settings')
@@ -222,6 +224,7 @@ const GestaoUsuarios: React.FC = () => {
     const fetchProfiles = useCallback(async () => {
         setLoading(true);
         const orgId = resolveTenantId(loggedProfile?.organization_id);
+        if (!orgId) { toast.error('Organização atual não identificada.'); setLoading(false); return; }
         const { data, error } = await supabase
             .from('profiles')
             .select('*')

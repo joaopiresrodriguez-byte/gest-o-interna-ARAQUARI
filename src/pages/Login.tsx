@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { supabase } from '../services/supabase';
-import { DEFAULT_TENANT_ID } from '../config/tenant';
 import { applyBrandThemeToRoot, extractColorsFromImage } from '../utils/colorExtractor';
 import { SigoraLogo } from '../components/SigoraLogo';
 
@@ -252,7 +251,7 @@ const Login: React.FC = () => {
                             secondary_color: signupType === 'new_org' ? brandSecondary : undefined,
                             logo_url: signupType === 'new_org' && previewLogo ? previewLogo : undefined,
                             seed_demo: signupType === 'new_org' ? seedDemo : false,
-                            target_org_id: signupType === 'existing' ? (targetOrgId || DEFAULT_TENANT_ID) : undefined,
+                            target_org_id: signupType === 'existing' ? targetOrgId : undefined,
                         }
                     }
                 });

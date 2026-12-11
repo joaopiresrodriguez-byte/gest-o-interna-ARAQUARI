@@ -115,6 +115,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const fetchTenantSettings = async (orgId?: string | null) => {
         try {
             const targetOrgId = resolveTenantId(orgId);
+            if (!targetOrgId) {
+                setTenantSettings(DEFAULT_TENANT_SETTINGS);
+                updateRootBrandTheme(DEFAULT_TENANT_SETTINGS.primary_color, DEFAULT_TENANT_SETTINGS.secondary_color);
+                return;
+            }
             const { data, error } = await supabase
                 .from('tenant_settings')
                 .select('*')
@@ -144,6 +149,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const fetchOrganizationAndPlan = async (orgId?: string | null) => {
         try {
             const targetOrgId = resolveTenantId(orgId);
+            if (!targetOrgId) return;
             const startOfMonth = new Date();
             startOfMonth.setDate(1);
             startOfMonth.setHours(0, 0, 0, 0);
