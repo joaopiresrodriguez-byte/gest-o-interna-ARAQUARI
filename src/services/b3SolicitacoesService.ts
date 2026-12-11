@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { B3WhatsappCadastro, B3SolicitacaoApoio, StatusSolicitacaoApoio, TipoDeferimentoB3 } from './types';
 import { InstructionService } from './instructionService';
 import { OperationalService } from './operationalService';
+import { isSchemaError } from '../utils/schemaError';
 
 export const b3SolicitacoesService = {
   // ==================== CADASTROS WHATSAPP ====================
@@ -153,7 +154,8 @@ export const b3SolicitacoesService = {
       .maybeSingle();
 
     if (error) {
-      console.warn('Tentativa com colunas estendidas falhou, tentando update básico:', error);
+      if (!isSchemaError(error)) throw error;
+      console.warn('Schema legado detectado; tentando update básico:', error);
       // Fallback: se a migration ainda não foi rodada no Supabase remoto, atualiza só os campos base
       const basicData = {
         status: payload.status,
@@ -256,7 +258,8 @@ export const b3SolicitacoesService = {
         }
       }
     } catch (errCriacao) {
-      console.warn('Aviso: Erro ao criar item integrado (Matéria/Missão), prosseguindo com deferimento:', errCriacao);
+      console.error('Erro ao criar item integrado (Matéria/Missão); deferimento abortado:', errCriacao);
+      throw errCriacao;
     }
 
     // Validar se referenciaId é um UUID válido para não dar erro no Postgres se for string vazia

@@ -3,6 +3,7 @@ import { Personnel, DocumentB1, Vacation, RankHistory, ServiceSwap, Disciplinary
 import { BaseService, ServiceError } from './baseService';
 import { PAGINATION } from '../config/constants';
 import { triggerSync, deleteFromSheets } from './syncScheduler';
+import { isSchemaError } from '../utils/schemaError';
 
 // Field selectors for optimized queries
 const PERSONNEL_FIELDS = 'id, name, war_name, rank, role, status, type, address, email, birth_date, phone, blood_type, cnh, weapon_permit, image, created_at, education_level, cnh_category, cnh_number, cnh_expiry_date, cpf, emergency_phone, emergency_contact_name, cve_active, cve_issue_date, cve_expiry_date, toxicological_date, toxicological_expiry_date, graduation, last_cadastro_review, matricula, cidade_residencia, data_inclusao, data_ultima_promocao, bc_graduacao_ordem, atividades_responsavel';
@@ -252,7 +253,8 @@ export const PersonnelService = {
                 .single();
                 
             if (error) {
-                // Tenta salvar na tabela historico_graduacao como fallback
+                if (!isSchemaError(error)) throw new Error(`Erro ao registrar histórico: ${error.message}`);
+                // Tenta salvar na tabela historico_graduacao apenas se rank_history não existir no schema
                 const { data: histData, error: histErr } = await supabase
                     .from('historico_graduacao')
                     .insert({

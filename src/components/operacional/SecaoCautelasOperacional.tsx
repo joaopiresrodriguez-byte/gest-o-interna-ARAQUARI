@@ -1022,7 +1022,7 @@ export const SecaoCautelasOperacional: React.FC<Props> = ({ isEditor = true }) =
 
             <form onSubmit={handleConfirmarCancelar} className="space-y-4">
               <p className="text-xs text-stone-600 font-medium">
-                Ao cancelar esta cautela, o item <strong>{cautelaCancelar.item_nome}</strong> retornará imediatamente para o status "disponivel" no catálogo B4.
+                Ao cancelar esta cautela, o item <strong>{cautelaCancelar.item_nome}</strong> retornará imediatamente para o status &ldquo;disponivel&rdquo; no catálogo B4.
               </p>
 
               <div>

@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { Purchase, ProductReceipt, PendingNotice } from './types';
 import { BaseService } from './baseService';
+import { isSchemaError } from '../utils/schemaError';
 
 // Campos específicos para otimizar queries
 const PURCHASE_FIELDS = 'id, item, quantity, unit_price, supplier, status, created_at';
@@ -130,10 +131,6 @@ export const LogisticsService = {
      * 3 camadas de fallback para garantir compatibilidade com qualquer estado do schema.
      */
     addProductReceipt: async (receipt: Omit<ProductReceipt, 'id'>): Promise<ProductReceipt> => {
-        const isSchemaError = (err: any) =>
-            err?.message?.includes('schema cache') ||
-            err?.message?.includes('column') ||
-            err?.code === 'PGRST204';
 
         // Camada 1: insert completo com todos os campos
         const insertFull: any = {
@@ -153,10 +150,12 @@ export const LogisticsService = {
 
         if (!res1.error) return res1.data as unknown as ProductReceipt;
 
-        console.warn('addProductReceipt: camada 1 falhou, tentando sem campos opcionais:', res1.error);
+        if (!isSchemaError(res1.error)) throw res1.error;
+
+        console.warn('addProductReceipt: camada 1 falhou por schema, tentando sem campos opcionais:', res1.error);
 
         // Camada 2: insert sem created_by/cadastrado_por (schema cache desatualizado)
-        if (isSchemaError(res1.error)) {
+        {
             const insertCore: any = {
                 photo_url: receipt.photo_url,
                 fiscal_note_number: receipt.fiscal_note_number,
@@ -175,25 +174,8 @@ export const LogisticsService = {
                 return res2.data as unknown as ProductReceipt;
             }
 
-            console.warn('addProductReceipt: camada 2 falhou, tentando colunas legadas pt-BR:', res2.error);
+            throw res2.error;
         }
-
-        // Camada 3: fallback para nomes de colunas legados em pt-BR
-        const insertLegacy: any = {
-            foto_url: receipt.photo_url,
-            numero_nota_fiscal: receipt.fiscal_note_number,
-            observacoes: receipt.notes,
-            data_recebimento: receipt.receipt_date || new Date().toISOString(),
-        };
-
-        const res3 = await supabase
-            .from('product_receipts')
-            .insert(insertLegacy)
-            .select('*')
-            .single();
-
-        if (res3.error) throw res3.error;
-        return res3.data as unknown as ProductReceipt;
     },
 
     /**

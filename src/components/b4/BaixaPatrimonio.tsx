@@ -46,7 +46,7 @@ export const BaixaPatrimonio: React.FC = () => {
         } else {
           setIsGestor(true);
         }
-      } catch (e) {
+      } catch {
         setIsGestor(true);
       }
     }
@@ -207,7 +207,7 @@ export const BaixaPatrimonio: React.FC = () => {
       setItemSelecionado(null);
       setObservacaoModal('');
       carregarItensBaixa();
-    } catch (err: any) {
+    } catch {
       toast.error('Erro ao rejeitar solicitação de baixa.');
     } finally {
       setProcessandoId(null);
@@ -259,7 +259,7 @@ export const BaixaPatrimonio: React.FC = () => {
         <div className="bg-stone-50 border border-dashed border-rustic-border/60 rounded-xl p-12 text-center text-rustic-brown/60">
           <span className="material-symbols-outlined text-4xl mb-2 text-stone-400">check_circle</span>
           <p className="text-sm font-bold">Nenhum item pendente no submódulo Baixa Patrimônio.</p>
-          <p className="text-xs mt-1">Quando um item for marcado como "Sem Conserto / Deverá Baixar" no operacional, ele aparecerá aqui automaticamente.</p>
+          <p className="text-xs mt-1">Quando um item for marcado como &ldquo;Sem Conserto / Deverá Baixar&rdquo; no operacional, ele aparecerá aqui automaticamente.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
@@ -318,7 +318,7 @@ export const BaixaPatrimonio: React.FC = () => {
                   {item.processado_em && (
                     <div className="text-[11px] text-emerald-800 bg-emerald-50 p-2 rounded border border-emerald-200 mt-2">
                       ✅ <strong>Processado por {item.processado_por_nome}</strong> em {new Date(item.processado_em).toLocaleString('pt-BR')}
-                      {item.observacao_gestor && <p className="italic mt-0.5">"{item.observacao_gestor}"</p>}
+                      {item.observacao_gestor && <p className="italic mt-0.5">&ldquo;{item.observacao_gestor}&rdquo;</p>}
                     </div>
                   )}
                 </div>
@@ -359,7 +359,7 @@ export const BaixaPatrimonio: React.FC = () => {
             </div>
 
             <p className="text-sm text-rustic-brown">
-              Você está confirmando a baixa definitiva do item <strong>"{itemSelecionado.item_nome}"</strong>.
+              Você está confirmando a baixa definitiva do item <strong>&ldquo;{itemSelecionado.item_nome}&rdquo;</strong>.
             </p>
 
             <div className="bg-stone-50 p-3 rounded-lg border border-rustic-border text-xs space-y-1 text-rustic-brown/80">

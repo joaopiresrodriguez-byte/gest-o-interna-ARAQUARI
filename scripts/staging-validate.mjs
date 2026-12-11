@@ -2,6 +2,16 @@
 // Conexao via variaveis de ambiente (pooler session PGHOST/PGUSER/PGPASSWORD).
 import pg from 'pg';
 
+const PROD_REF = 'lsxsbvtacopsvhwbdkhx';
+if ((process.env.PGHOST || '').includes(PROD_REF)) {
+  console.error('RECUSADO: staging-validate nao roda no banco de PRODUCAO.');
+  process.exit(1);
+}
+if (process.env.ALLOW_TEST_DATA !== '1') {
+  console.error('RECUSADO: este script insere/apaga dados TEST-. Defina ALLOW_TEST_DATA=1 apenas contra staging.');
+  process.exit(1);
+}
+
 const c = new pg.Client({
   host: process.env.PGHOST,
   port: Number(process.env.PGPORT || 5432),

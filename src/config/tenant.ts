@@ -60,3 +60,7 @@ export function resolveTenantId(currentOrgId?: string | null): string | null {
   console.warn('[tenant] resolveTenantId sem org explícita — retornando null (sem fallback matriz).');
   return null;
 }
+
+export function isActiveProfileStatus(status?: string | null): boolean {
+  return status === 'ativo';
+}

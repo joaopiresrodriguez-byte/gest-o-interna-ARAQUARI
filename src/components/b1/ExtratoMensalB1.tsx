@@ -47,7 +47,7 @@ export const ExtratoMensalB1: React.FC<Props> = ({ personnelList, vacations, esc
         if (saved) {
             try {
                 setStatusMap(JSON.parse(saved));
-            } catch (e) {
+            } catch {
                 setStatusMap({});
             }
         } else {
@@ -138,7 +138,7 @@ export const ExtratoMensalB1: React.FC<Props> = ({ personnelList, vacations, esc
             const isFerias = v.leave_type === 'ferias' || v.leave_type === 'desconto_ferias';
             const isCedido = v.leave_type === 'cedido';
 
-            let cat: ExtratoItem['categoria'] = isFerias
+            const cat: ExtratoItem['categoria'] = isFerias
                 ? 'Férias'
                 : (isCedido ? 'Cedido / Transferência' : 'Afastamento / Licença');
 

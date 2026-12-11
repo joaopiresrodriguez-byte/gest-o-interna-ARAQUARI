@@ -25,26 +25,44 @@ export const STATUS_CONFERENCIA = {
 
 export type StatusConferencia = keyof typeof STATUS_CONFERENCIA;
 
-// Cache em localStorage para resposta instantânea + fallback offline por dia
-function getStorageKey() {
+// Cache em localStorage escopado por dia + organização + usuário (evita vazamento entre guarnições/tenants no mesmo aparelho)
+let cachedStorageKey: string | null = null;
+
+async function resolveStorageKey(): Promise<string> {
+  if (cachedStorageKey) return cachedStorageKey;
   const hoje = new Date().toISOString().split('T')[0];
-  return `conferencia_diaria_${hoje}`;
+  let orgId = 'sem-org';
+  let userId = 'anon';
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) {
+      userId = user.id;
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('organization_id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (profile?.organization_id) orgId = profile.organization_id;
+    }
+  } catch { /* fallback p/ chave anon */ }
+  cachedStorageKey = `conferencia_diaria_${hoje}_${orgId}_${userId}`;
+  return cachedStorageKey;
 }
 
-function getLocalConferencias(): Record<string, any> {
+async function getLocalConferencias(): Promise<Record<string, any>> {
   try {
-    const raw = localStorage.getItem(getStorageKey());
+    const raw = localStorage.getItem(await resolveStorageKey());
     return raw ? JSON.parse(raw) : {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
 
-function setLocalConferenciaItem(itemId: string, itemConf: any) {
+async function setLocalConferenciaItem(itemId: string, itemConf: any) {
   try {
-    const mapa = getLocalConferencias();
+    const mapa = await getLocalConferencias();
     mapa[itemId] = itemConf;
-    localStorage.setItem(getStorageKey(), JSON.stringify(mapa));
+    localStorage.setItem(await resolveStorageKey(), JSON.stringify(mapa));
   } catch (e) {
     console.error('Erro ao salvar localmente:', e);
   }
@@ -52,7 +70,7 @@ function setLocalConferenciaItem(itemId: string, itemConf: any) {
 
 // Buscar conferência do dia atual (incluindo pendências ativas não resolvidas):
 export async function buscarConferenciaDia(): Promise<Record<string, any>> {
-  const localMap = getLocalConferencias();
+  const localMap = await getLocalConferencias();
   const hoje = new Date().toISOString().split('T')[0];
 
   try {
@@ -114,7 +132,7 @@ export async function buscarConferenciaDia(): Promise<Record<string, any>> {
                 conferido_em: parsed.conferido_em || new Date().toISOString(),
               };
             }
-          } catch (e) {
+          } catch {
             // Ignora
           }
         }
@@ -168,7 +186,7 @@ export async function salvarConferencia(
     if (perfil?.nome_guerra) {
       nomeUsuario = perfil.nome_guerra;
     }
-  } catch (err) {
+  } catch {
     // Ignora
   }
 
@@ -190,9 +208,10 @@ export async function salvarConferencia(
   };
 
   // 1. Atualizar instantaneamente o cache local do navegador
-  setLocalConferenciaItem(itemId, itemConf);
+  await setLocalConferenciaItem(itemId, itemConf);
 
   // 2. Persistir na tabela conferencia_itens (registro diário operacional)
+  let remoteOk = true;
   try {
     const { error: confError } = await supabase
       .from('conferencia_itens')
@@ -227,7 +246,7 @@ export async function salvarConferencia(
       if (fleetItem?.details) {
         try {
           detailsObj = typeof fleetItem.details === 'string' ? JSON.parse(fleetItem.details) : fleetItem.details;
-        } catch (e) {
+        } catch {
           detailsObj = { raw: fleetItem.details };
         }
       }
@@ -238,12 +257,14 @@ export async function salvarConferencia(
       detailsObj.conferido_em = agora;
       detailsObj.conferencia_data = hoje;
 
-      await supabase
+      const { error: fleetUpdErr } = await supabase
         .from('fleet')
         .update({ details: JSON.stringify(detailsObj) })
         .eq('id', itemId);
+      if (fleetUpdErr) remoteOk = false;
     }
   } catch (err) {
+    remoteOk = false;
     console.error('Erro na gravação remota do Supabase:', err);
   }
 
@@ -375,7 +396,7 @@ export async function salvarConferencia(
     }
   }
 
-  return true;
+  return remoteOk;
 }
 
 export const NUMERO_CHEFE_SOCORRO = '554788911948';

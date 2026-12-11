@@ -670,7 +670,7 @@ const ExportSection: React.FC<Props> = ({
         const asuSoc1 = getPersonLabel(asuSocorrista1Id);
         const asuSoc2 = getPersonLabel(asuSocorrista2Id);
 
-        let html = `<!DOCTYPE html>
+        const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">

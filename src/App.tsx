@@ -8,6 +8,7 @@ import NotificationBell from './components/NotificationBell';
 import InstallBanner from './components/shared/InstallBanner';
 import { CommandPalette } from './components/saas/CommandPalette';
 import { HybridSidebar } from './components/layout/HybridSidebar';
+import { isActiveProfileStatus } from './config/tenant';
 
 // Lazy loading de páginas para code splitting
 const DashboardAvisos = lazy(() => import('./pages/DashboardAvisos'));
@@ -319,7 +320,7 @@ const ProtectedApp: React.FC = () => {
   const { session, profile, loading, signOut, isPasswordRecovery } = useAuth();
 
   useEffect(() => {
-    if (session && profile && profile.status && profile.status !== 'ativo') {
+    if (session && profile && !isActiveProfileStatus(profile.status)) {
       signOut();
     }
   }, [session, profile, signOut]);
@@ -351,8 +352,7 @@ const ProtectedApp: React.FC = () => {
     );
   }
 
-  // Profile loaded and status is not 'ativo' — block access
-  if (profile && profile.status && profile.status !== 'ativo') {
+  if (!isActiveProfileStatus(profile?.status)) {
     return (
       <Suspense fallback={<LoadingFallback message="Carregando login..." />}>
         <Login />

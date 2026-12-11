@@ -6,6 +6,7 @@ import { GroqService, setGroqRequestContext } from '../services/GroqService';
 import { toast } from 'sonner';
 import { PersonnelSelect } from '../components/shared/PersonnelSelect';
 import { FormWindow } from '../components/ui/FormWindow';
+import { ResolvedImage } from '../components/shared/ResolvedMedia';
 
 type TabKey = 'DIVULGAÇÃO' | 'OCORRÊNCIAS' | 'IMPRENSA' | 'ANIVERSARIANTES';
 
@@ -69,6 +70,16 @@ const SocialB5: React.FC = () => {
 
   // Press Release Modal State
   const [selectedReleaseOcc, setSelectedReleaseOcc] = useState<Occurrence | null>(null);
+  const [releasePhotoUrl, setReleasePhotoUrl] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const raw = selectedReleaseOcc?.image_url || '';
+    if (!raw) { setReleasePhotoUrl(''); return; }
+    if (!SupabaseService.isStorageRef(raw)) { setReleasePhotoUrl(raw); return; }
+    SupabaseService.resolveStorageUrl(raw).then(u => { if (!cancelled) setReleasePhotoUrl(u); });
+    return () => { cancelled = true; };
+  }, [selectedReleaseOcc]);
 
   // Birthday state
   const [personnel, setPersonnel] = useState<Personnel[]>([]);
@@ -111,7 +122,7 @@ const SocialB5: React.FC = () => {
       const fileName = `b5_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
       const path = `b5_midia/${fileName}`;
       await SupabaseService.uploadFile('ssci-documentos-normativos', path, file);
-      const url = SupabaseService.getPublicUrl('ssci-documentos-normativos', path);
+      const url = SupabaseService.getStorageRef('ssci-documentos-normativos', path);
 
       if (type === 'post') {
         setPostImageUrl(url);
@@ -315,7 +326,7 @@ ${occ.description}
 ${occ.outcome ? `*DESFECHO / RESULTADO:* \n${occ.outcome}\n` : ''}
 💬 *CONTATO DE IMPRENSA / PORTA-VOZ:*
 ${portaVozTexto}
-${occ.image_url ? `\n📸 *Foto da Ocorrência:* ${occ.image_url}` : ''}
+${releasePhotoUrl ? `\n📸 *Foto da Ocorrência:* ${releasePhotoUrl}` : (occ.image_url && !SupabaseService.isStorageRef(occ.image_url) ? `\n📸 *Foto da Ocorrência:* ${occ.image_url}` : '')}
 _Centro de Comunicação Social (B5) — CBMSC Araquari_`;
   };
 
@@ -571,7 +582,7 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
                     <div key={post.id} className="group bg-surface border border-rustic-border rounded-xl overflow-hidden hover:shadow-md transition-all">
                       {post.image_url && (
                         <div className="h-36 bg-gray-100 overflow-hidden">
-                          <img src={post.image_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt={post.title || "Imagem da publicação"} loading="lazy" />
+                          <ResolvedImage stored={post.image_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt={post.title || "Imagem da publicação"} loading="lazy" />
                         </div>
                       )}
                       <div className="p-4">
@@ -724,7 +735,7 @@ Mantenha o padrão oficial com emojis, formatação em negrito para WhatsApp, to
 
                       {occ.image_url && (
                         <div className="mt-3 rounded-lg overflow-hidden max-h-48 border border-stone-200">
-                          <img src={occ.image_url} alt="Foto da ocorrência" className="w-full h-full object-cover" />
+                          <ResolvedImage stored={occ.image_url} alt="Foto da ocorrência" className="w-full h-full object-cover" />
                         </div>
                       )}
 

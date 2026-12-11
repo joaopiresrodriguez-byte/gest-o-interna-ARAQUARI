@@ -26,6 +26,7 @@ export const CautelaService = {
 
     if (error) {
       console.error('Erro ao buscar números de cautela:', error);
+      throw error;
     }
 
     let maxSequencial = 0;
@@ -58,10 +59,10 @@ export const CautelaService = {
     observacoes?: string | null;
     conferencia_retirada?: string | null;
   }): Promise<Cautela> {
-    const numero_cautela = await this.gerarProximoNumeroCautela();
+    let numero_cautela = await this.gerarProximoNumeroCautela();
 
-    const nuevaCautela: any = {
-      numero_cautela,
+    const buildPayload = (numero: string): any => ({
+      numero_cautela: numero,
       item_id: payload.item_id,
       tipo_item: payload.tipo_item || 'equipamento',
       item_nome: payload.item_nome,
@@ -74,34 +75,31 @@ export const CautelaService = {
       observacoes: payload.observacoes || null,
       conferencia_retirada: payload.conferencia_retirada || null,
       status: 'ativo',
-    };
+    });
 
-    let { data, error } = await supabase
-      .from('cautelas')
-      .insert(nuevaCautela)
-      .select()
-      .single();
-
-    // Se o banco Postgres ainda não converteu item_id para TEXT (código 22P02), faz fallback com item_id null sem perder os dados da cautela
-    if (error && (error.code === '22P02' || error.message?.includes('type uuid'))) {
-      console.warn('Postgres UUID constraint detectado. Executando fallback seguro com item_id: null...');
-      const fallbackPayload = { ...nuevaCautela, item_id: null };
+    let data: Cautela | null = null;
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3 && !data; attempt++) {
       const res = await supabase
         .from('cautelas')
-        .insert(fallbackPayload)
+        .insert(buildPayload(numero_cautela))
         .select()
         .single();
-
-      data = res.data;
-      error = res.error;
+      if (!res.error) {
+        data = res.data as Cautela;
+        break;
+      }
+      lastError = res.error;
+      if ((res.error as { code?: string }).code !== '23505') break;
+      numero_cautela = await this.gerarProximoNumeroCautela();
     }
 
-    if (error) {
-      console.error('Erro ao registrar nova cautela:', error);
-      throw error;
+    if (!data) {
+      console.error('Erro ao registrar nova cautela:', lastError);
+      throw lastError;
     }
 
-    // Atualizar status do item na tabela `fleet` do B4
+    // Atualizar status do item na tabela `fleet` do B4 (somente por ID)
     if (payload.item_id) {
       const { error: itemError } = await supabase
         .from('fleet')
@@ -111,13 +109,7 @@ export const CautelaService = {
         .eq('id', payload.item_id);
 
       if (itemError) {
-        console.warn('Aviso ao atualizar item fleet por ID. Tentando por nome...', itemError);
-        await supabase
-          .from('fleet')
-          .update({
-            status: 'cautelado',
-          })
-          .eq('name', payload.item_nome);
+        throw new Error(`Cautela ${numero_cautela} criada, mas o status do item não foi atualizado: ${itemError.message}`);
       }
     }
 
@@ -147,33 +139,27 @@ export const CautelaService = {
         updated_at: new Date().toISOString(),
       })
       .eq('id', cautelaId)
+      .eq('status', 'ativo')
       .select()
       .single();
 
     if (error) {
       console.error('Erro ao registrar devolução:', error);
-      throw error;
+      throw new Error('Cautela não encontrada ou já devolvida/cancelada.');
     }
 
-    // Retornar item no catálogo B4 (`fleet`) para disponível (active)
-    if (itemId) {
+    // Retornar item no catálogo B4 (`fleet`) para disponível (active), pelo item_id do registro
+    const effectiveItemId = data?.item_id || itemId;
+    if (effectiveItemId) {
       const { error: itemError } = await supabase
         .from('fleet')
         .update({
           status: 'active',
         })
-        .eq('id', itemId);
+        .eq('id', effectiveItemId);
 
       if (itemError) {
-        console.warn('Aviso ao atualizar item fleet por ID na devolução. Tentando por nome...', itemError);
-        if (data?.item_nome) {
-          await supabase
-            .from('fleet')
-            .update({
-              status: 'active',
-            })
-            .eq('name', data.item_nome);
-        }
+        throw new Error(`Devolução registrada, mas o status do item não foi atualizado: ${itemError.message}`);
       }
     }
 
@@ -193,33 +179,27 @@ export const CautelaService = {
         updated_at: new Date().toISOString(),
       })
       .eq('id', cautelaId)
+      .eq('status', 'ativo')
       .select()
       .single();
 
     if (error) {
       console.error('Erro ao cancelar cautela:', error);
-      throw error;
+      throw new Error('Cautela não encontrada ou já devolvida/cancelada.');
     }
 
-    // Retornar item no catálogo B4 (`fleet`) para disponível (active)
-    if (itemId) {
+    // Retornar item no catálogo B4 (`fleet`) para disponível (active), pelo item_id do registro
+    const effectiveItemId = data?.item_id || itemId;
+    if (effectiveItemId) {
       const { error: itemError } = await supabase
         .from('fleet')
         .update({
           status: 'active',
         })
-        .eq('id', itemId);
+        .eq('id', effectiveItemId);
 
       if (itemError) {
-        console.warn('Aviso ao atualizar item fleet por ID no cancelamento. Tentando por nome...', itemError);
-        if (data?.item_nome) {
-          await supabase
-            .from('fleet')
-            .update({
-              status: 'active',
-            })
-            .eq('name', data.item_nome);
-        }
+        throw new Error(`Cancelamento registrado, mas o status do item não foi atualizado: ${itemError.message}`);
       }
     }
 

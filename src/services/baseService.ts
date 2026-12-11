@@ -39,7 +39,10 @@ export interface PaginationOptions {
 export interface QueryOptions extends PaginationOptions {
     orderBy?: string;
     ascending?: boolean;
+    organizationId?: string;
 }
+
+const DEFAULT_MAX_ROWS = 1000;
 
 /**
  * Serviço base genérico para operações CRUD
@@ -60,6 +63,10 @@ export class BaseService<T> {
                 .from(this.tableName)
                 .select(this.selectFields, { count: 'exact' });
 
+            if (options?.organizationId) {
+                query = query.eq('organization_id', options.organizationId);
+            }
+
             // Ordenação
             if (options?.orderBy) {
                 query = query.order(options.orderBy, {
@@ -72,6 +79,8 @@ export class BaseService<T> {
                 const from = (options.page - 1) * options.pageSize;
                 const to = from + options.pageSize - 1;
                 query = query.range(from, to);
+            } else {
+                query = query.range(0, DEFAULT_MAX_ROWS - 1);
             }
 
             const { data, error, count } = await query;
@@ -82,6 +91,10 @@ export class BaseService<T> {
                     error,
                     error.code
                 );
+            }
+
+            if (!options?.page && count !== null && count > DEFAULT_MAX_ROWS) {
+                console.warn(`[BaseService] "${this.tableName}" tem ${count} registros; retornando os primeiros ${DEFAULT_MAX_ROWS}. Use paginação.`);
             }
 
             // Se tem paginação, retorna resposta paginada
@@ -108,13 +121,16 @@ export class BaseService<T> {
     /**
      * Buscar registro por ID
      */
-    async getById(id: string | number): Promise<T | null> {
+    async getById(id: string | number, organizationId?: string): Promise<T | null> {
         try {
-            const { data, error } = await supabase
+            let query = supabase
                 .from(this.tableName)
                 .select(this.selectFields)
-                .eq('id', id)
-                .single();
+                .eq('id', id);
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
+            const { data, error } = await query.single();
 
             if (error) {
                 if (error.code === 'PGRST116') {
@@ -201,13 +217,17 @@ export class BaseService<T> {
     /**
      * Atualizar registro existente
      */
-    async update(id: string | number, data: Partial<T>): Promise<T> {
+    async update(id: string | number, data: Partial<T>, organizationId?: string): Promise<T> {
         try {
             const payload = this.cleanPayload(data);
-            const { data: updated, error } = await supabase
+            let query = supabase
                 .from(this.tableName)
                 .update(payload)
-                .eq('id', id)
+                .eq('id', id);
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
+            const { data: updated, error } = await query
                 .select(this.selectFields)
                 .single();
 
@@ -232,18 +252,27 @@ export class BaseService<T> {
     /**
      * Deletar registro
      */
-    async delete(id: string | number): Promise<void> {
+    async delete(id: string | number, organizationId?: string): Promise<void> {
         try {
-            const { error } = await supabase
+            let query = supabase
                 .from(this.tableName)
-                .delete()
+                .delete({ count: 'exact' })
                 .eq('id', id);
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
+            const { error, count } = await query;
 
             if (error) {
                 throw new ServiceError(
                     `Erro ao deletar ${this.tableName}`,
                     error,
                     error.code
+                );
+            }
+            if (count === 0) {
+                throw new ServiceError(
+                    `Nenhum registro removido de ${this.tableName} para o ID informado (inexistente ou sem permissão).`
                 );
             }
         } catch (error) {
@@ -272,6 +301,10 @@ export class BaseService<T> {
                 query = query.eq(key, value);
             });
 
+            if (options?.organizationId) {
+                query = query.eq('organization_id', options.organizationId);
+            }
+
             // Ordenação
             if (options?.orderBy) {
                 query = query.order(options.orderBy, {
@@ -284,6 +317,8 @@ export class BaseService<T> {
                 const from = (options.page - 1) * options.pageSize;
                 const to = from + options.pageSize - 1;
                 query = query.range(from, to);
+            } else {
+                query = query.range(0, DEFAULT_MAX_ROWS - 1);
             }
 
             const { data, error, count } = await query;
@@ -294,6 +329,10 @@ export class BaseService<T> {
                     error,
                     error.code
                 );
+            }
+
+            if (!options?.page && count !== null && count > DEFAULT_MAX_ROWS) {
+                console.warn(`[BaseService] "${this.tableName}" tem ${count} registros; retornando os primeiros ${DEFAULT_MAX_ROWS}. Use paginação.`);
             }
 
             // Se tem paginação, retorna resposta paginada

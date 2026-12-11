@@ -1,10 +1,9 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
   return {
     server: {
       port: 3000,
@@ -13,8 +12,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        // 'autoUpdate' garante que o SW se atualiza sem precisar fechar o app
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         // Injetar o manifesto no index.html automaticamente
         injectRegister: 'auto',
         // O SW gerado pelo Workbox fica em /sw.js
@@ -125,6 +123,20 @@ export default defineConfig(({ mode }) => {
           // Estratégias de cache por tipo de rota
           runtimeCaching: [
             {
+              urlPattern: /pdf\.worker.*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'pdf-worker-cache',
+                expiration: {
+                  maxEntries: 2,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               // Fontes do Google: Cache first com validade de 1 ano
               urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
               handler: 'CacheFirst',
@@ -188,11 +200,6 @@ export default defineConfig(({ mode }) => {
             },
           ],
 
-          // Ao receber novo SW: skipWaiting e clientsClaim automáticos
-          skipWaiting: true,
-          clientsClaim: true,
-
-          // Ignorar rotas de extrato público (abertas sem autenticação no QR Code)
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
         },
@@ -204,10 +211,6 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
-    define: {
-      'process.env.VITE_GEMINI_API_KEY': JSON.stringify(env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY),
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

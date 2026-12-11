@@ -72,10 +72,6 @@ const AuthContext = createContext<AuthContextType>({
     setIsPasswordRecovery: () => { },
 });
 
-// Limite de tempo de sessão: 24 horas (em milissegundos)
-const SESSION_MAX_DURATION_MS = 24 * 60 * 60 * 1000;
-const SESSION_START_KEY = 'cbmsc_session_start_time';
-
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [session, setSession] = useState<Session | null>(null);
     const [user, setUser] = useState<User | null>(null);
@@ -87,26 +83,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [profileError, setProfileError] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
-
-    const checkSessionExpiration = (): boolean => {
-        const startTimeStr = localStorage.getItem(SESSION_START_KEY);
-        if (!startTimeStr) return false;
-        const startTime = parseInt(startTimeStr, 10);
-        if (isNaN(startTime)) return false;
-        const now = Date.now();
-        if (now - startTime >= SESSION_MAX_DURATION_MS) {
-            console.warn('[Segurança] Sessão atingiu o limite de 24 horas. Desconectando usuário...');
-            localStorage.removeItem(SESSION_START_KEY);
-            supabase.auth.signOut().catch(() => {});
-            setSession(null);
-            setUser(null);
-            setProfile(null);
-            setOrganization(null);
-            setPlan(null);
-            return true;
-        }
-        return false;
-    };
 
     const updateRootBrandTheme = (primary?: string, secondary?: string) => {
         applyBrandThemeToRoot(primary, secondary);
@@ -218,20 +194,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             const currentUser = session?.user ?? null;
 
-            // Se há usuário autenticado, verificar ou iniciar controle de 24 horas de sessão
-            if (currentUser) {
-                const isExpired = checkSessionExpiration();
-                if (isExpired) return;
-
-                if (!localStorage.getItem(SESSION_START_KEY)) {
-                    localStorage.setItem(SESSION_START_KEY, Date.now().toString());
-                }
-            } else {
-                localStorage.removeItem(SESSION_START_KEY);
-            }
-
             setSession(session);
             setUser(currentUser);
+            Sentry.setUser(currentUser ? { id: currentUser.id } : null);
 
             if (currentUser) {
                 const loadedProfile = await fetchProfile(currentUser.id);
@@ -281,26 +246,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Start auth state listener
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
             console.log("Auth Event:", _event, session?.user?.email);
-            if (_event === 'SIGNED_IN') {
-                localStorage.setItem(SESSION_START_KEY, Date.now().toString());
-            } else if (_event === 'SIGNED_OUT') {
-                localStorage.removeItem(SESSION_START_KEY);
-            }
-
             if (_event === 'PASSWORD_RECOVERY') {
                 setIsPasswordRecovery(true);
             }
             handleAuthChange(session);
         });
 
-        // Intervalo periódico para expirar a sessão após 24h caso a aba fique aberta
-        const sessionInterval = setInterval(() => {
-            checkSessionExpiration();
-        }, 60 * 1000); // Checa a cada 1 minuto
-
         return () => {
             mounted = false;
-            clearInterval(sessionInterval);
             subscription.unsubscribe();
         };
     }, []);
@@ -318,7 +271,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const signOut = async () => {
-        localStorage.removeItem(SESSION_START_KEY);
+        Sentry.setUser(null);
         await supabase.auth.signOut();
     };
 
@@ -327,27 +280,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         organization?.id === DEFAULT_TENANT_ID ||
         profile?.organization_id === DEFAULT_TENANT_ID;
 
+    // Instante capturado uma vez na montagem (evita Date.now() impuro durante o render)
+    const [nowMs] = React.useState(() => Date.now());
+
     const daysLeftInTrial = React.useMemo(() => {
         if (isLifetimeOrg || organization?.subscription_status !== 'trialing' || !organization?.trial_ends_at) {
             return null;
         }
-        const diffMs = new Date(organization.trial_ends_at).getTime() - Date.now();
+        const diffMs = new Date(organization.trial_ends_at).getTime() - nowMs;
         return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-    }, [organization, isLifetimeOrg]);
+    }, [organization, isLifetimeOrg, nowMs]);
 
     const isSubscriptionBlocked = React.useMemo(() => {
         if (!organization || isLifetimeOrg) return false;
         if (!organization.is_active) return true;
         if (organization.subscription_status === 'canceled') return true;
         if (organization.subscription_status === 'trialing' && organization.trial_ends_at) {
-            return new Date(organization.trial_ends_at).getTime() < Date.now();
+            return new Date(organization.trial_ends_at).getTime() < nowMs;
         }
         return false;
-    }, [organization, isLifetimeOrg]);
+    }, [organization, isLifetimeOrg, nowMs]);
 
     const canUseFeature = (feature: SaasFeatureKey): boolean => {
         if (isLifetimeOrg) return true;
-        if (!plan?.features) return true; // fallback não bloqueante enquanto carrega
+        if (!plan?.features) return false;
         return Boolean(plan.features[feature]);
     };
 

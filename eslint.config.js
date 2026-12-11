@@ -55,6 +55,10 @@ export default [
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react-hooks/rules-of-hooks': 'error',
+      // Regra do React Compiler (advisory): 3 componentes legados sincronizam estado
+      // derivado de props em effect. Mantida como warn até refatoração dedicada;
+      // erros reais (hooks) seguem bloqueando o CI.
+      'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/exhaustive-deps': 'warn',
       '@typescript-eslint/explicit-module-boundary-types': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',

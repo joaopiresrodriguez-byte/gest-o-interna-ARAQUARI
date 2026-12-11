@@ -6,6 +6,7 @@ import { SSCIAnalysis, SSCIChatSession, SSCIChatMessage, SSCINormativeDocument }
 import { GroqService, setGroqRequestContext } from '../services/GroqService';
 import { supabase } from '../services/supabase';
 import { FeatureGate } from '../components/saas/FeatureGate';
+import { ResolvedLink } from '../components/shared/ResolvedMedia';
 
 const SSCI: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -23,8 +24,6 @@ const SSCI: React.FC = () => {
     const [toastMsg, setToastMsg] = useState('');
     const [toastType, setToastType] = useState<'success' | 'error'>('success');
     const [showSettings, setShowSettings] = useState(false);
-    const [settingsGoogle, setSettingsGoogle] = useState(localStorage.getItem('MANUAL_GOOGLE_KEY') || '');
-    const [settingsEngine, setSettingsEngine] = useState(localStorage.getItem('MANUAL_SEARCH_ENGINE_ID') || '');
 
     const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
         setToastMsg(msg);
@@ -128,8 +127,7 @@ const SSCI: React.FC = () => {
             const fileName = `${Date.now()}_${pdfFile.name}`;
             const { error: uploadErr } = await supabase.storage.from('ssci-documentos-normativos').upload(fileName, pdfFile, { upsert: true });
             if (uploadErr) throw uploadErr;
-            const { data: urlData } = supabase.storage.from('ssci-documentos-normativos').getPublicUrl(fileName);
-            const fileUrl = urlData.publicUrl;
+            const fileUrl = `storage://ssci-documentos-normativos/${fileName}`;
 
             // 4. Save Analysis
             const analysisData: SSCIAnalysis = {
@@ -165,7 +163,7 @@ const SSCI: React.FC = () => {
             loadData();
             if (currentAnalysis?.id === id) setCurrentAnalysis(null);
         } catch {
-            alert("Erro ao excluir análise.");
+            showToast("Erro ao excluir análise.", 'error');
         }
     };
 
@@ -179,7 +177,7 @@ const SSCI: React.FC = () => {
             }
             loadData();
         } catch {
-            alert("Erro ao excluir sessão.");
+            showToast("Erro ao excluir sessão.", 'error');
         }
     };
 
@@ -203,10 +201,8 @@ const SSCI: React.FC = () => {
         if (!userInput.trim() || !currentSession) return;
         const msgText = userInput;
 
-        // CHECK API KEY for Web Search fallback
-        if (includeWebChat && !import.meta.env.VITE_GOOGLE_SEARCH_API_KEY) {
-            // Just log/warn, don't alert blocking
-            console.warn("Google Search API Key missing. Web search will be skipped.");
+        if (includeWebChat) {
+            console.log("Busca web via ai-gateway (servidor).");
         }
 
         setUserInput("");
@@ -259,8 +255,7 @@ const SSCI: React.FC = () => {
             const fileName = `${Date.now()}_${documentFile.name}`;
             const { error: uploadErr } = await supabase.storage.from('ssci-documentos-normativos').upload(fileName, documentFile, { upsert: true });
             if (uploadErr) throw uploadErr;
-            const { data: urlData } = supabase.storage.from('ssci-documentos-normativos').getPublicUrl(fileName);
-            const url = urlData.publicUrl;
+            const url = `storage://ssci-documentos-normativos/${fileName}`;
 
             await SSCIService.addSSCINormativeDocument({
                 document_name: documentName,
@@ -311,23 +306,18 @@ const SSCI: React.FC = () => {
                             <button onClick={() => setShowSettings(false)} className="size-8 rounded-full bg-white border flex items-center justify-center hover:bg-red-50 hover:text-red-500 transition-all font-bold">×</button>
                         </div>
                         <div className="p-6 space-y-5">
-                            <div>
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Google Search API Key</label>
-                                <input type="password" value={settingsGoogle} onChange={e => setSettingsGoogle(e.target.value)} className="w-full h-11 border rounded-xl px-4 bg-stone-50 text-sm" placeholder="AIza..." />
-                            </div>
-                            <div>
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Search Engine ID</label>
-                                <input type="text" value={settingsEngine} onChange={e => setSettingsEngine(e.target.value)} className="w-full h-11 border rounded-xl px-4 bg-stone-50 text-sm" placeholder="Ex: abc123..." />
-                            </div>
+                            <p className="text-sm text-gray-600 leading-relaxed">
+                                As chaves de IA e de busca web ficam somente no servidor (Edge Function <strong>ai-gateway</strong>). Nenhuma chave é salva neste navegador.
+                                Chaves legadas antigas são removidas ao salvar.
+                            </p>
                             <button onClick={() => {
-                                localStorage.removeItem('MANUAL_GROQ_KEY'); // P0/F5-03: IA só via ai-gateway; chave local removida
-                                if (settingsGoogle) localStorage.setItem('MANUAL_GOOGLE_KEY', settingsGoogle);
-                                if (settingsEngine) localStorage.setItem('MANUAL_SEARCH_ENGINE_ID', settingsEngine);
+                                localStorage.removeItem('MANUAL_GROQ_KEY');
+                                localStorage.removeItem('MANUAL_GOOGLE_KEY');
+                                localStorage.removeItem('MANUAL_SEARCH_ENGINE_ID');
                                 setShowSettings(false);
-                                showToast('Chaves salvas! Recarregando...');
-                                setTimeout(() => window.location.reload(), 1000);
+                                showToast('Configurações atualizadas.');
                             }} className="w-full py-3 bg-primary text-white font-black text-sm rounded-xl shadow-lg hover:brightness-110 active:scale-95 transition-all">
-                                SALVAR CONFIGURAÇÕES
+                                LIMPAR CHAVES LOCAIS
                             </button>
                         </div>
                     </div>
@@ -705,12 +695,12 @@ const SSCI: React.FC = () => {
                                                     {doc.times_referenced || 0}
                                                 </div>
                                                 <div className="flex gap-2">
-                                                    <a href={doc.file_url} target="_blank" className="p-2 rounded-lg bg-stone-50 text-primary hover:bg-stone-100 transition-colors" rel="noreferrer">
+                                                    <ResolvedLink stored={doc.file_url} target="_blank" className="p-2 rounded-lg bg-stone-50 text-primary hover:bg-stone-100 transition-colors" rel="noreferrer">
                                                         <span className="material-symbols-outlined text-[18px]">visibility</span>
-                                                    </a>
-                                                    <a href={doc.file_url} download className="p-2 rounded-lg bg-stone-50 text-gray-400 hover:text-gray-600 hover:bg-stone-100 transition-colors">
+                                                    </ResolvedLink>
+                                                    <ResolvedLink stored={doc.file_url} download className="p-2 rounded-lg bg-stone-50 text-gray-400 hover:text-gray-600 hover:bg-stone-100 transition-colors">
                                                         <span className="material-symbols-outlined text-[18px]">download</span>
-                                                    </a>
+                                                    </ResolvedLink>
                                                 </div>
                                             </div>
                                         </div>

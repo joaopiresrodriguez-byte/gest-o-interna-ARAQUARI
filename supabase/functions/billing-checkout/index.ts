@@ -54,6 +54,8 @@ serve(async (req) => {
     }
 
     const { plan_id, billing_cycle = 'monthly', cpf_cnpj } = await req.json();
+    // Chave de idempotência determinística: retries do cliente reusam a mesma sessão/assinatura (Stripe 24h, Asaas por header)
+    const idempotencyKey = req.headers.get('Idempotency-Key') || `${profile.organization_id}-${plan_id}-${billing_cycle}`;
     const { data: plan } = await admin.from('saas_plans').select('*').eq('id', plan_id).single();
     if (!plan) {
       return new Response(JSON.stringify({ error: 'Plano inválido.' }), {
@@ -62,7 +64,13 @@ serve(async (req) => {
       });
     }
 
-    const { data: org } = await admin.from('organizations').select('*').eq('id', profile.organization_id).single();
+    const { data: org, error: orgErr } = await admin.from('organizations').select('*').eq('id', profile.organization_id).single();
+    if (orgErr || !org) {
+      return new Response(JSON.stringify({ error: 'Organização não encontrada.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     const provider = Deno.env.get('PAYMENT_GATEWAY_PROVIDER') || 'asaas';
     const amountCents = billing_cycle === 'yearly' ? plan.price_yearly_cents : plan.price_monthly_cents;
 
@@ -90,6 +98,7 @@ serve(async (req) => {
         headers: {
           Authorization: `Bearer ${stripeKey}`,
           'Content-Type': 'application/x-www-form-urlencoded',
+          'Idempotency-Key': idempotencyKey,
         },
         body: formBody,
       });
@@ -112,7 +121,7 @@ serve(async (req) => {
       if (!customerId) {
         const custResp = await fetch(`${asaasBase}/customers`, {
           method: 'POST',
-          headers: { access_token: asaasKey, 'Content-Type': 'application/json' },
+          headers: { access_token: asaasKey, 'Content-Type': 'application/json', 'idempotency-key': `${idempotencyKey}-customer` },
           body: JSON.stringify({
             name: org.name,
             email: profile.email || user.email,
@@ -123,14 +132,15 @@ serve(async (req) => {
         const cust = await custResp.json();
         if (!custResp.ok) throw new Error(cust.errors?.[0]?.description || 'Erro ao criar cliente no Asaas');
         customerId = cust.id;
-        await admin.from('organizations').update({ gateway_provider: 'asaas', gateway_customer_id: customerId }).eq('id', org.id);
+        const { error: custUpdErr } = await admin.from('organizations').update({ gateway_provider: 'asaas', gateway_customer_id: customerId }).eq('id', org.id);
+        if (custUpdErr) throw custUpdErr;
       }
 
       const nextDue = new Date();
       nextDue.setDate(nextDue.getDate() + 1);
       const subResp = await fetch(`${asaasBase}/subscriptions`, {
         method: 'POST',
-        headers: { access_token: asaasKey, 'Content-Type': 'application/json' },
+        headers: { access_token: asaasKey, 'Content-Type': 'application/json', 'idempotency-key': idempotencyKey },
         body: JSON.stringify({
           customer: customerId,
           billingType: 'UNDEFINED', // Permite PIX, Boleto ou Cartão no link Asaas
@@ -151,7 +161,8 @@ serve(async (req) => {
       const payData = await payResp.json();
       const invoiceUrl = payData.data?.[0]?.invoiceUrl;
 
-      await admin.from('organizations').update({ gateway_subscription_id: sub.id }).eq('id', org.id);
+      const { error: subUpdErr } = await admin.from('organizations').update({ gateway_subscription_id: sub.id }).eq('id', org.id);
+      if (subUpdErr) throw subUpdErr;
 
       return new Response(JSON.stringify({ checkout_url: invoiceUrl, subscription_id: sub.id, provider: 'asaas' }), {
         status: 200,

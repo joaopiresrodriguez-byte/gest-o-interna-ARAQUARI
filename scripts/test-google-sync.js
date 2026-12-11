@@ -12,6 +12,11 @@
 import fs from 'fs';
 import path from 'path';
 
+if (process.env.ALLOW_WEBHOOK_TEST !== '1') {
+    console.error('RECUSADO: este script posta payloads no webhook real do Apps Script. Defina ALLOW_WEBHOOK_TEST=1 para executar.');
+    process.exit(1);
+}
+
 console.log('🧪 Iniciando Teste de Sincronização Isolado com Google Sheets...\n');
 
 // 1. Carregar variáveis do .env manualmente (evita dependência de dotenv)

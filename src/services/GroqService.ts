@@ -1,6 +1,5 @@
 
 import { SearchService } from "./SearchService";
-import { extrairTextoPDF, validarPDF } from "./pdfExtractor";
 
 export interface AnalysisInput {
     arquivoPDF: File;
@@ -125,6 +124,7 @@ export const GroqService = {
         try {
             // 1. VALIDAR ARQUIVO
             console.log('[GroqService] Validando arquivo PDF...');
+            const { extrairTextoPDF, validarPDF } = await import('./pdfExtractor');
             await validarPDF(dados.arquivoPDF);
 
             // 2. EXTRAIR TEXTO DO PDF

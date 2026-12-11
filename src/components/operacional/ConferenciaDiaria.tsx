@@ -9,6 +9,7 @@ import {
 } from '../../services/conferenciaService';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
+import { useResolvedUrl } from '../../hooks/useResolvedUrl';
 
 interface Viatura {
   id: string;
@@ -148,13 +149,14 @@ function NivelUm({ id, titulo, icone, totalItens, totalOcorrencias = 0, abertos,
   async function marcarOkViatura() {
     setFormAberta(false);
     setObsVtr('');
-    await salvarConferencia({
+    const salvoRemoto = await salvarConferencia({
       viatura_id: id,
       fleet_item_id: id,
       status: 'ok',
       item_nome: viaturaCtx ? `${viaturaCtx.nome}${viaturaCtx.placa ? ` — ${viaturaCtx.placa}` : ''}` : titulo,
       viatura_nome: viaturaCtx?.nome || titulo,
     });
+    if (!salvoRemoto) toast.error('Salvo apenas localmente: falha ao gravar no servidor.');
     onAtualizar();
   }
 
@@ -166,7 +168,7 @@ function NivelUm({ id, titulo, icone, totalItens, totalOcorrencias = 0, abertos,
 
     const confStatus: StatusConferencia = tipoOcorrenciaVtr === 'indisponivel' ? 'nao_encontrado' : 'avariado';
 
-    await salvarConferencia({
+    const salvoRemoto = await salvarConferencia({
       viatura_id: id,
       fleet_item_id: id,
       status: confStatus,
@@ -178,6 +180,7 @@ function NivelUm({ id, titulo, icone, totalItens, totalOcorrencias = 0, abertos,
       viatura_nome: viaturaCtx?.nome || titulo,
     });
 
+    if (!salvoRemoto) { toast.error('Salvo apenas localmente: falha ao gravar no servidor.'); return; }
     toast.success('Ocorrência da viatura salva com sucesso!');
     setFormAberta(false);
     onAtualizar();
@@ -456,6 +459,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
   const [repostoReserva, setRepostoReserva] = useState<boolean>(conf?.reposto_reserva || false);
   const [observacao, setObservacao] = useState<string>(conf?.observacao_ocorrencia || conf?.observacao || '');
   const [evidenciaUrl, setEvidenciaUrl] = useState<string>(conf?.evidencia_foto_url || '');
+  const resolvedEvidenciaUrl = useResolvedUrl(evidenciaUrl);
   const [uploadingEvidencia, setUploadingEvidencia] = useState<boolean>(false);
   const [expandidoObs, setExpandidoObs] = useState<boolean>(Boolean(isOcorrencia));
 
@@ -483,7 +487,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
     setRepostoReserva(false);
     setObservacao('');
     setExpandidoObs(false);
-    await salvarConferencia({
+    const salvoRemoto = await salvarConferencia({
       fleet_item_id: item.id,
       equipamento_id: item.id,
       status: 'ok',
@@ -499,6 +503,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
       local_nome: localCtx?.nome || undefined,
       evidencia_foto_url: evidenciaUrl || undefined,
     });
+    if (!salvoRemoto) toast.error('Salvo apenas localmente: falha ao gravar no servidor.');
     onAtualizar();
   }
 
@@ -528,7 +533,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
 
     const confStatus: StatusConferencia = tipoOcorrencia === 'falta' ? 'nao_encontrado' : 'avariado';
 
-    await salvarConferencia({
+    const salvoRemoto = await salvarConferencia({
       fleet_item_id: item.id,
       equipamento_id: item.id,
       status: confStatus,
@@ -545,6 +550,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
       evidencia_foto_url: evidenciaUrl || undefined,
     });
 
+    if (!salvoRemoto) { toast.error('Salvo apenas localmente: falha ao gravar no servidor.'); return; }
     toast.success('Ocorrência salva com sucesso!');
     onAtualizar();
   }
@@ -855,8 +861,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
                     const path = `evidencias/${Date.now()}_${item.id}.${ext}`;
                     const { error: upErr } = await supabase.storage.from('conference-evidences').upload(path, file, { upsert: true });
                     if (upErr) throw upErr;
-                    const { data: pub } = supabase.storage.from('conference-evidences').getPublicUrl(path);
-                    setEvidenciaUrl(pub.publicUrl);
+                    setEvidenciaUrl(`storage://conference-evidences/${path}`);
                     toast.success('Foto de evidência anexada!');
                   } catch (err: any) {
                     toast.error('Falha ao enviar foto: ' + (err?.message || 'erro desconhecido'));
@@ -867,7 +872,7 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
               />
             </label>
             {evidenciaUrl && (
-              <a href={evidenciaUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11px', fontWeight: 'bold', color: '#2563eb' }}>
+              <a href={resolvedEvidenciaUrl || undefined} target="_blank" rel="noreferrer" style={{ fontSize: '11px', fontWeight: 'bold', color: '#2563eb' }}>
                 Ver foto
               </a>
             )}
@@ -1091,7 +1096,7 @@ const ConferenciaDiaria: React.FC = () => {
       const disparado = enviarConferenciaWhatsApp(mensagem, whatsappChefeOrg || undefined);
 
       // Salvar registro de finalização da conferência diária da guarnição
-      await salvarConferencia({
+      const salvoRemoto = await salvarConferencia({
         viatura_id: 'guarnicao_servico',
         fleet_item_id: 'guarnicao_servico',
         status: 'ok',
@@ -1100,6 +1105,7 @@ const ConferenciaDiaria: React.FC = () => {
         item_nome: 'Guarnição de Serviço — Conferência Diária',
       });
 
+      if (!salvoRemoto) toast.error('Finalização salva apenas localmente: falha ao gravar no servidor.');
       await recarregarConferencia();
 
       if (disparado) {

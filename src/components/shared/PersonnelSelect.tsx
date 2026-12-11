@@ -208,7 +208,7 @@ export const PersonnelSelect: React.FC<PersonnelSelectProps> = ({
 
             {filteredList.length === 0 ? (
               <div className="py-6 text-center text-xs text-stone-400 font-medium">
-                Nenhum militar encontrado para "{search}".
+                Nenhum militar encontrado para &ldquo;{search}&rdquo;.
               </div>
             ) : (
               filteredList.map(person => {

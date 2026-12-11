@@ -16,6 +16,18 @@ if (!PGHOST || !PGUSER || !PGPASSWORD) {
   process.exit(1);
 }
 
+const PROD_REF = 'lsxsbvtacopsvhwbdkhx';
+if (PGHOST.includes(PROD_REF) && process.env.I_UNDERSTAND_PROD !== 'SIM') {
+  console.error(`RECUSADO: PGHOST aponta para o projeto de PRODUCAO (${PROD_REF}).`);
+  console.error('Para aplicar em producao intencionalmente: I_UNDERSTAND_PROD=SIM node scripts/apply-staging.mjs');
+  process.exit(1);
+}
+if (process.env.STAGING_TARGET_CONFIRMED !== PGHOST) {
+  console.error('RECUSADO: confirme o alvo exato com STAGING_TARGET_CONFIRMED=<valor de PGHOST>.');
+  console.error(`Alvo atual: ${PGHOST}`);
+  process.exit(1);
+}
+
 const files = readdirSync(migrationsDir)
   .filter((f) => f.endsWith('.sql'))
   .sort();

@@ -22,7 +22,7 @@ echo ""
 echo "📋 PASSO 1 — Token de Acesso do Supabase"
 echo "   Onde obter: https://supabase.com/dashboard/account/tokens"
 echo ""
-read -p "   Cole seu Supabase Access Token: " SUPABASE_TOKEN
+read -s -p "   Cole seu Supabase Access Token: " SUPABASE_TOKEN; echo
 echo ""
 
 export SUPABASE_ACCESS_TOKEN="$SUPABASE_TOKEN"
@@ -34,6 +34,13 @@ echo "   Formato: abcdefghijklmnop (código de 20 chars)"
 echo ""
 read -p "   Cole o Project Ref: " PROJECT_REF
 echo ""
+echo "   Projeto alvo: $PROJECT_REF"
+read -p "   Confirma o deploy neste projeto? (s/N) " CONFIRM_REF
+if [[ "$CONFIRM_REF" != "s" && "$CONFIRM_REF" != "S" ]]; then
+  echo "Deploy cancelado."
+  exit 1
+fi
+echo ""
 
 # ─── 3. Variáveis para o webhook ──────────────────────────────
 SUPABASE_URL="https://${PROJECT_REF}.supabase.co"
@@ -41,7 +48,7 @@ SUPABASE_URL="https://${PROJECT_REF}.supabase.co"
 echo "📋 PASSO 3 — Anon Key (para o webhook)"
 echo "   Onde obter: Settings → API → anon public"
 echo ""
-read -p "   Cole a Anon Key: " ANON_KEY
+read -s -p "   Cole a Anon Key: " ANON_KEY; echo
 echo ""
 
 # ─── 4. Link do projeto ───────────────────────────────────────
@@ -69,20 +76,13 @@ SELECT 'Variáveis configuradas com sucesso.' AS resultado;
 "
 echo "✅ Variáveis configuradas."
 
-# ─── 7. Git commit e push ─────────────────────────────────────
+# ─── 7. Git (manual) ──────────────────────────────────────────
 echo ""
-echo "📦 Commiting e publicando no GitHub..."
-git -C "$PROJECT_DIR" add .
-git -C "$PROJECT_DIR" commit -m "feat: missions status, observations and author audit log
-
-- Adds observacoes, editado_por_id, editado_por_nome, editado_em to daily_missions
-- Expands status constraint to include parcialmente_concluida, nao_realizada
-- New CardMissao component with status badge, edit panel and audit footer
-- New missoesService.ts with STATUS_MISSAO map and atualizarMissao()
-- sync-sheets Edge Function now handles daily_missions table
-- SQL trigger webhook trg_sync_daily_missions_sheets via pg_net"
-git -C "$PROJECT_DIR" push origin main
-echo "✅ Push realizado."
+echo "📦 Deploy de código concluído. Commit/push são manuais:"
+echo "   git -C \"$PROJECT_DIR\" status"
+echo "   git -C \"$PROJECT_DIR\" add <arquivos-revisados>"
+echo "   git -C \"$PROJECT_DIR\" commit -m \"...\""
+echo "   git -C \"$PROJECT_DIR\" push origin main"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { Vehicle, ChecklistItem, DailyChecklist, PendingNotice, LocalEquipamento } from './types';
 import { BaseService } from './baseService';
-import { triggerSync } from './syncScheduler';
+import { triggerSync, deleteFromSheets } from './syncScheduler';
 
 // Campos específicos para otimizar queries
 const VEHICLE_FIELDS = 'id, name, type, plate, status, details, current_km, last_revision, brand, renavam, chassis, year, oil_type, location, local_id, compartimento_id, quantidade, nf_number, patrimonio_number, patrimonio_type, atividades, local:locais_equipamento(id, nome, tipo, descricao, ativo)';
@@ -63,6 +63,7 @@ export const FleetService = {
     deleteVehicle: async (id: string): Promise<void> => {
         try {
             await fleetBase.delete(id);
+            await deleteFromSheets('fleet', id);
         } catch (error) {
             console.error('Error deleting vehicle:', error);
             throw error;

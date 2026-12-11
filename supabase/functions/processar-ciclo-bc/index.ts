@@ -43,6 +43,25 @@ function gerarToken(): string {
   return crypto.randomUUID().replace(/-/g, '');
 }
 
+async function sha256Hex(texto: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Expiração do token: fim do mês seguinte ao da referência (leitura liberada no ciclo seguinte)
+function expiracaoToken(mesRef: string): string {
+  const [ano, mes] = mesRef.split('-').map(Number);
+  return new Date(Date.UTC(ano, mes + 1, 1)).toISOString(); // mesRef é YYYY-MM (1-indexed): +1 vira fim do mês seguinte
+}
+
+async function novoTokenRow(mesRef: string, token: string) {
+  return {
+    token,
+    token_hash: await sha256Hex(token),
+    expires_at: expiracaoToken(mesRef),
+  };
+}
+
 // ── CORS helper ───────────────────────────────────────────────────────────────
 function corsHeaders() {
   return {
@@ -236,7 +255,7 @@ serve(async (req) => {
             ciclo_id:      ciclo.id,
             bombeiro_id:   bc.id,
             mes_referencia: mesRef,
-            token,
+            ...(await novoTokenRow(mesRef, token)),
           });
           tokensGerados++;
         }
@@ -315,7 +334,7 @@ serve(async (req) => {
             ciclo_id:      ciclo.id,
             bombeiro_id:   bc.id,
             mes_referencia: mesRef,
-            token,
+            ...(await novoTokenRow(mesRef, token)),
           });
           tokensGerados++;
         }
@@ -393,7 +412,7 @@ serve(async (req) => {
               ciclo_id: ciclo.id,
               bombeiro_id: bc.id,
               mes_referencia: mesRef,
-              token,
+              ...(await novoTokenRow(mesRef, token)),
             });
           } catch (_) {
             // Caso tabela não exista ou erro RLS

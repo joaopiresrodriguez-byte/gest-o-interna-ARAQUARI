@@ -19,7 +19,7 @@ export const bcEscalaService = {
       return { totalHoras: 0, valido: false, mensagem: BC_DURACAO_MENSAGEM_ERRO };
     }
 
-    let minutosInicio = hIni * 60 + mIni;
+    const minutosInicio = hIni * 60 + mIni;
     let minutosFim = hFim * 60 + mFim;
 
     if (minutosFim <= minutosInicio) {
@@ -310,7 +310,7 @@ export const bcEscalaService = {
           whatsappEnviado: tk.whatsapp_enviado || false,
         }));
       }
-    } catch (_) {
+    } catch {
       // tabela ainda não existe — usa fallback abaixo
     }
 
@@ -380,7 +380,7 @@ export const bcEscalaService = {
             mes_referencia: mesRef,
             token,
           });
-        } catch (_) {
+        } catch {
           // Fallback silencioso caso a tabela não tenha sido criada
         }
       }
@@ -552,13 +552,7 @@ export const bcEscalaService = {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
 
-    // 1. Atualizar ciclo para processado
-    await supabase
-      .from('bc_ciclos')
-      .update({ status: 'processado' })
-      .eq('mes_referencia', mesRef);
-
-    // 2. Buscar todas as intenções do mês
+    // 1. Buscar todas as intenções do mês (a marcação 'processado' ocorre só ao final)
     const { data: intencoesBrutas, error: errInt } = await supabase
       .from('bc_intencoes')
       .select('*')
@@ -570,9 +564,10 @@ export const bcEscalaService = {
     }
 
     // Buscar todos os bombeiros em personnel para fazer o merge em memória
-    const { data: todosBcs } = await supabase
+    const { data: todosBcs, error: errBcs } = await supabase
       .from('personnel')
       .select('*');
+    if (errBcs) throw errBcs;
 
     const personnelMap = new Map<string, Personnel>();
     (todosBcs || []).forEach(p => {
@@ -597,10 +592,11 @@ export const bcEscalaService = {
     const diasUnicos = Array.from(new Set(intencoes.map(i => i.dia as string))).sort();
 
     if (diasUnicos.length > 0) {
-      await supabase
+      const { error: errDelSel } = await supabase
         .from('bc_selecionados')
         .delete()
         .in('dia', diasUnicos);
+      if (errDelSel) throw errDelSel;
     }
 
     // 5. Mapa de contagem de dias selecionados POR bombeiro neste mês
@@ -771,6 +767,12 @@ export const bcEscalaService = {
       }
     }
 
+    const { error: errStatus } = await supabase
+      .from('bc_ciclos')
+      .update({ status: 'processado' })
+      .eq('mes_referencia', mesRef);
+    if (errStatus) throw errStatus;
+
     return { processados: totalSelecionados, diasComEscala: diasUnicos.length };
   },
 
@@ -786,7 +788,7 @@ export const bcEscalaService = {
       if (cached && !isNaN(Number(cached))) {
         horasPadraoDia = Number(cached);
       }
-    } catch (_) {}
+    } catch { /* cache local indisponível */ }
 
     try {
       const { data: ciclo } = await supabase
@@ -826,7 +828,7 @@ export const bcEscalaService = {
     // 0. Salvar em localStorage para persistência garantida no frontend
     try {
       localStorage.setItem(`bc_horas_padrao_${mesRef}`, String(horasPadraoDia));
-    } catch (_) {}
+    } catch { /* cache local indisponível */ }
 
     // 1. Garantir que o ciclo exista
     const cicloObj = await bcEscalaService.obterOuCriarCiclo(mesRef);
@@ -1091,17 +1093,12 @@ export const bcEscalaService = {
     bcEscalaService.publicarEscala(mesRef),
 
   publicarEscala: async (mesRef: string): Promise<{ publicadas: number; emailsEnviados: number }> => {
-    // 1. Atualizar ciclo para publicado
-    await supabase
-      .from('bc_ciclos')
-      .update({ status: 'publicado' })
-      .eq('mes_referencia', mesRef);
-
-    // 2. Buscar selecionados do mês
-    const { data: selecionados } = await supabase
+    // 1. Buscar selecionados do mês (a marcação 'publicado' ocorre só após gravar as escalas)
+    const { data: selecionados, error: errSel } = await supabase
       .from('bc_selecionados')
       .select('*')
       .order('dia');
+    if (errSel) throw errSel;
 
     const selecionadosMes = (selecionados || []).filter(s => s.dia.startsWith(mesRef));
 
@@ -1111,10 +1108,11 @@ export const bcEscalaService = {
 
     // 3. Inserir ou atualizar na tabela `escalas` do sistema para cada dia
     // Buscar todos os IDs de bombeiros com tipo = 'BC' para fazer reconciliação limpa
-    const { data: todosBCs } = await supabase
+    const { data: todosBCs, error: errTodosBCs } = await supabase
       .from('personnel')
       .select('id')
       .eq('type', 'BC');
+    if (errTodosBCs) throw errTodosBCs;
     const todosBcIds = new Set((todosBCs || []).map(b => Number(b.id)));
 
     // Agrupar selecionados por dia
@@ -1128,11 +1126,12 @@ export const bcEscalaService = {
     });
 
     for (const [dia, militarIds] of Object.entries(porDia)) {
-      const { data: escalaExistente } = await supabase
+      const { data: escalaExistente, error: errEscExist } = await supabase
         .from('escalas')
         .select('*')
         .eq('data', dia)
         .maybeSingle();
+      if (errEscExist) throw errEscExist;
 
       if (escalaExistente) {
         // Reconciliação limpa: preserva os militares que NÃO são BC (ex: militares estaduais BM)
@@ -1140,12 +1139,13 @@ export const bcEscalaService = {
         const efetivoBM = (escalaExistente.militares || []).filter((id: number) => !todosBcIds.has(Number(id)));
         const novosMils = Array.from(new Set([...efetivoBM, ...militarIds]));
 
-        await supabase
+        const { error: updEscErr } = await supabase
           .from('escalas')
           .update({ militares: novosMils, updated_at: new Date().toISOString() })
           .eq('id', escalaExistente.id);
+        if (updEscErr) throw updEscErr;
       } else {
-        await supabase
+        const { error: insEscErr } = await supabase
           .from('escalas')
           .insert({
             data: dia,
@@ -1153,11 +1153,19 @@ export const bcEscalaService = {
             militares: militarIds,
             shift_type: '12x36',
           });
+        if (insEscErr) throw insEscErr;
       }
     }
 
+    const { error: errStatusPub } = await supabase
+      .from('bc_ciclos')
+      .update({ status: 'publicado' })
+      .eq('mes_referencia', mesRef);
+    if (errStatusPub) throw errStatusPub;
+
     // 4. Agrupar selecionados por bombeiro e disparar notificação por e-mail com as datas e link do calendário
     let emailsEnviados = 0;
+    const militaresNotificados = new Set<number>();
     try {
       // P0/F4-01: e-mail via Edge apps-script-proxy (URL/segredo só no servidor).
       const baseUrl = window.location.origin;
@@ -1257,6 +1265,7 @@ Comando 3º/1ª/7ºBBM - Araquari/SC`;
           });
           if (!mailError && mailData?.success) {
             emailsEnviados++;
+            militaresNotificados.add(mId);
           } else {
             console.warn(`Falha ao enviar e-mail para ${militar.email}:`, mailError?.message || mailData?.error || 'resposta sem success');
           }
@@ -1268,12 +1277,17 @@ Comando 3º/1ª/7ºBBM - Araquari/SC`;
       console.error('Erro ao processar notificações por e-mail:', e);
     }
 
-    // 5. Marcar como notificado em bc_selecionados
-    const idsSel = selecionadosMes.map(s => s.id);
-    await supabase
-      .from('bc_selecionados')
-      .update({ notificado: true })
-      .in('id', idsSel);
+    // 5. Marcar como notificado apenas os selecionados cujo e-mail foi confirmado
+    const idsSel = selecionadosMes
+      .filter(s => militaresNotificados.has(Number(s.bombeiro_id)))
+      .map(s => s.id);
+    if (idsSel.length > 0) {
+      const { error: errNotif } = await supabase
+        .from('bc_selecionados')
+        .update({ notificado: true })
+        .in('id', idsSel);
+      if (errNotif) throw errNotif;
+    }
 
     return { publicadas: selecionadosMes.length, emailsEnviados };
   }

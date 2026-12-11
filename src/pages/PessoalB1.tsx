@@ -13,6 +13,7 @@ import { ActionButton } from '../components/ui/Icons';
 
 
 import { ScaleAdjustmentService } from '../services/scaleAdjustmentService';
+import { ResolvedLink } from '../components/shared/ResolvedMedia';
 import { ScaleReportingService } from '../services/scaleReportingService';
 import AlertsDashboard from '../components/b1/AlertsDashboard';
 import DisciplinarySection from '../components/b1/DisciplinarySection';
@@ -543,8 +544,7 @@ const PessoalB1: React.FC = () => {
         const path = `b1/${docPersonId}/${Date.now()}_${docFile.name}`;
         const { error: uploadError } = await supabase.storage.from('documentos-b1').upload(path, docFile);
         if (uploadError) throw uploadError;
-        const { data: urlData } = supabase.storage.from('documentos-b1').getPublicUrl(path);
-        finalUrl = urlData.publicUrl;
+        finalUrl = `storage://documentos-b1/${path}`;
         fileName = docFile.name;
         fileSize = Math.round(docFile.size / 1024);
       } else {
@@ -1636,15 +1636,15 @@ const PessoalB1: React.FC = () => {
                                 {isExternalLink && <span className="ml-1 text-blue-600 font-bold">(Link Externo)</span>}
                               </span>
                             </div>
-                            <a
-                              href={d.file_url}
+                            <ResolvedLink
+                              stored={d.file_url}
                               target="_blank"
                               rel="noreferrer"
                               className="px-3 py-1.5 bg-stone-100 hover:bg-blue-50 text-blue-600 rounded-lg text-xs font-bold flex items-center gap-1 border border-stone-200"
                             >
                               <span className="material-symbols-outlined text-sm">{isExternalLink ? 'open_in_new' : 'download'}</span>
                               {isExternalLink ? 'Acessar' : 'Baixar'}
-                            </a>
+                            </ResolvedLink>
                           </div>
                         );
                       })}

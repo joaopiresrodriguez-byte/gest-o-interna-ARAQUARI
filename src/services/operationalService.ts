@@ -209,7 +209,7 @@ export const OperationalService = {
      */
     updateTraining: async (id: string, updates: Partial<Training>): Promise<Training> => {
         try {
-            const { materia, ...cleanUpdates } = updates;
+            const { materia: _materia, ...cleanUpdates } = updates;
             return await trainingsBase.update(id, cleanUpdates as Partial<Training>);
         } catch (error) {
             console.error('Error updating training:', error);

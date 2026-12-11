@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { Training } from './types';
 import { triggerSync } from './syncScheduler';
+import { isSchemaError } from '../utils/schemaError';
 
 export const STATUS_INSTRUCAO: Record<string, { label: string; cor: string; fundo: string; icone: string }> = {
   Scheduled: {
@@ -114,12 +115,13 @@ export async function atualizarInstrucao(
     .update(payload)
     .eq('id', instrucaoId);
 
-  // Fallback se colunas novas não existirem no schema do banco
+  // Fallback apenas para schema legado (colunas de auditoria ausentes)
   if (error) {
-    console.warn('[InstrucaoService] Tentando salvar apenas status e observacoes devido a schema legado:', error.message);
+    if (!isSchemaError(error)) throw error;
+    console.warn('[InstrucaoService] Schema legado detectado; salvando apenas status e observacoes:', error.message);
     const { error: errSimples } = await supabase
       .from('training_schedule')
-      .update({ status: dados.status })
+      .update({ status: dados.status, observacoes: dados.observacoes || '' })
       .eq('id', instrucaoId);
 
     if (errSimples) throw errSimples;

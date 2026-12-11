@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
+import { isActiveProfileStatus } from '../config/tenant';
 
 // Handles the OAuth redirect from Google.
 // Flow:
@@ -47,7 +48,7 @@ const AuthCallback: React.FC = () => {
                     return;
                 }
 
-                if (profileByEmail.status && profileByEmail.status !== 'ativo') {
+                if (!isActiveProfileStatus(profileByEmail.status)) {
                     await supabase.auth.signOut();
                     navigate('/login?erro=acesso_negado');
                     return;
@@ -88,7 +89,7 @@ const AuthCallback: React.FC = () => {
                 .maybeSingle();
 
             if (profileById) {
-                if (profileById.status && profileById.status !== 'ativo') {
+                if (!isActiveProfileStatus(profileById.status)) {
                     await supabase.auth.signOut();
                     navigate('/login?erro=acesso_negado');
                     return;

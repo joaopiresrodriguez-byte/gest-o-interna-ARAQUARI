@@ -26,6 +26,36 @@ export const SupabaseService = {
         return data.publicUrl;
     },
 
+    getStorageRef: (bucket: string, path: string) => `storage://${bucket}/${path}`,
+
+    parseStorageRef: (stored?: string | null): { bucket: string; path: string } | null => {
+        if (!stored) return null;
+        if (stored.startsWith('storage://')) {
+            const rest = stored.slice('storage://'.length);
+            const slash = rest.indexOf('/');
+            if (slash <= 0) return null;
+            return { bucket: rest.slice(0, slash), path: decodeURIComponent(rest.slice(slash + 1)) };
+        }
+        const match = stored.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(?:\?.*)?$/);
+        if (match) {
+            return { bucket: match[1], path: decodeURIComponent(match[2]) };
+        }
+        return null;
+    },
+
+    isStorageRef: (stored?: string | null): boolean => {
+        return SupabaseService.parseStorageRef(stored) !== null;
+    },
+
+    resolveStorageUrl: async (stored?: string | null, expiresInSeconds = 3600): Promise<string> => {
+        if (!stored) return '';
+        const parsed = SupabaseService.parseStorageRef(stored);
+        if (!parsed) return stored;
+        const { data, error } = await supabase.storage.from(parsed.bucket).createSignedUrl(parsed.path, expiresInSeconds);
+        if (error || !data?.signedUrl) return stored.startsWith('http') ? stored : '';
+        return data.signedUrl;
+    },
+
     getTodayDate: () => new Date().toISOString().split('T')[0],
 
     // Fleet & Conference

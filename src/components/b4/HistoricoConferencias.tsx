@@ -473,7 +473,7 @@ export const HistoricoConferencias: React.FC = () => {
 
         {!mostrarHistoricoFiltrado ? (
           <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-            🔍 Defina os filtros acima e clique em <strong>"Aplicar Filtro de Histórico"</strong> para carregar o histórico completo de pendências anteriores e regularizadas.
+            🔍 Defina os filtros acima e clique em <strong>&ldquo;Aplicar Filtro de Histórico&rdquo;</strong> para carregar o histórico completo de pendências anteriores e regularizadas.
           </div>
         ) : (
           <>

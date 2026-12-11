@@ -12,7 +12,28 @@ if (sentryDsn) {
     dsn: sentryDsn,
     environment: import.meta.env.MODE,
     tracesSampleRate: 0.2,
+    beforeSend(event) {
+      if (event.request?.url) {
+        try {
+          const u = new URL(event.request.url);
+          u.searchParams.delete('token');
+          u.searchParams.delete('access_token');
+          u.searchParams.delete('apikey');
+          event.request.url = u.toString();
+        } catch { /* mantém URL original */ }
+      }
+      if (event.extra) {
+        for (const key of Object.keys(event.extra)) {
+          if (/token|secret|password|authorization/i.test(key)) {
+            event.extra[key] = '[scrubbed]';
+          }
+        }
+      }
+      return event;
+    },
   });
+} else if (import.meta.env.PROD) {
+  console.error('[Sentry] VITE_SENTRY_DSN ausente em produção — telemetria de erros desativada.');
 }
 
 const rootElement = document.getElementById('root');

@@ -17,13 +17,6 @@ serve(async (req) => {
   }
 
   try {
-    if (!GROQ_API_KEY) {
-      return new Response(
-        JSON.stringify({ error: 'GROQ_KEY_MISSING', message: 'GROQ_API_KEY não configurada no servidor.' }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Não autenticado.' }), {
@@ -60,6 +53,58 @@ serve(async (req) => {
     }
 
     const orgId = profile.organization_id;
+
+    const body = await req.json().catch(() => ({} as Record<string, unknown>));
+
+    if (body.action === 'web_search') {
+      const query = String(body.query || '').slice(0, 500).trim();
+      if (!query) {
+        return new Response(JSON.stringify({ error: 'Parâmetro query é obrigatório.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const googleKey = Deno.env.get('GOOGLE_SEARCH_API_KEY') || '';
+      const searchEngineId = Deno.env.get('GOOGLE_SEARCH_ENGINE_ID') || '';
+      if (!googleKey || !searchEngineId) {
+        return new Response(
+          JSON.stringify({ error: 'SEARCH_NOT_CONFIGURED', message: 'Busca web não configurada no servidor.' }),
+          { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const searchResp = await fetch(
+        `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(googleKey)}&cx=${encodeURIComponent(searchEngineId)}&q=${encodeURIComponent(`site:cbm.sc.gov.br ${query}`)}`
+      );
+      const searchData = await searchResp.json().catch(() => ({}));
+      if (!searchResp.ok) {
+        return new Response(
+          JSON.stringify({ error: searchData?.error?.message || 'Erro na busca web.' }),
+          { status: searchResp.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const results = (Array.isArray(searchData.items) ? searchData.items : []).slice(0, 5).map((item: { title?: string; snippet?: string; link?: string }) => ({
+        title: item.title || '',
+        snippet: item.snippet || '',
+        url: item.link || '',
+      }));
+      await adminClient.from('ai_usage_logs').insert({
+        organization_id: orgId,
+        user_id: user.id,
+        feature: 'web_search',
+        tokens_estimate: 0,
+      });
+      return new Response(JSON.stringify({ results }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!GROQ_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: 'GROQ_KEY_MISSING', message: 'GROQ_API_KEY não configurada no servidor.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     const { data: org } = await adminClient
       .from('organizations')
       .select('id, name, plan_tier, subscription_status, trial_ends_at, is_active, segment, integrations_config')
@@ -114,9 +159,11 @@ serve(async (req) => {
       }
     }
 
-    const body = await req.json();
     const ALLOWED_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it'];
-    const { feature = 'ssci_chat', messages: rawMessages = [], model: rawModel = 'llama-3.3-70b-versatile', temperature = 0.2, max_tokens: rawMaxTokens = 2048 } = body;
+    const { feature = 'ssci_chat', messages: rawMessages = [], model: rawModel = 'llama-3.3-70b-versatile', temperature: rawTemperature = 0.2, max_tokens: rawMaxTokens = 2048 } = body;
+    const temperature = typeof rawTemperature === 'number' && Number.isFinite(rawTemperature)
+      ? Math.min(Math.max(rawTemperature, 0), 1)
+      : 0.2;
     const model = ALLOWED_MODELS.includes(rawModel) ? rawModel : 'llama-3.3-70b-versatile';
     const max_tokens = Math.min(Math.max(Number(rawMaxTokens) || 1024, 64), 2048);
     const messages = Array.isArray(rawMessages) ? rawMessages.slice(-30) : [];

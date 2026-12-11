@@ -14,6 +14,7 @@ import { DailyMissionModal } from '../components/shared/DailyMissionModal';
 import { CardInstrucao } from '../components/shared/CardInstrucao';
 import { ModalEditarInstrucao } from '../components/shared/ModalEditarInstrucao';
 import { atualizarInstrucao } from '../services/instrucoesService';
+import { ResolvedImage, ResolvedLink } from '../components/shared/ResolvedMedia';
 
 // ============ SUB-COMPONENTS ============
 
@@ -638,7 +639,7 @@ const Operacional: React.FC = () => {
         } catch (uploadErr) {
           console.warn(`Storage upload warn (${prefix}):`, uploadErr);
         }
-        return SupabaseService.getPublicUrl('produto-fotos', fileName);
+        return SupabaseService.getStorageRef('produto-fotos', fileName);
       };
 
       let urlProduto = '';
@@ -1092,7 +1093,7 @@ const Operacional: React.FC = () => {
                           title="Clique para abrir e visualizar a Nota Fiscal completa"
                         >
                           <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-900/5">
-                            <img src={rec.photo_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" alt={`NF: ${rec.fiscal_note_number}`} loading="lazy" />
+                            <ResolvedImage stored={rec.photo_url?.split('|||')[0]} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" alt={`NF: ${rec.fiscal_note_number}`} loading="lazy" />
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                               <span className="material-symbols-outlined text-sm">zoom_in</span>
                             </div>
@@ -1244,21 +1245,21 @@ const Operacional: React.FC = () => {
                     )}
 
                     <div className="bg-gray-900 rounded-xl overflow-hidden border border-gray-700 flex flex-col items-center justify-center p-3 relative group min-h-[300px]">
-                      <img
-                        src={currentImgUrl}
+                      <ResolvedImage
+                        stored={currentImgUrl}
                         alt={`Recebimento NF ${selectedReceiptModal.fiscal_note_number} (${modalActivePhoto === 'produto' ? 'Produto' : 'Nota Fiscal'})`}
                         className="max-h-[480px] w-auto object-contain rounded-lg shadow-md"
                       />
                       <div className="mt-3 flex items-center gap-3">
-                        <a
-                          href={currentImgUrl}
+                        <ResolvedLink
+                          stored={currentImgUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
                         >
                           <span className="material-symbols-outlined text-sm">open_in_new</span>
                           Abrir {modalActivePhoto === 'produto' ? 'foto do produto' : 'nota fiscal'} em tamanho real
-                        </a>
+                        </ResolvedLink>
                       </div>
                     </div>
                   </div>

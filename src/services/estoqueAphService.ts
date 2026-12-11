@@ -35,10 +35,11 @@ export const EstoqueAphService = {
    */
   async getLocaisReserva(): Promise<{ idSalaAph?: string; idReservaGeral?: string; todosLocais: any[] }> {
     try {
-      const { data } = await supabase
+      const { data, error: locaisErr } = await supabase
         .from('locais_equipamento')
         .select('id, nome, tipo')
         .eq('ativo', true);
+      if (locaisErr) throw locaisErr;
 
       const todos = data || [];
       const salaAph = todos.find(l => (l.nome || '').toLowerCase().includes('aph'));
@@ -129,7 +130,8 @@ export const EstoqueAphService = {
         query = query.in('local_id', localIds);
       }
 
-      const { data: itensEstoque } = await query;
+      const { data: itensEstoque, error: estoqueErr } = await query;
+      if (estoqueErr) throw estoqueErr;
       if (!itensEstoque || itensEstoque.length === 0) {
         return {
           sucesso: false,
@@ -137,12 +139,19 @@ export const EstoqueAphService = {
         };
       }
 
-      // Localizar pelo nome mais próximo
+      // Localizar pelo nome exato; se não houver, aceita apenas match único por contenção
       const nomeBusca = itemNome.toLowerCase().trim();
-      const itemMatch = itensEstoque.find(i => {
-        const n = (i.name || '').toLowerCase().trim();
-        return n === nomeBusca || n.includes(nomeBusca) || nomeBusca.includes(n);
-      });
+      const exactMatches = itensEstoque.filter(i => (i.name || '').toLowerCase().trim() === nomeBusca);
+      let itemMatch = exactMatches[0];
+      if (!itemMatch) {
+        const partialMatches = itensEstoque.filter(i => {
+          const n = (i.name || '').toLowerCase().trim();
+          return n.includes(nomeBusca) || nomeBusca.includes(n);
+        });
+        if (partialMatches.length === 1) {
+          itemMatch = partialMatches[0];
+        }
+      }
 
       if (!itemMatch) {
         return {
@@ -178,19 +187,28 @@ export const EstoqueAphService = {
 
       meta.historico_movimentacoes = historico.slice(0, 50); // manter últimos 50
 
-      // Atualizar saldo em fleet
-      await supabase
+      // Atualizar saldo em fleet de forma condicional (saldo esperado) — protege lost update
+      const { data: updatedRows, error: updError } = await supabase
         .from('fleet')
         .update({
           quantidade: novoSaldo,
           details: JSON.stringify(meta),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', itemMatch.id);
+        .eq('id', itemMatch.id)
+        .eq('quantidade', saldoAtual)
+        .select('id');
+      if (updError) throw updError;
+      if (!updatedRows || updatedRows.length === 0) {
+        return {
+          sucesso: false,
+          mensagem: `Saldo de "${itemMatch.name}" foi alterado por outro usuário durante o débito. Tente novamente.`,
+        };
+      }
 
       // Também sincronizar em checklist_items se o item de estoque estiver cadastrado lá
       try {
-        await supabase
+        const { error: chkError } = await supabase
           .from('checklist_items')
           .update({
             quantidade: novoSaldo,
@@ -198,6 +216,7 @@ export const EstoqueAphService = {
           })
           .eq('item_name', itemMatch.name)
           .in('viatura_id', localIds);
+        if (chkError) console.warn('Atualização complementar em checklist_items reserva:', chkError);
       } catch (eCheck) {
         console.warn('Atualização complementar em checklist_items reserva:', eCheck);
       }
@@ -248,11 +267,12 @@ export const EstoqueAphService = {
     try {
       const { itemId, tipo, quantidade, motivo, responsavel, lote, dataValidade, estoqueMinimo, estoqueIdeal } = params;
 
-      const { data: item } = await supabase
+      const { data: item, error: itemMovErr } = await supabase
         .from('fleet')
         .select('*')
         .eq('id', itemId)
         .single();
+      if (itemMovErr) throw itemMovErr;
 
       if (!item) return false;
 
@@ -289,14 +309,21 @@ export const EstoqueAphService = {
       });
       meta.historico_movimentacoes = historico.slice(0, 50);
 
-      await supabase
+      const { data: updatedRows, error: updError } = await supabase
         .from('fleet')
         .update({
           quantidade: novoSaldo,
           details: JSON.stringify(meta),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', itemId);
+        .eq('id', itemId)
+        .eq('quantidade', saldoAtual)
+        .select('id');
+      if (updError) throw updError;
+      if (!updatedRows || updatedRows.length === 0) {
+        console.error('Saldo alterado por outro usuário durante a movimentação:', itemId);
+        return false;
+      }
 
       return true;
     } catch (e) {
@@ -317,11 +344,12 @@ export const EstoqueAphService = {
     try {
       const { itemId, estoqueMinimo, estoqueIdeal, responsavel = 'Gestor B4' } = params;
 
-      const { data: item } = await supabase
+      const { data: item, error: itemErr } = await supabase
         .from('fleet')
         .select('*')
         .eq('id', itemId)
         .single();
+      if (itemErr) throw itemErr;
 
       if (!item) return false;
 
@@ -352,15 +380,17 @@ export const EstoqueAphService = {
       });
       meta.historico_movimentacoes = historico.slice(0, 50);
 
-      const { error } = await supabase
+      const { data: updatedRows, error } = await supabase
         .from('fleet')
         .update({
           details: JSON.stringify(meta),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', itemId);
+        .eq('id', itemId)
+        .select('id');
+      if (error) throw error;
 
-      return !error;
+      return !!updatedRows && updatedRows.length > 0;
     } catch (e) {
       console.error('Erro ao atualizar limites de estoque:', e);
       return false;
@@ -380,24 +410,28 @@ export const EstoqueAphService = {
       const descAviso = `🚨 ESTOQUE CRÍTICO: O material "${dados.itemNome}" no local "${dados.localNome}" atingiu ${dados.saldoAtual} un (mínimo de segurança: ${dados.estoqueMinimo} un). Necessária reposição.`;
 
       // 1. Criar pending_notice
-      await supabase.from('pending_notices').insert({
+      const { error: noticeErr } = await supabase.from('pending_notices').insert({
         type: 'material',
         target_module: 'B4',
         description: descAviso,
         status: 'pendente',
       });
+      if (noticeErr) throw noticeErr;
 
       // 2. Criar solicitação de compra em purchases
       const qtdComprar = Math.max(1, (dados.estoqueMinimo * 2) - dados.saldoAtual);
-      await supabase.from('purchases').insert({
+      const { error: purchErr } = await supabase.from('purchases').insert({
         item: `${dados.itemNome} (Reposição Estoque Crítico ${dados.localNome})`,
         quantity: qtdComprar,
         unit_price: 0,
         status: 'Pendente',
         requester: 'Sistema Automático - Ponto de Pedido Estoque APH/B4',
       });
+      if (purchErr) throw purchErr;
+      return true;
     } catch (e) {
       console.error('Erro ao registrar aviso de estoque crítico:', e);
+      return false;
     }
   },
 

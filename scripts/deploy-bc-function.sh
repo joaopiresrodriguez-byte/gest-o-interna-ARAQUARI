@@ -20,7 +20,7 @@ echo ""
 echo "📋 PASSO 1 — Token de Acesso do Supabase"
 echo "   Onde obter: https://supabase.com/dashboard/account/tokens"
 echo ""
-read -p "   Cole seu Supabase Access Token: " SUPABASE_TOKEN
+read -s -p "   Cole seu Supabase Access Token: " SUPABASE_TOKEN; echo
 echo ""
 
 export SUPABASE_ACCESS_TOKEN="$SUPABASE_TOKEN"
@@ -52,8 +52,8 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "✅ DEPLOY COMPLETO!"
 echo ""
 echo "PRÓXIMOS PASSOS (SQL Editor do Supabase):"
-echo "  1. Execute: supabase/migrations/20261020_bc_access_tokens.sql"
-echo "  2. Execute: supabase/migrations/20261020_bc_cron_jobs.sql"
+echo "  1. Execute: supabase/migrations/20261217_bc_access_tokens.sql"
+echo "  2. Execute: supabase/migrations/20261216_bc_abertura_dia15_unique_composta.sql"
 echo "     (requer pg_cron e pg_net habilitados em Database → Extensions)"
 echo ""
 echo "URL da função:"

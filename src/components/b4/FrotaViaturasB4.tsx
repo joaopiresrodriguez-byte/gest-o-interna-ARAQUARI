@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Vehicle } from '../../services/types';
 import { FormWindow } from '../ui/FormWindow';
 import { supabase } from '../../services/supabase';
+import { FleetService } from '../../services/fleetService';
 import { toast } from 'sonner';
 
 interface FrotaViaturasB4Props {
@@ -95,8 +96,7 @@ export const FrotaViaturasB4: React.FC<FrotaViaturasB4Props> = ({
   const excluirViatura = async (v: Vehicle) => {
     if (!window.confirm(`Tem certeza que deseja excluir a viatura "${v.name}"? Esta ação não pode ser desfeita.`)) return;
     try {
-      const { error } = await supabase.from('fleet').delete().eq('id', v.id);
-      if (error) throw error;
+      await FleetService.deleteVehicle(v.id);
       toast.success(`Viatura ${v.name} excluída com sucesso!`);
       onReload?.();
     } catch (err: any) {

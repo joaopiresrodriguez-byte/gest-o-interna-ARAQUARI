@@ -263,7 +263,7 @@ export const InstructionService = {
      */
     updateTraining: async (id: string, updates: Partial<Training>): Promise<Training> => {
         try {
-            const { materia, ...cleanUpdates } = updates;
+            const { materia: _materia, ...cleanUpdates } = updates;
             const updated = await trainingsBase.update(id, cleanUpdates as Partial<Training>);
             triggerSync('training_schedule', id).catch(() => {});
             return updated;

@@ -4,8 +4,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 /**
  * Webhook receptor para eventos de assinatura do Asaas ou Stripe.
  * Atualiza organizations.plan_tier, subscription_status e current_period_end automaticamente.
+ * Idempotência: cada evento (provider + id do evento/pagamento) é registrado em billing_events
+ * ANTES de aplicar; reentregas duplicadas retornam 200 sem reaplicar os efeitos.
  */
 serve(async (req) => {
+  let claim: { provider: string; provider_event_id: string } | null = null;
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -13,6 +16,32 @@ serve(async (req) => {
 
     const rawBody = await req.text();
     const payload = JSON.parse(rawBody);
+
+    // Registra o evento p/ idempotência. Retorna 'duplicate' se já processado.
+    async function claimEvent(provider: string, eventId: string, organizationId: string | null, eventType: string): Promise<'duplicate' | 'claimed' | 'unavailable'> {
+      const { error } = await admin.from('billing_events').insert({
+        provider,
+        provider_event_id: eventId,
+        organization_id: organizationId,
+        event_type: eventType,
+        payload,
+      });
+      if (!error) {
+        claim = { provider, provider_event_id: eventId };
+        return 'claimed';
+      }
+      if (error.code === '23505') return 'duplicate';
+      if (['42P01', 'PGRST204', 'PGRST202', 'PGRST205'].includes(error.code || '') || /does not exist|schema cache|could not find/i.test(error.message || '')) {
+        console.error('billing_events indisponível (migration não aplicada?) — processando sem idempotência:', error.message);
+        return 'unavailable';
+      }
+      throw error;
+    }
+
+    async function updOrg(builder: PromiseLike<{ error: any }>) {
+      const { error } = await builder;
+      if (error) throw error;
+    }
 
     // 1. Eventos Asaas
     if (payload.event && payload.payment) {
@@ -23,29 +52,35 @@ serve(async (req) => {
 
       const extRef = payload.payment.externalReference || '';
       const [orgId, planId, billingCycle] = extRef.split('|');
+      const eventId = `${payload.event}:${payload.payment.id || payload.id || ''}`;
+
+      const claimRes = await claimEvent('asaas', eventId, orgId || null, payload.event);
+      if (claimRes === 'duplicate') {
+        return new Response(JSON.stringify({ received: true, duplicate: true }), { status: 200 });
+      }
 
       if (orgId) {
         if (['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(payload.event)) {
           const nextEnd = new Date();
           nextEnd.setDate(nextEnd.getDate() + (billingCycle === 'yearly' ? 365 : 31));
-          await admin.from('organizations').update({
+          await updOrg(admin.from('organizations').update({
             plan_tier: planId || 'pro',
             subscription_status: 'active',
             billing_cycle: billingCycle || 'monthly',
             is_active: true,
             current_period_end: nextEnd.toISOString(),
             updated_at: new Date().toISOString(),
-          }).eq('id', orgId);
+          }).eq('id', orgId));
         } else if (['PAYMENT_OVERDUE'].includes(payload.event)) {
-          await admin.from('organizations').update({
+          await updOrg(admin.from('organizations').update({
             subscription_status: 'past_due',
             updated_at: new Date().toISOString(),
-          }).eq('id', orgId);
+          }).eq('id', orgId));
         } else if (['SUBSCRIPTION_DELETED', 'PAYMENT_DELETED'].includes(payload.event)) {
-          await admin.from('organizations').update({
+          await updOrg(admin.from('organizations').update({
             subscription_status: 'canceled',
             updated_at: new Date().toISOString(),
-          }).eq('id', orgId);
+          }).eq('id', orgId));
         }
       }
       return new Response(JSON.stringify({ received: true }), { status: 200 });
@@ -81,10 +116,15 @@ serve(async (req) => {
       const meta = obj.metadata || {};
       const orgId = meta.organization_id;
 
+      const claimRes = await claimEvent('stripe', payload.id || `${payload.type}:${obj.id}`, orgId || null, payload.type);
+      if (claimRes === 'duplicate') {
+        return new Response(JSON.stringify({ received: true, duplicate: true }), { status: 200 });
+      }
+
       if (orgId && payload.type === 'checkout.session.completed') {
         const nextEnd = new Date();
         nextEnd.setDate(nextEnd.getDate() + (meta.billing_cycle === 'yearly' ? 365 : 31));
-        await admin.from('organizations').update({
+        await updOrg(admin.from('organizations').update({
           plan_tier: meta.plan_id || 'pro',
           subscription_status: 'active',
           billing_cycle: meta.billing_cycle || 'monthly',
@@ -94,18 +134,29 @@ serve(async (req) => {
           is_active: true,
           current_period_end: nextEnd.toISOString(),
           updated_at: new Date().toISOString(),
-        }).eq('id', orgId);
+        }).eq('id', orgId));
       } else if (payload.type === 'customer.subscription.deleted' && obj.id) {
-        await admin.from('organizations').update({
+        await updOrg(admin.from('organizations').update({
           subscription_status: 'canceled',
           updated_at: new Date().toISOString(),
-        }).eq('gateway_subscription_id', obj.id);
+        }).eq('gateway_subscription_id', obj.id));
       }
       return new Response(JSON.stringify({ received: true }), { status: 200 });
     }
 
     return new Response(JSON.stringify({ ignored: true }), { status: 200 });
   } catch (err: any) {
+    // Libera a reivindicação p/ a reentrega do provedor poder reaplicar os efeitos
+    if (claim) {
+      try {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+        const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+        const admin = createClient(supabaseUrl, serviceKey);
+        await admin.from('billing_events').delete()
+          .eq('provider', claim.provider)
+          .eq('provider_event_id', claim.provider_event_id);
+      } catch { /* best-effort */ }
+    }
     return new Response(JSON.stringify({ error: err.message }), { status: 500 });
   }
 });

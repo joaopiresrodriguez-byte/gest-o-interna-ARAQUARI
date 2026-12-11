@@ -1,10 +1,8 @@
-name: CI - TypeScript & Build
+name: CI - TypeScript, Test, Lint & Build
 
 on:
   push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 jobs:
   build:
@@ -17,4 +15,6 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run lint
       - run: npm run build

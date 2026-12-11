@@ -471,7 +471,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
           ) : diasOrdenados.length === 0 ? (
             <div className="bg-brand-dark border border-white/10 rounded-2xl p-12 text-center text-slate-300">
               <p className="text-base font-semibold mb-1">Nenhum bombeiro selecionado para este mês.</p>
-              <p className="text-xs text-slate-500">Clique em "Dia 26: Rodar Motor" para processar as intenções recebidas.</p>
+              <p className="text-xs text-slate-500">Clique em &ldquo;Dia 26: Rodar Motor&rdquo; para processar as intenções recebidas.</p>
             </div>
           ) : (
             <div className="space-y-4">

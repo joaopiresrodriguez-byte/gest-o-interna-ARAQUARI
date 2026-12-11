@@ -24,7 +24,11 @@ export const ScaleAdjustmentService = {
         if (error) throw error;
 
         // Atualizar também a tabela de escalas publicada para que o movimento reflita no calendário
-        const { data: esc } = await supabase.from('escalas').select('*').eq('data', exception.date).maybeSingle();
+        const { data: esc, error: escErr } = await supabase.from('escalas').select('*').eq('data', exception.date).maybeSingle();
+        if (escErr) {
+            await supabase.from('scale_exceptions').delete().eq('id', data.id);
+            throw escErr;
+        }
         if (esc) {
             let mils: number[] = Array.isArray(esc.militares) ? esc.militares.map(Number) : [];
             if (exception.type === 'ADD') {
@@ -34,12 +38,16 @@ export const ScaleAdjustmentService = {
             } else if (exception.type === 'REMOVE') {
                 mils = mils.filter(id => id !== Number(exception.personnel_id));
             }
-            await supabase.from('escalas').update({
+            const { error: updErr } = await supabase.from('escalas').update({
                 militares: mils,
                 manual_override: true,
                 override_reason: exception.reason,
                 updated_at: new Date().toISOString()
             }).eq('id', esc.id);
+            if (updErr) {
+                await supabase.from('scale_exceptions').delete().eq('id', data.id);
+                throw updErr;
+            }
         }
 
         // Log audit
@@ -65,7 +73,8 @@ export const ScaleAdjustmentService = {
     },
 
     logAudit: async (log: Omit<ScaleAudit, 'id' | 'performed_at'>): Promise<void> => {
-        await supabase.from('scale_audit_log').insert(log);
+        const { error } = await supabase.from('scale_audit_log').insert(log);
+        if (error) throw error;
     },
 
     getAuditLogs: async (month?: string): Promise<ScaleAudit[]> => {
@@ -94,7 +103,7 @@ export const ScaleAdjustmentService = {
                 .select('*')
                 .in('tipo_alteracao', ['troca_militares', 'troca_individual']);
 
-            if (error || !data) return { total: 0, trocas: [] };
+            if (error) throw new Error(`Erro ao consultar trocas do militar no mês: ${error.message}`);
 
             const trocasDoMilitar = data.filter(ea => {
                 const envolviaMilitar = Number(ea.militar_a_id) === Number(militarId) || Number(ea.militar_b_id) === Number(militarId);
@@ -117,7 +126,7 @@ export const ScaleAdjustmentService = {
             return { total: trocasDoMilitar.length, trocas: trocasDoMilitar };
         } catch (err) {
             console.error('Erro ao consultar limite de trocas do militar:', err);
-            return { total: 0, trocas: [] };
+            throw err;
         }
     },
 
@@ -153,16 +162,25 @@ export const ScaleAdjustmentService = {
         const numTrocaB = trocasB.total + 1;
 
         // 1. Buscar escalas dos dois dias
-        const { data: escA } = await supabase.from('escalas').select('*').eq('data', diaA).single();
-        const { data: escB } = await supabase.from('escalas').select('*').eq('data', diaB).single();
+        const { data: escA, error: escAErr } = await supabase.from('escalas').select('*').eq('data', diaA).maybeSingle();
+        const { data: escB, error: escBErr } = await supabase.from('escalas').select('*').eq('data', diaB).maybeSingle();
+        if (escAErr) throw escAErr;
+        if (escBErr) throw escBErr;
+        if (!escA || !escB) {
+            throw new Error(`Escala não publicada para ${!escA ? diaA : diaB}. Troca abortada.`);
+        }
 
-        if (escA && escB) {
-            // Substituir Militar A por B no Dia A e vice-versa no Dia B
-            const milsA = (escA.militares || []).map((id: number) => id === militarAId ? militarBId : id);
-            const milsB = (escB.militares || []).map((id: number) => id === militarBId ? militarAId : id);
+        const originalMilsA = (escA.militares || []).slice();
+        const originalMilsB = (escB.militares || []).slice();
+        const milsA = originalMilsA.map((id: number) => id === militarAId ? militarBId : id);
+        const milsB = originalMilsB.map((id: number) => id === militarBId ? militarAId : id);
 
-            await supabase.from('escalas').update({ militares: milsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
-            await supabase.from('escalas').update({ militares: milsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+        const { error: updAErr } = await supabase.from('escalas').update({ militares: milsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+        if (updAErr) throw updAErr;
+        const { error: updBErr } = await supabase.from('escalas').update({ militares: milsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+        if (updBErr) {
+            await supabase.from('escalas').update({ militares: originalMilsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+            throw updBErr;
         }
 
         // 2. Registrar no Histórico escala_alteracoes com identificação do número da troca
@@ -182,15 +200,19 @@ export const ScaleAdjustmentService = {
 
         const { error } = await supabase.from('escala_alteracoes').insert(record);
         if (error) {
-            console.warn('[ScaleAdjustmentService] Tabela escala_alteracoes indisponível, registrando fallback via audit log:', error.message);
-            await ScaleAdjustmentService.logAudit({
-                action_type: 'Troca Mútua',
-                scale_date: diaA,
-                personnel_id: militarAId,
-                personnel_name: `Militar ${militarAId} <-> ${militarBId}`,
-                reason: record.detalhes,
-                performed_by: usuario
-            });
+            try {
+                await ScaleAdjustmentService.logAudit({
+                    action_type: 'Troca Mútua',
+                    scale_date: diaA,
+                    personnel_id: militarAId,
+                    personnel_name: `Militar ${militarAId} <-> ${militarBId}`,
+                    reason: record.detalhes,
+                    performed_by: usuario
+                });
+            } catch { /* mantém erro original abaixo */ }
+            await supabase.from('escalas').update({ militares: originalMilsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+            await supabase.from('escalas').update({ militares: originalMilsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+            throw error;
         }
         return { numTrocaA, numTrocaB };
     },
@@ -228,25 +250,41 @@ export const ScaleAdjustmentService = {
         const numTroca = trocasMil.total + 1;
 
         // 1. Remover militar do dia de saída
+        let escSaida: { id: string; militares?: number[] } | null = null;
+        let originalSaida: number[] = [];
         if (diaSaida) {
-            const { data: escSaida } = await supabase.from('escalas').select('*').eq('data', diaSaida).single();
-            if (escSaida) {
-                const mils = (escSaida.militares || []).filter((id: number) => id !== militarId);
-                await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
-            }
+            const { data, error: escErr } = await supabase.from('escalas').select('*').eq('data', diaSaida).maybeSingle();
+            if (escErr) throw escErr;
+            if (!data) throw new Error(`Escala não publicada para o dia de saída ${diaSaida}. Troca abortada.`);
+            escSaida = data;
+            originalSaida = (data.militares || []).slice();
+            const mils = originalSaida.filter((id: number) => id !== militarId);
+            const { error: updErr } = await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', data.id);
+            if (updErr) throw updErr;
         }
 
         // 2. Adicionar militar no dia de entrada (substituindo se informado)
+        let escEntrada: { id: string; militares?: number[] } | null = null;
+        let originalEntrada: number[] = [];
         if (diaEntrada) {
-            const { data: escEntrada } = await supabase.from('escalas').select('*').eq('data', diaEntrada).single();
-            if (escEntrada) {
-                let mils = escEntrada.militares || [];
-                if (militarSubstitudoId) {
-                    mils = mils.map((id: number) => id === militarSubstitudoId ? militarId : id);
-                } else if (!mils.includes(militarId)) {
-                    mils.push(militarId);
-                }
-                await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escEntrada.id);
+            const { data, error: escErr } = await supabase.from('escalas').select('*').eq('data', diaEntrada).maybeSingle();
+            if (escErr) throw escErr;
+            if (!data) {
+                if (escSaida) await supabase.from('escalas').update({ militares: originalSaida, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+                throw new Error(`Escala não publicada para o dia de entrada ${diaEntrada}. Troca abortada.`);
+            }
+            escEntrada = data;
+            originalEntrada = (data.militares || []).slice();
+            let mils = originalEntrada.slice();
+            if (militarSubstitudoId) {
+                mils = mils.map((id: number) => id === militarSubstitudoId ? militarId : id);
+            } else if (!mils.includes(militarId)) {
+                mils.push(militarId);
+            }
+            const { error: updErr } = await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', data.id);
+            if (updErr) {
+                if (escSaida) await supabase.from('escalas').update({ militares: originalSaida, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+                throw updErr;
             }
         }
 
@@ -267,14 +305,19 @@ export const ScaleAdjustmentService = {
 
         const { error } = await supabase.from('escala_alteracoes').insert(record);
         if (error) {
-            await ScaleAdjustmentService.logAudit({
-                action_type: 'Troca Individual',
-                scale_date: diaEntrada || diaSaida,
-                personnel_id: militarId,
-                personnel_name: `Militar #${militarId}`,
-                reason: record.detalhes,
-                performed_by: usuario
-            });
+            try {
+                await ScaleAdjustmentService.logAudit({
+                    action_type: 'Troca Individual',
+                    scale_date: diaEntrada || diaSaida,
+                    personnel_id: militarId,
+                    personnel_name: `Militar #${militarId}`,
+                    reason: record.detalhes,
+                    performed_by: usuario
+                });
+            } catch { /* mantém erro original abaixo */ }
+            if (escSaida) await supabase.from('escalas').update({ militares: originalSaida, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+            if (escEntrada) await supabase.from('escalas').update({ militares: originalEntrada, updated_at: new Date().toISOString() }).eq('id', escEntrada.id);
+            throw error;
         }
         return { numTroca };
     },
@@ -293,18 +336,31 @@ export const ScaleAdjustmentService = {
     }) => {
         const { militarId, guarnicaoOrigemId, guarnicaoDestinoId, dataVigencia, usuario, detalhes } = params;
 
+        const { data: membershipsBefore } = await supabase.from('guarnicao_membros').select('guarnicao_id').eq('militar_id', militarId);
+        const restaurarMemberships = async () => {
+            await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId);
+            const originals = (membershipsBefore || []).map(m => ({ guarnicao_id: m.guarnicao_id, militar_id: militarId, created_at: new Date().toISOString() }));
+            if (originals.length > 0) await supabase.from('guarnicao_membros').insert(originals);
+        };
+
         // 1. Atualizar vinculo na tabela guarnicao_membros
         if (guarnicaoOrigemId) {
-            await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId).eq('guarnicao_id', guarnicaoOrigemId);
+            const { error: delErr } = await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId).eq('guarnicao_id', guarnicaoOrigemId);
+            if (delErr) throw delErr;
         } else {
-            await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId);
+            const { error: delErr } = await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId);
+            if (delErr) throw delErr;
         }
 
-        await supabase.from('guarnicao_membros').insert({
+        const { error: insErr } = await supabase.from('guarnicao_membros').insert({
             guarnicao_id: guarnicaoDestinoId,
             militar_id: militarId,
             created_at: new Date().toISOString()
         });
+        if (insErr) {
+            await restaurarMemberships();
+            throw insErr;
+        }
 
         // Buscar dados da guarnição destino para saber o código/letra (A, B, C ou D)
         const { data: gData } = await supabase.from('guarnicoes').select('*').eq('id', guarnicaoDestinoId).maybeSingle();
@@ -326,10 +382,14 @@ export const ScaleAdjustmentService = {
         const codigoDestino = mapNomeToCodigo(nomeDestino);
 
         // 2. Projetar a transferência nas escalas publicadas já existentes a partir da dataVigencia
-        const { data: escalasPublicadas } = await supabase
+        const { data: escalasPublicadas, error: escPubErr } = await supabase
             .from('escalas')
             .select('*')
             .gte('data', dataVigencia);
+        if (escPubErr) {
+            await restaurarMemberships();
+            throw escPubErr;
+        }
 
         if (escalasPublicadas && escalasPublicadas.length > 0) {
             for (const esc of escalasPublicadas) {
@@ -352,12 +412,16 @@ export const ScaleAdjustmentService = {
                 }
 
                 if (alterado) {
-                    await supabase.from('escalas').update({
+                    const { error: updErr } = await supabase.from('escalas').update({
                         militares: mils,
                         manual_override: true,
                         override_reason: `Transferência para Guarnição ${codigoDestino} a partir de ${dataVigencia}`,
                         updated_at: new Date().toISOString()
                     }).eq('id', esc.id);
+                    if (updErr) {
+                        await restaurarMemberships();
+                        throw updErr;
+                    }
                 }
             }
         }
@@ -376,14 +440,18 @@ export const ScaleAdjustmentService = {
 
         const { error } = await supabase.from('escala_alteracoes').insert(record);
         if (error) {
-            await ScaleAdjustmentService.logAudit({
-                action_type: 'Transferência Guarnição',
-                scale_date: dataVigencia,
-                personnel_id: militarId,
-                personnel_name: `Militar #${militarId}`,
-                reason: record.detalhes,
-                performed_by: usuario
-            });
+            try {
+                await ScaleAdjustmentService.logAudit({
+                    action_type: 'Transferência Guarnição',
+                    scale_date: dataVigencia,
+                    personnel_id: militarId,
+                    personnel_name: `Militar #${militarId}`,
+                    reason: record.detalhes,
+                    performed_by: usuario
+                });
+            } catch { /* mantém erro original abaixo */ }
+            await restaurarMemberships();
+            throw error;
         }
         return true;
     },
@@ -403,12 +471,14 @@ export const ScaleAdjustmentService = {
         const { militarId, dataCorte, motivo, novoStatus = 'Cedido', usuario } = params;
 
         // 1. Remover militar da tabela guarnicao_membros (para não entrar mais em publicações de escalas)
-        await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId);
+        const { error: gmErr } = await supabase.from('guarnicao_membros').delete().eq('militar_id', militarId);
+        if (gmErr) throw gmErr;
 
         // 2. Atualizar status do militar na tabela personnel
-        await supabase.from('personnel').update({
+        const { error: persErr } = await supabase.from('personnel').update({
             status: novoStatus,
         }).eq('id', militarId);
+        if (persErr) throw persErr;
 
         // 3. Remover militar de todas as escalas publicadas a partir da data de corte (>= dataCorte)
         const { data: escalasFuturas } = await supabase
@@ -422,12 +492,13 @@ export const ScaleAdjustmentService = {
                 const mils: number[] = Array.isArray(esc.militares) ? esc.militares.map(Number) : [];
                 if (mils.includes(militarId)) {
                     const novosMils = mils.filter(id => id !== militarId);
-                    await supabase.from('escalas').update({
+                    const { error: updErr } = await supabase.from('escalas').update({
                         militares: novosMils,
                         manual_override: true,
                         override_reason: `Desligamento/Transferência a partir de ${dataCorte}: ${motivo}`,
                         updated_at: new Date().toISOString()
                     }).eq('id', esc.id);
+                    if (updErr) throw updErr;
                     totalEscalasRemovidas++;
                 }
             }
@@ -446,20 +517,26 @@ export const ScaleAdjustmentService = {
             for (const f of feriasFuturas) {
                 // Se o período começou estritamente após a data de corte, cancela
                 if (f.start_date >= dataCorte) {
-                    await supabase.from('personnel_vacations').update({
+                    const { error: vacErr } = await supabase.from('personnel_vacations').update({
                         status: 'cancelado',
                         notes: (f.notes ? `${f.notes} | ` : '') + `Cancelado por transferência/desligamento em ${dataCorte}: ${motivo}`
                     }).eq('id', f.id);
+                    if (vacErr) throw vacErr;
                     totalFeriasCanceladas++;
                 } else if (f.start_date < dataCorte && f.end_date >= dataCorte) {
                     // Se o período iniciou antes e terminaria depois, encurta o fim para a véspera do desligamento
                     const vespera = new Date(dataCorte + 'T00:00:00');
                     vespera.setDate(vespera.getDate() - 1);
                     const novaDataFim = vespera.toISOString().split('T')[0];
-                    await supabase.from('personnel_vacations').update({
+                    const inicioMs = new Date(f.start_date + 'T00:00:00').getTime();
+                    const fimMs = new Date(novaDataFim + 'T00:00:00').getTime();
+                    const novoDayCount = Math.max(0, Math.round((fimMs - inicioMs) / 86400000) + 1);
+                    const { error: vacErr } = await supabase.from('personnel_vacations').update({
                         end_date: novaDataFim,
+                        day_count: novoDayCount,
                         notes: (f.notes ? `${f.notes} | ` : '') + `Encurtado até ${novaDataFim} devido a transferência em ${dataCorte}`
                     }).eq('id', f.id);
+                    if (vacErr) throw vacErr;
                     totalFeriasCanceladas++;
                 }
             }
@@ -477,14 +554,17 @@ export const ScaleAdjustmentService = {
 
         const { error } = await supabase.from('escala_alteracoes').insert(record);
         if (error) {
-            await ScaleAdjustmentService.logAudit({
-                action_type: 'Desligamento/Transferência',
-                scale_date: dataCorte,
-                personnel_id: militarId,
-                personnel_name: `Militar #${militarId}`,
-                reason: record.detalhes,
-                performed_by: usuario
-            });
+            try {
+                await ScaleAdjustmentService.logAudit({
+                    action_type: 'Desligamento/Transferência',
+                    scale_date: dataCorte,
+                    personnel_id: militarId,
+                    personnel_name: `Militar #${militarId}`,
+                    reason: record.detalhes,
+                    performed_by: usuario
+                });
+            } catch { /* mantém erro original abaixo */ }
+            throw error;
         }
 
         return { totalEscalasRemovidas, totalFeriasCanceladas };
@@ -556,7 +636,8 @@ export const ScaleAdjustmentService = {
                     let milsA = (escA.militares || []).map((id: number) => id === militar_b_id ? militar_a_id : id);
                     if (!milsA.includes(militar_a_id)) milsA.push(militar_a_id);
                     milsA = milsA.filter((id: number) => id !== militar_b_id);
-                    await supabase.from('escalas').update({ militares: milsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+                    const { error: revUpdErr } = await supabase.from('escalas').update({ militares: milsA, updated_at: new Date().toISOString() }).eq('id', escA.id);
+                    if (revUpdErr) throw revUpdErr;
                 }
 
                 if (escB) {
@@ -564,7 +645,8 @@ export const ScaleAdjustmentService = {
                     let milsB = (escB.militares || []).map((id: number) => id === militar_a_id ? militar_b_id : id);
                     if (!milsB.includes(militar_b_id)) milsB.push(militar_b_id);
                     milsB = milsB.filter((id: number) => id !== militar_a_id);
-                    await supabase.from('escalas').update({ militares: milsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+                    const { error: revUpdErr } = await supabase.from('escalas').update({ militares: milsB, updated_at: new Date().toISOString() }).eq('id', escB.id);
+                    if (revUpdErr) throw revUpdErr;
                 }
             }
         } else if (alt.tipo_alteracao === 'troca_individual') {
@@ -576,25 +658,30 @@ export const ScaleAdjustmentService = {
                 if (escSaida) {
                     const mils = escSaida.militares || [];
                     if (!mils.includes(militar_a_id)) mils.push(militar_a_id);
-                    await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+                    const { error: revUpdErr } = await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escSaida.id);
+                    if (revUpdErr) throw revUpdErr;
                 }
             }
             if (dia_original_b && militar_a_id) {
                 // Remover militar_a do dia de entrada e restaurar substituto se houver
                 const { data: escEntrada } = await supabase.from('escalas').select('*').eq('data', dia_original_b).single();
                 if (escEntrada) {
-                    let mils = (escEntrada.militares || []).filter((id: number) => id !== militar_a_id);
+                    const mils = (escEntrada.militares || []).filter((id: number) => id !== militar_a_id);
                     if (militar_b_id && !mils.includes(militar_b_id)) mils.push(militar_b_id);
-                    await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escEntrada.id);
+                    const { error: revUpdErr } = await supabase.from('escalas').update({ militares: mils, updated_at: new Date().toISOString() }).eq('id', escEntrada.id);
+                    if (revUpdErr) throw revUpdErr;
                 }
             }
+        } else {
+            throw new Error(`Reversão automática não suportada para o tipo "${alt.tipo_alteracao}". O registro foi preservado para tratamento manual.`);
         }
 
-        // 3. Registrar o estorno no histórico e remover ou marcar como estornado
-        await supabase
+        // 3. Registrar o estorno no histórico e remover o registro revertido
+        const { error: delAltErr } = await supabase
             .from('escala_alteracoes')
             .delete()
             .eq('id', alteracaoId);
+        if (delAltErr) throw delAltErr;
 
         // Registrar auditoria do estorno
         await ScaleAdjustmentService.logAudit({

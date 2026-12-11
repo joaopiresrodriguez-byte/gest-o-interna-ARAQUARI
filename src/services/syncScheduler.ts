@@ -33,8 +33,6 @@ let schedulerTimer: ReturnType<typeof setInterval> | null = null;
 
 // ─── Tipos internos ────────────────────────────────────────────────────────────
 
-type SyncStatus = 'pending' | 'synced' | 'failed';
-
 export interface CalendarEventPayload {
     action: 'upsert' | 'delete' | 'clear_month';
     mes?: number;
@@ -69,8 +67,8 @@ async function callEdgeFunction(
             return { ok: false, error: `HTTP ${res.status}: ${text}` };
         }
         const json = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
-        if (json && json.ok === false) {
-            return { ok: false, error: json.error || 'Erro interno na Edge Function.' };
+        if (!json || json.ok !== true) {
+            return { ok: false, error: json?.error || 'Resposta vazia ou ok:false da Edge Function.' };
         }
         return { ok: true };
     } catch (err) {
@@ -78,16 +76,39 @@ async function callEdgeFunction(
     }
 }
 
-async function updateSyncStatus(
+const SYNC_MAX_ATTEMPTS = 10;
+const SYNC_CLAIM_STALE_MS = 10 * 60 * 1000;
+
+function backoffMs(attempts: number): number {
+    const minutes = Math.min(60, Math.pow(2, Math.max(0, attempts - 1)));
+    return minutes * 60 * 1000;
+}
+
+function isSchemaMissingError(error: unknown): boolean {
+    const e = error as { code?: string; message?: string } | null;
+    if (!e) return false;
+    return e.code === 'PGRST204' || /sync_attempts|sync_next_retry_at|sync_claimed_at|does not exist|column/i.test(e.message || '');
+}
+
+async function updateSyncRecord(
     table: string,
     id: string | number,
-    status: SyncStatus,
-    error?: string,
-): Promise<void> {
-    await supabase
+    payload: Record<string, unknown>,
+): Promise<string | null> {
+    const { error } = await supabase
         .from(table)
-        .update({ sync_status: status, sync_error: error ?? null } as Record<string, unknown>)
+        .update(payload as Record<string, unknown>)
         .eq('id', id);
+    if (!error) return null;
+    if (isSchemaMissingError(error)) {
+        const legacy: Record<string, unknown> = {};
+        if ('sync_status' in payload) legacy.sync_status = payload.sync_status;
+        if ('sync_error' in payload) legacy.sync_error = payload.sync_error;
+        if (Object.keys(legacy).length === 0) return null;
+        const { error: legacyError } = await supabase.from(table).update(legacy).eq('id', id);
+        return legacyError ? String((legacyError as { message?: string }).message || legacyError) : null;
+    }
+    return String((error as { message?: string }).message || error);
 }
 
 // ─── Processamento por Tabela ──────────────────────────────────────────────────
@@ -110,11 +131,45 @@ async function processPendingForTable(table: string): Promise<number> {
 
     if (error || !data || data.length === 0) return 0;
 
+    const now = Date.now();
     let processed = 0;
     for (const record of data) {
+        const attempts = Number(record.sync_attempts) || 0;
+        if (attempts >= SYNC_MAX_ATTEMPTS) continue;
+        if (record.sync_next_retry_at && new Date(record.sync_next_retry_at as string).getTime() > now) continue;
+        if (record.sync_claimed_at && now - new Date(record.sync_claimed_at as string).getTime() < SYNC_CLAIM_STALE_MS) continue;
+
+        const recordId = record.id as string | number;
+        const claimError = await updateSyncRecord(table, recordId, {
+            sync_attempts: attempts + 1,
+            sync_claimed_at: new Date().toISOString(),
+        });
+        if (claimError) continue;
+
         const result = await callEdgeFunction(SYNC_SHEETS_URL, { table, record });
-        const newStatus: SyncStatus = result.ok ? 'synced' : 'failed';
-        await updateSyncStatus(table, record.id as string | number, newStatus, result.error);
+        if (result.ok) {
+            const updError = await updateSyncRecord(table, recordId, {
+                sync_status: 'synced',
+                sync_error: null,
+                sync_next_retry_at: null,
+                sync_claimed_at: null,
+            });
+            if (updError) {
+                console.warn(`[SyncScheduler] Falha ao marcar "${recordId}" (${table}) como synced:`, updError);
+                continue;
+            }
+        } else {
+            const nextRetry = new Date(Date.now() + backoffMs(attempts + 1)).toISOString();
+            const updError = await updateSyncRecord(table, recordId, {
+                sync_status: 'failed',
+                sync_error: result.error || 'Erro desconhecido',
+                sync_next_retry_at: nextRetry,
+                sync_claimed_at: null,
+            });
+            if (updError) {
+                console.warn(`[SyncScheduler] Falha ao marcar "${recordId}" (${table}) como failed:`, updError);
+            }
+        }
         processed++;
     }
     return processed;
@@ -145,10 +200,13 @@ export async function syncPendingRecords(): Promise<{ total: number }> {
  * Marca um registro como pending e dispara sync imediato (fire-and-forget).
  */
 export async function triggerSync(table: string, id: string | number): Promise<void> {
-    await supabase
-        .from(table)
-        .update({ sync_status: 'pending', sync_error: null } as Record<string, unknown>)
-        .eq('id', id);
+    await updateSyncRecord(table, id, {
+        sync_status: 'pending',
+        sync_error: null,
+        sync_attempts: 0,
+        sync_next_retry_at: null,
+        sync_claimed_at: null,
+    });
 
     syncPendingRecords().catch(() => { /* reprocessado no próximo ciclo */ });
 }
