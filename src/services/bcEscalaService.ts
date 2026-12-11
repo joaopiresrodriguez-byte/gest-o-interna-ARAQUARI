@@ -145,26 +145,12 @@ export const bcEscalaService = {
     horasRestantes: number;
     minutosRestantes: number;
   }> => {
-    // Buscar ciclo
-    let { data: ciclo } = await supabase
-      .from('bc_ciclos')
-      .select('*')
-      .eq('mes_referencia', mesRef)
-      .maybeSingle();
-
-    if (!ciclo) {
-      ciclo = await bcEscalaService.obterOuCriarCiclo(mesRef);
-    }
-
-    // Buscar lista de BCs ativos
-    const { data: bcs, error: errBCs } = await supabase
-      .from('personnel')
-      .select('id, name, war_name, role, rank')
-      .eq('type', 'BC')
-      .eq('status', 'Ativo')
-      .order('name');
-
-    if (errBCs) throw errBCs;
+    // PR-07: leitura anon via RPC (ciclo + BCs ativos, campos minimos)
+    const { data, error } = await supabase.rpc('get_public_bc_ciclo_data', { p_mes: mesRef });
+    if (error) throw error;
+    if (!data?.ciclo) throw new Error('Ciclo não encontrado.');
+    const ciclo = data.ciclo;
+    const bcs = data.bcs_ativos;
 
     // Calcular tempo restante
     const agora = new Date();
@@ -194,39 +180,18 @@ export const bcEscalaService = {
     cpfDigitado: string,
     mesRef: string
   ): Promise<{ valido: boolean; bombeiro: Personnel; intencoes: BcIntencao[] }> => {
-    const { data: bc, error } = await supabase
-      .from('personnel')
-      .select('*')
-      .eq('id', bombeiroId)
-      .single();
-
-    if (error || !bc) throw new Error('Bombeiro não encontrado.');
-
-    // Normalização de CPF
-    const cpfLimpo = (bc.cpf || '').replace(/\D/g, '');
-    const digitadoLimpo = (cpfDigitado || '').replace(/\D/g, '');
-
-    // Permite validar tanto pelo CPF completo quanto pelos últimos 4 dígitos
-    const coincide =
-      (cpfLimpo.length >= 4 && digitadoLimpo.length >= 4 && (
-        cpfLimpo === digitadoLimpo ||
-        cpfLimpo.endsWith(digitadoLimpo) ||
-        cpfLimpo.startsWith(digitadoLimpo)
-      ));
-
-    if (!coincide) {
-      throw new Error('CPF incorreto para o bombeiro selecionado. Confirme seus dados e tente novamente.');
-    }
-
-    // Buscar intenções já gravadas para ele neste mês
-    const { data: intencoes } = await supabase
-      .from('bc_intencoes')
-      .select('*')
-      .eq('bombeiro_id', bombeiroId)
-      .eq('mes_referencia', mesRef);
+    // PR-07: validacao de CPF no servidor via RPC (CPF nunca sai do banco)
+    const { data, error } = await supabase.rpc('validar_bombeiro_bc', {
+      p_bombeiro_id: String(bombeiroId),
+      p_cpf: cpfDigitado,
+      p_mes: mesRef,
+    });
+    if (error) throw new Error(error.message || 'CPF incorreto para o bombeiro selecionado. Confirme seus dados e tente novamente.');
+    const bc = data?.bombeiro;
+    const intencoes = data?.intencoes;
 
     // Filtrar intenções reais (não placeholders)
-    const intencoesReais = (intencoes || []).filter(i =>
+    const intencoesReais = (intencoes || []).filter((i: BcIntencao) =>
       !(i.dia === `${mesRef}-01` && i.horario_inicio === '07:00' && i.horario_fim === '19:00')
     );
 
@@ -243,23 +208,10 @@ export const bcEscalaService = {
   salvarIntencoesColetivo: async (
     bombeiroId: number,
     mesRef: string,
-    novasIntencoes: Array<{ dia: string; horario_inicio: string; horario_fim: string }>
+    novasIntencoes: Array<{ dia: string; horario_inicio: string; horario_fim: string }>,
+    cpfDigitado: string
   ): Promise<{ ok: boolean; quantidade: number }> => {
-    // Verificar se o ciclo está aberto
-    const { data: ciclo } = await supabase
-      .from('bc_ciclos')
-      .select('*')
-      .eq('mes_referencia', mesRef)
-      .single();
-
-    if (!ciclo) throw new Error('Ciclo não encontrado.');
-
-    const agora = new Date();
-    if (ciclo.status !== 'aberto' || agora > new Date(ciclo.data_encerramento)) {
-      throw new Error('O prazo de intenções para este mês já foi encerrado.');
-    }
-
-    // Validar horários
+    // Validar horários (mensagens imediatas na tela; o servidor revalida)
     for (const item of novasIntencoes) {
       const v = bcEscalaService.validarHoras(item.horario_inicio, item.horario_fim);
       if (!v.valido) {
@@ -267,38 +219,16 @@ export const bcEscalaService = {
       }
     }
 
-    // Remover intenções anteriores do mesmo bombeiro no mês
-    await supabase
-      .from('bc_intencoes')
-      .delete()
-      .eq('bombeiro_id', bombeiroId)
-      .eq('mes_referencia', mesRef);
-
-    if (novasIntencoes.length === 0) {
-      return { ok: true, quantidade: 0 };
-    }
-
-    const records = novasIntencoes.map(item => {
-      const v = bcEscalaService.validarHoras(item.horario_inicio, item.horario_fim);
-      return {
-        bombeiro_id: bombeiroId,
-        ciclo_id: ciclo.id,
-        mes_referencia: mesRef,
-        dia: item.dia,
-        horario_inicio: item.horario_inicio,
-        horario_fim: item.horario_fim,
-        total_horas: v.totalHoras,
-        status: 'pendente',
-      };
+    // PR-07: gravacao via RPC (revalida CPF, prazo e duracoes no servidor)
+    const { data, error } = await supabase.rpc('salvar_intencoes_bc_coletivo', {
+      p_bombeiro_id: String(bombeiroId),
+      p_cpf: cpfDigitado,
+      p_mes: mesRef,
+      p_intencoes: novasIntencoes,
     });
 
-    const { error: errIns } = await supabase
-      .from('bc_intencoes')
-      .insert(records);
-
-    if (errIns) throw errIns;
-
-    return { ok: true, quantidade: records.length };
+    if (error) throw new Error(error.message || 'Erro ao salvar intenções.');
+    return { ok: true, quantidade: data?.quantidade ?? novasIntencoes.length };
   },
 
   /**
@@ -494,85 +424,15 @@ export const bcEscalaService = {
   }> => {
     if (!token) throw new Error('Link inválido. Verifique se o link recebido está completo.');
 
-    let bombeiroId: number | string | null = null;
-    let mesRef: string | null = null;
-
-    // 1. Tentar buscar o token em bc_access_tokens (nova tabela)
-    const { data: accessToken, error: errAT } = await supabase
-      .from('bc_access_tokens')
-      .select('*')
-      .eq('token', token)
-      .maybeSingle();
-
-    if (errAT) {
-      console.error('Erro ao buscar em bc_access_tokens:', errAT);
+    // PR-07: resolucao do token e leituras via RPC (sem acesso anon direto)
+    const { data, error } = await supabase.rpc('get_bc_dados_por_token', { p_token: token });
+    if (error || !data?.bombeiro) {
+      throw new Error(error?.message || 'Link não encontrado ou expirado. Solicite ao gestor que gere um novo link de intenção.');
     }
-
-    if (accessToken) {
-      bombeiroId = accessToken.bombeiro_id;
-      mesRef     = accessToken.mes_referencia;
-    } else {
-      // 2. Fallback: tentar em bc_intencoes (tokens legados)
-      const { data: intencaoAmostra, error: errInt } = await supabase
-        .from('bc_intencoes')
-        .select('*')
-        .eq('token_acesso', token)
-        .limit(1)
-        .maybeSingle();
-
-      if (errInt) {
-        console.error('Erro ao buscar intenção por token (fallback):', errInt);
-        throw new Error(
-          `Erro de acesso ao banco de dados: ${errInt.message || errInt.code || 'permissão negada'}. ` +
-          `Informe o código ao responsável: ${errInt.code || 'RLS_ERR'}`
-        );
-      }
-
-      if (!intencaoAmostra) {
-        throw new Error(
-          'Link não encontrado ou expirado. Solicite ao gestor que gere um novo link de intenção.'
-        );
-      }
-
-      bombeiroId = intencaoAmostra.bombeiro_id;
-      mesRef     = intencaoAmostra.mes_referencia;
-    }
-
-    if (!bombeiroId || !mesRef) {
-      throw new Error('Token inválido: não foi possível identificar o bombeiro ou mês de referência.');
-    }
-
-    // Buscar bombeiro
-    const { data: bombeiro, error: errBomb } = await supabase
-      .from('personnel')
-      .select('*')
-      .eq('id', bombeiroId)
-      .maybeSingle();
-
-    if (errBomb || !bombeiro) {
-      console.error('Erro ao buscar bombeiro associado ao token:', errBomb);
-      throw new Error('Cadastro do bombeiro comunitário não encontrado. Contate o gestor.');
-    }
-
-    // Buscar ciclo
-    const { data: ciclo, error: errCiclo } = await supabase
-      .from('bc_ciclos')
-      .select('*')
-      .eq('mes_referencia', mesRef)
-      .single();
-
-    if (errCiclo || !ciclo) throw new Error('Ciclo de escala não encontrado para este mês.');
-
-    // Buscar intenções salvas REAIS (excluindo placeholders legados dia -01)
-    const { data: intencoesBrutas } = await supabase
-      .from('bc_intencoes')
-      .select('*')
-      .eq('bombeiro_id', bombeiroId)
-      .eq('mes_referencia', mesRef);
-
-    // Filtrar placeholders legados (dia = primeiro do mês com horário padrão)
-    const intencoes = (intencoesBrutas || []).filter(i =>
-      !(i.dia === `${mesRef}-01` && i.horario_inicio === '07:00' && i.horario_fim === '19:00')
+    const bombeiro = data.bombeiro;
+    const ciclo = data.ciclo;
+    const intencoes: BcIntencao[] = (data.intencoes || []).filter((i: BcIntencao) =>
+      !(i.dia === `${ciclo.mes_referencia}-01` && i.horario_inicio === '07:00' && i.horario_fim === '19:00')
     );
 
     // Calcular expiração detalhada
@@ -603,13 +463,7 @@ export const bcEscalaService = {
     token: string,
     novasIntencoes: Array<{ dia: string; horario_inicio: string; horario_fim: string }>
   ): Promise<{ ok: boolean; quantidade: number }> => {
-    const { bombeiro, ciclo, expirado } = await bcEscalaService.buscarDadosPorToken(token);
-
-    if (expirado) {
-      throw new Error('O prazo foi encerrado. Não é mais possível registrar ou alterar intenções para este mês.');
-    }
-
-    // Validar todas as intenções antes de salvar
+    // Validar todas as intenções antes de salvar (o servidor revalida)
     for (const item of novasIntencoes) {
       const v = bcEscalaService.validarHoras(item.horario_inicio, item.horario_fim);
       if (!v.valido) {
@@ -617,41 +471,14 @@ export const bcEscalaService = {
       }
     }
 
-    // Remover intenções anteriores do mesmo bombeiro no mês
-    // Deleta apenas por bombeiro_id + mes_referencia para não afetar o registro de token
-    await supabase
-      .from('bc_intencoes')
-      .delete()
-      .eq('bombeiro_id', bombeiro.id)
-      .eq('mes_referencia', ciclo.mes_referencia);
-
-    if (novasIntencoes.length === 0) {
-      return { ok: true, quantidade: 0 };
-    }
-
-    // Inserir novas intenções (com token_acesso para rastreabilidade)
-    const records = novasIntencoes.map(item => {
-      const v = bcEscalaService.validarHoras(item.horario_inicio, item.horario_fim);
-      return {
-        bombeiro_id:    bombeiro.id,
-        ciclo_id:       ciclo.id,
-        mes_referencia: ciclo.mes_referencia,
-        dia:            item.dia,
-        horario_inicio: item.horario_inicio,
-        horario_fim:    item.horario_fim,
-        total_horas:    v.totalHoras,
-        status:         'pendente',
-        token_acesso:   token,
-      };
+    // PR-07: gravacao via RPC (resolve token, prazo e duracoes no servidor)
+    const { data, error } = await supabase.rpc('salvar_intencoes_bc_token', {
+      p_token: token,
+      p_intencoes: novasIntencoes,
     });
 
-    const { error: errIns } = await supabase
-      .from('bc_intencoes')
-      .insert(records);
-
-    if (errIns) throw errIns;
-
-    return { ok: true, quantidade: records.length };
+    if (error) throw new Error(error.message || 'Erro ao salvar intenções.');
+    return { ok: true, quantidade: data?.quantidade ?? novasIntencoes.length };
   },
 
   /**

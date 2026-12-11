@@ -205,7 +205,7 @@ export const BcIntencaoPublica: React.FC = () => {
         if (bombeiro.id === undefined || bombeiro.id === null) {
           throw new Error('Bombeiro comunitário não identificado. Valide sua identidade novamente.');
         }
-        await bcEscalaService.salvarIntencoesColetivo(bombeiro.id, ciclo.mes_referencia, intencoes);
+        await bcEscalaService.salvarIntencoesColetivo(bombeiro.id, ciclo.mes_referencia, intencoes, cpfDigitado);
       }
 
       setSucessoMsg('✅ Intenções salvas com sucesso! Você pode retornar e alterar até o encerramento do prazo.');

@@ -50,14 +50,11 @@ export const b3SolicitacoesService = {
   },
 
   buscarCadastroPorToken: async (token: string): Promise<B3WhatsappCadastro | null> => {
-    const { data, error } = await supabase
-      .from('b3_whatsapp_cadastros')
-      .select('*')
-      .eq('token_link', token)
-      .single();
+    // PR-07: leitura anon via RPC (campos minimos do formulario)
+    const { data, error } = await supabase.rpc('get_public_b3_cadastro_por_token', { p_token: token });
 
     if (error) return null;
-    return data;
+    return (data ?? null) as B3WhatsappCadastro | null;
   },
 
   // ==================== SOLICITAÇÕES DE APOIO ====================
