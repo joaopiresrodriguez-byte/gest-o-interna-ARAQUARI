@@ -117,7 +117,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
 
   // Copiar Link Coletivo do Mês atual
   const handleCopiarLinkColetivo = () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gest-o-interna-araquari.vercel.app';
+    const origin = window.location.origin;
     const orgParam = organization?.slug && organization.slug !== 'cbmsc-araquari'
       ? `&org=${encodeURIComponent(organization.slug)}`
       : '';

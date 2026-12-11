@@ -318,6 +318,12 @@ const AppLayout: React.FC = () => {
 const ProtectedApp: React.FC = () => {
   const { session, profile, loading, signOut, isPasswordRecovery } = useAuth();
 
+  useEffect(() => {
+    if (session && profile && profile.status && profile.status !== 'ativo') {
+      signOut();
+    }
+  }, [session, profile, signOut]);
+
   if (loading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-gray-900">
@@ -336,12 +342,6 @@ const ProtectedApp: React.FC = () => {
       </Suspense>
     );
   }
-
-  useEffect(() => {
-    if (session && profile && profile.status && profile.status !== 'ativo') {
-      signOut();
-    }
-  }, [session, profile, signOut]);
 
   if (!session) {
     return (

@@ -128,7 +128,7 @@ export const bcEscalaService = {
       throw new Error(`Falha ao abrir ciclo de intenções: ${error?.message}`);
     }
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gest-o-interna-araquari.vercel.app';
+    const origin = window.location.origin;
     const linkColetivo = `${origin}/bc-intencao?mes=${mesRef}`;
 
     return { ciclo: ciclo as BcCiclo, linkColetivo };
@@ -309,7 +309,7 @@ export const bcEscalaService = {
   buscarLinksExistentes: async (
     mesRef: string
   ): Promise<Array<{ bombeiro: Personnel; token: string; link: string; whatsappEnviado: boolean }>> => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gest-o-interna-araquari.vercel.app';
+    const origin = window.location.origin;
 
     // 1. Tentar bc_access_tokens (nova tabela)
     try {
@@ -420,7 +420,7 @@ export const bcEscalaService = {
     mesRef: string
   ): Promise<{ total: number; enviados: number; modoManual: boolean; links: Array<{ bombeiro: Personnel; token: string; link: string; enviado: boolean }> }> => {
     const edgeUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/processar-ciclo-bc`;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://gest-o-interna-araquari.vercel.app';
+    const origin = window.location.origin;
 
     // ── Tentativa 1: Edge Function com Z-API (envio automático) ────────────
     try {
@@ -1038,9 +1038,7 @@ export const bcEscalaService = {
       bcs = (bcsBrutos || []).slice(0, 10);
     }
 
-    const origin = typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://gest-o-interna-araquari.vercel.app';
+    const origin = window.location.origin;
 
     const linksList: Array<{ bombeiro: Personnel; token: string; link: string }> = [];
 
