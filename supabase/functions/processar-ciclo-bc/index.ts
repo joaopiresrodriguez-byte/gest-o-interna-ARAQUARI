@@ -60,6 +60,64 @@ function calcularMesRefSeguinte(agora: Date): string {
   return `${proxAno}-${String(proxMes).padStart(2, '0')}`;
 }
 
+// ── Abrir/atualizar ciclo sem ON CONFLICT ────────────────────────────────────
+// bc_ciclos tem UNIQUE composta (organization_id, mes_referencia); upsert com
+// onConflict só em 'mes_referencia' falha ("no unique or exclusion constraint
+// matching the ON CONFLICT specification"). Select + insert/update (service
+// role enxerga todos os tenants — desempate pela matriz).
+async function abrirOuAtualizarCiclo(
+  supabase: any,
+  mesRef: string,
+  dataAbertura: string,
+  dataEncerramento: string,
+): Promise<any> {
+  const ORG_MATRIZ = '00000000-0000-0000-0000-000000000001';
+
+  const buscarExistente = async () => {
+    const { data } = await supabase
+      .from('bc_ciclos')
+      .select('*')
+      .eq('mes_referencia', mesRef)
+      .limit(5);
+    const lista = data || [];
+    return lista.find((c: any) => c.organization_id === ORG_MATRIZ) || lista[0] || null;
+  };
+
+  const atualizar = async (id: string) => {
+    const { data, error } = await supabase
+      .from('bc_ciclos')
+      .update({ data_abertura: dataAbertura, data_encerramento: dataEncerramento, status: 'aberto' })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error || !data) throw new Error(`Falha ao criar/atualizar ciclo: ${error?.message}`);
+    return data;
+  };
+
+  const existente = await buscarExistente();
+  if (existente) return atualizar(existente.id);
+
+  const { data, error } = await supabase
+    .from('bc_ciclos')
+    .insert({
+      mes_referencia: mesRef,
+      data_abertura: dataAbertura,
+      data_encerramento: dataEncerramento,
+      status: 'aberto',
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === '23505') {
+      const criado = await buscarExistente();
+      if (criado) return atualizar(criado.id);
+    }
+    throw new Error(`Falha ao criar/atualizar ciclo: ${error.message}`);
+  }
+  return data;
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -78,32 +136,21 @@ serve(async (req) => {
     console.log(`[BC] Ação recebida: "${acao}" | Dia atual: ${diaAtual}`);
 
     // ─────────────────────────────────────────────────────────────────────────
-    // AÇÃO: abrir_ciclo_dia20  (automático via pg_cron ou manual via botão)
+    // AÇÃO: abrir_ciclo_dia15  (automático via pg_cron dia 15 ou manual via botão)
+    // abrir_ciclo_dia20 aceito como alias legado (cron antigo/manual)
+    // Janela: abre dia 15, encerra dia 25 às 23:59:59; motor roda dia 26.
     // ─────────────────────────────────────────────────────────────────────────
-    if (acao === 'abrir_ciclo_dia20' || (acao === 'auto' && diaAtual >= 20 && diaAtual < 26)) {
+    if (acao === 'abrir_ciclo_dia15' || acao === 'abrir_ciclo_dia20' || (acao === 'auto' && diaAtual >= 15 && diaAtual < 26)) {
       const mesRef = body.mesRef || calcularMesRefSeguinte(agora);
       const [anoRef, mesStr] = mesRef.split('-');
       const mesAnoFormat = `${mesStr}/${anoRef}`;
 
-      // Datas: abertura no dia 20, encerramento dia 25 às 23:59:59 (mês atual corrente)
-      const dataAbertura     = new Date(agora.getFullYear(), agora.getMonth(), 20, 0, 0, 0).toISOString();
+      // Datas: abertura dia 15, encerramento dia 25 às 23:59:59 (mês atual corrente)
+      const dataAbertura     = new Date(agora.getFullYear(), agora.getMonth(), 15, 0, 0, 0).toISOString();
       const dataEncerramento = new Date(agora.getFullYear(), agora.getMonth(), 25, 23, 59, 59).toISOString();
+      const prazoMes = String(agora.getMonth() + 1).padStart(2, '0');
 
-      // Criar / atualizar ciclo
-      const { data: ciclo, error: errCiclo } = await supabase
-        .from('bc_ciclos')
-        .upsert({
-          mes_referencia:    mesRef,
-          data_abertura:     dataAbertura,
-          data_encerramento: dataEncerramento,
-          status:            'aberto',
-        }, { onConflict: 'mes_referencia' })
-        .select()
-        .single();
-
-      if (errCiclo || !ciclo) {
-        throw new Error(`Falha ao criar/atualizar ciclo: ${errCiclo?.message}`);
-      }
+      const ciclo = await abrirOuAtualizarCiclo(supabase, mesRef, dataAbertura, dataEncerramento);
 
       // Buscar todos os BCs ativos com telefone
       const { data: bcs } = await supabase
@@ -145,7 +192,7 @@ serve(async (req) => {
           const msg =
             `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
             `Olá, *${bc.war_name || bc.name}*! As intenções de serviço para o mês de *${mesAnoFormat}* estão abertas.\n\n` +
-            `📅 Prazo para preenchimento: *até o dia 25/${mesStr.replace(/^0/, '')}*\n\n` +
+            `📅 Prazo para preenchimento: *até o dia 25/${prazoMes.replace(/^0/, '')}*\n\n` +
             `Acesse o link abaixo e informe seus dias de disponibilidade:\n${link}\n\n` +
             `⏰ Serviço de 12h ou 24h. Você pode editar suas escolhas até o prazo.`;
 
@@ -162,7 +209,7 @@ serve(async (req) => {
 
       return new Response(JSON.stringify({
         ok:               true,
-        acao:             'abrir_ciclo_dia20',
+        acao:             'abrir_ciclo_dia15',
         mesRef,
         cicloId:          ciclo.id,
         tokensGerados,
@@ -184,21 +231,7 @@ serve(async (req) => {
       const dataAbertura     = agora.toISOString();
       const dataEncerramento = new Date(agora.getTime() + 24 * 60 * 60 * 1000).toISOString();
 
-      // Criar / atualizar ciclo
-      const { data: ciclo, error: errCiclo } = await supabase
-        .from('bc_ciclos')
-        .upsert({
-          mes_referencia:    mesRef,
-          data_abertura:     dataAbertura,
-          data_encerramento: dataEncerramento,
-          status:            'aberto',
-        }, { onConflict: 'mes_referencia' })
-        .select()
-        .single();
-
-      if (errCiclo || !ciclo) {
-        throw new Error(`Falha ao criar/atualizar ciclo manual: ${errCiclo?.message}`);
-      }
+      const ciclo = await abrirOuAtualizarCiclo(supabase, mesRef, dataAbertura, dataEncerramento);
 
       const { data: bcs } = await supabase
         .from('personnel')

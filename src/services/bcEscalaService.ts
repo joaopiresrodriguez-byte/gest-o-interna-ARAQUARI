@@ -55,12 +55,12 @@ export const bcEscalaService = {
    */
   obterOuCriarCiclo: async (mesRef?: string): Promise<BcCiclo> => {
     const agora = new Date();
-    // Se não passado mesRef, assume o próximo mês se hoje >= dia 20, ou o mês atual
+    // Se não passado mesRef, assume o próximo mês se hoje >= dia 15, ou o mês atual
     let targetAno = agora.getFullYear();
     let targetMes = agora.getMonth() + 1; // 1-12
 
     if (!mesRef) {
-      if (agora.getDate() >= 20) {
+      if (agora.getDate() >= 15) {
         targetMes += 1;
         if (targetMes > 12) {
           targetMes = 1;
@@ -80,9 +80,9 @@ export const bcEscalaService = {
       return existente as BcCiclo;
     }
 
-    // Criar novo ciclo (abertura dia 20, encerramento dia 25 às 23:59:59)
+    // Criar novo ciclo (abertura automática dia 15, encerramento dia 25 às 23:59:59)
     const [anoStr, mesStr] = mesRef.split('-');
-    const dataAbertura = new Date(Number(anoStr), Number(mesStr) - 2, 20, 0, 0, 0); // Dia 20 do mês anterior
+    const dataAbertura = new Date(Number(anoStr), Number(mesStr) - 2, 15, 0, 0, 0); // Dia 15 do mês anterior
     const dataEncerramento = new Date(Number(anoStr), Number(mesStr) - 2, 25, 23, 59, 59); // Dia 25 23:59 do mês anterior
 
     const novoCiclo = {
@@ -113,19 +113,73 @@ export const bcEscalaService = {
     const dataAbertura = agora.toISOString();
     const dataEncerramento = new Date(agora.getTime() + prazoDias * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: ciclo, error } = await supabase
+    // Sem upsert com onConflict: bc_ciclos tem UNIQUE composta
+    // (organization_id, mes_referencia) — onConflict só com
+    // 'mes_referencia' falha ("no unique or exclusion constraint
+    // matching the ON CONFLICT specification"). Select + insert/update.
+    const { data: existente } = await supabase
       .from('bc_ciclos')
-      .upsert({
-        mes_referencia: mesRef,
-        data_abertura: dataAbertura,
-        data_encerramento: dataEncerramento,
-        status: 'aberto',
-      }, { onConflict: 'mes_referencia' })
-      .select()
-      .single();
+      .select('*')
+      .eq('mes_referencia', mesRef)
+      .limit(1)
+      .maybeSingle();
 
-    if (error || !ciclo) {
-      throw new Error(`Falha ao abrir ciclo de intenções: ${error?.message}`);
+    let ciclo: BcCiclo | null = null;
+    if (existente) {
+      const { data, error } = await supabase
+        .from('bc_ciclos')
+        .update({
+          data_abertura: dataAbertura,
+          data_encerramento: dataEncerramento,
+          status: 'aberto',
+        })
+        .eq('id', existente.id)
+        .select()
+        .single();
+      if (error) throw new Error(`Falha ao abrir ciclo de intenções: ${error.message}`);
+      ciclo = data as BcCiclo;
+    } else {
+      const { data, error } = await supabase
+        .from('bc_ciclos')
+        .insert({
+          mes_referencia: mesRef,
+          data_abertura: dataAbertura,
+          data_encerramento: dataEncerramento,
+          status: 'aberto',
+        })
+        .select()
+        .single();
+      if (error) {
+        // Corrida: ciclo criado entre o select e o insert — relê e atualiza
+        if ((error as any).code === '23505') {
+          const { data: criado } = await supabase
+            .from('bc_ciclos')
+            .select('*')
+            .eq('mes_referencia', mesRef)
+            .limit(1)
+            .maybeSingle();
+          if (criado) {
+            const { data: atualizado, error: errUpd } = await supabase
+              .from('bc_ciclos')
+              .update({
+                data_abertura: dataAbertura,
+                data_encerramento: dataEncerramento,
+                status: 'aberto',
+              })
+              .eq('id', criado.id)
+              .select()
+              .single();
+            if (!errUpd && atualizado) ciclo = atualizado as BcCiclo;
+          }
+        }
+        if (!ciclo) throw new Error(`Falha ao abrir ciclo de intenções: ${error.message}`);
+      } else {
+        ciclo = data as BcCiclo;
+      }
+    }
+
+    if (!ciclo) {
+      throw new Error('Falha ao abrir ciclo de intenções: ciclo não retornado.');
     }
 
     const origin = window.location.origin;

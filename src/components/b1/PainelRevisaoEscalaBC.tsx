@@ -7,7 +7,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
   const { organization, tenantSettings } = useAuth();
   const [mesRef, setMesRef] = useState<string>(() => {
     const agora = new Date();
-    let m = agora.getMonth() + 2; // padrão próximo mês se próximo do dia 20
+    let m = agora.getMonth() + 2; // próximo mês (ciclo abre automaticamente dia 15)
     let a = agora.getFullYear();
     if (m > 12) {
       m = 1;
@@ -156,7 +156,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
     }
   };
 
-  // Gerar Link de Teste — cria ciclo de teste para qualquer mês sem esperar dia 20
+  // Gerar Link de Teste — cria ciclo de teste para qualquer mês sem esperar dia 15
   const handleGerarLinkTeste = async () => {
     if (!confirm(`Isso irá RECRIAR o ciclo de ${mesRef} como TESTE, apagando quaisquer dados anteriores. Confirmar?`)) return;
     try {
@@ -399,6 +399,9 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
                 Prazo até: <strong className="text-amber-300">{new Date(ciclo.data_encerramento).toLocaleString('pt-BR')}</strong>
               </span>
             )}
+            <span className="text-slate-500 font-medium">
+              Abertura automática: dia 15 (prazo dia 25 · motor dia 26)
+            </span>
           </div>
 
           <div className="flex items-center gap-6 text-slate-400">
