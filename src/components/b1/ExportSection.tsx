@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '../../services/supabase';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
+import { escapeHtml } from '../../utils/escapeHtml';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -527,8 +528,8 @@ const ExportSection: React.FC<Props> = ({
 
 <table className="box-table" style="margin-top:3px;">
   <tr>
-    <td style="width:20%"><b>Matrícula</b><br>${person.matricula || '930142-9'}</td>
-    <td style="width:50%"><b>Nome</b><br>${person.name}</td>
+    <td style="width:20%"><b>Matrícula</b><br>${escapeHtml(person.matricula || '930142-9')}</td>
+    <td style="width:50%"><b>Nome</b><br>${escapeHtml(person.name)}</td>
     <td style="width:15%"><b>Carga horária</b><br>40</td>
     <td style="width:15%"><b>Jornada de Trabalho</b><br>07h às 14h</td>
   </tr>
@@ -820,7 +821,7 @@ const ExportSection: React.FC<Props> = ({
   <tbody>
     <tr>
       <td className="funcao">Chefe Socorro</td>
-      <td className="militar">${chefeName}</td>
+      <td className="militar">${escapeHtml(chefeName)}</td>
       <td className="rubrica">${chefeName ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
     </tr>
   </tbody>
@@ -845,26 +846,26 @@ const ExportSection: React.FC<Props> = ({
   <tbody>
     <tr>
       <td className="funcao">Motorista</td>
-      <td className="militar">${abtrMot}</td>
+      <td className="militar">${escapeHtml(abtrMot)}</td>
       <td className="rubrica">${abtrMot ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
       <td className="funcao">Motorista</td>
-      <td className="militar">${asuMot}</td>
+      <td className="militar">${escapeHtml(asuMot)}</td>
       <td className="rubrica">${asuMot ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
     </tr>
     <tr>
       <td className="funcao">Resgatista 1</td>
-      <td className="militar">${abtrResg1}</td>
+      <td className="militar">${escapeHtml(abtrResg1)}</td>
       <td className="rubrica">${abtrResg1 ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
       <td className="funcao">Socorrista 1</td>
-      <td className="militar">${asuSoc1}</td>
+      <td className="militar">${escapeHtml(asuSoc1)}</td>
       <td className="rubrica">${asuSoc1 ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
     </tr>
     <tr>
       <td className="funcao">Resgatista 2</td>
-      <td className="militar">${abtrResg2}</td>
+      <td className="militar">${escapeHtml(abtrResg2)}</td>
       <td className="rubrica">${abtrResg2 ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
       <td className="funcao">Socorrista 2</td>
-      <td className="militar">${asuSoc2}</td>
+      <td className="militar">${escapeHtml(asuSoc2)}</td>
       <td className="rubrica">${asuSoc2 ? '<span class="red-signed">(ASSINADO DIGITALMENTE)</span>' : ''}</td>
     </tr>
   </tbody>
@@ -872,9 +873,9 @@ const ExportSection: React.FC<Props> = ({
 
 <!-- Observações Específicas -->
 <div className="obs-title">OBSERVAÇÕES ESPECÍFICAS PARA O CHEFE DE SOCORRO</div>
-<div className="obs-box">${observacoesChefe || ''}</div>
+<div className="obs-box">${escapeHtml(observacoesChefe || '')}</div>
 
-<div className="data-local">${tenantSettings?.city_name || 'Araquari'}, ${formatFullDay(d)} de ${d.getFullYear()}.</div>
+<div className="data-local">${escapeHtml(tenantSettings?.city_name || 'Araquari')}, ${formatFullDay(d)} de ${d.getFullYear()}.</div>
 
 <!-- Assinaturas -->
 <table className="signatures-table">

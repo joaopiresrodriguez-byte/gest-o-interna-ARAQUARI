@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Personnel, Vacation, B1Course, RankHistory, DisciplinaryRecord } from '../../services/types';
 import { formatLocalDate } from '../../utils/dateUtils';
+import { escapeHtml } from '../../utils/escapeHtml';
 import { toast } from 'sonner';
 import { supabase } from '../../services/supabase';
 
@@ -806,7 +807,7 @@ export const ExtratoEfetivoB1: React.FC<ExtratoEfetivoProps> = ({
     <div class="header-titles">
       <h1>ESTADO DE SANTA CATARINA — CORPO DE BOMBEIROS MILITAR</h1>
       <h2>16º BBM / 2º PELOTÃO — ARAQUARI</h2>
-      <h3>EXTRATO DE DADOS DO EFETIVO (${tipoEfetivo === 'TODOS' ? 'BM e BC' : tipoEfetivo})</h3>
+      <h3>EXTRATO DE DADOS DO EFETIVO (${escapeHtml(tipoEfetivo === 'TODOS' ? 'BM e BC' : tipoEfetivo)})</h3>
     </div>
     <div class="meta-tag">
       <span class="badge-tipo">TOTAL: ${efetivoFinal.length} EFETIVOS</span><br>
@@ -821,7 +822,7 @@ export const ExtratoEfetivoB1: React.FC<ExtratoEfetivoProps> = ({
     <thead>
       <tr>
         <th style="width: 25px; text-align: center;">#</th>
-        ${camposAtivos.map(c => `<th>${c.label}</th>`).join('')}
+        ${camposAtivos.map(c => `<th>${escapeHtml(c.label)}</th>`).join('')}
       </tr>
     </thead>
     <tbody>
@@ -833,7 +834,7 @@ export const ExtratoEfetivoB1: React.FC<ExtratoEfetivoProps> = ({
           ${camposAtivos
             .map(c => {
               const val = c.extrair(p, objetoExtras);
-              return `<td>${val}</td>`;
+              return `<td>${escapeHtml(val)}</td>`;
             })
             .join('')}
         </tr>`
@@ -851,10 +852,10 @@ export const ExtratoEfetivoB1: React.FC<ExtratoEfetivoProps> = ({
       <div class="dossie-card">
         <div class="dossie-header">
           <div class="dossie-nome">
-            #${idx + 1} — ${p.graduation || p.rank || ''} ${p.name}
-            ${p.war_name ? `<span style="color:#64748b; font-weight:normal;"> (${p.war_name})</span>` : ''}
+            #${idx + 1} — ${escapeHtml(p.graduation || p.rank || '')} ${escapeHtml(p.name)}
+            ${p.war_name ? `<span style="color:#64748b; font-weight:normal;"> (${escapeHtml(p.war_name)})</span>` : ''}
           </div>
-          <span class="badge-tipo">${p.type === 'BC' ? 'BC' : 'BM'} · ${p.status || 'Ativo'}</span>
+          <span class="badge-tipo">${p.type === 'BC' ? 'BC' : 'BM'} · ${escapeHtml(p.status || 'Ativo')}</span>
         </div>
         <div class="grid-dossie">
           ${camposAtivos
@@ -862,8 +863,8 @@ export const ExtratoEfetivoB1: React.FC<ExtratoEfetivoProps> = ({
               const val = c.extrair(p, objetoExtras);
               return `
             <div class="dossie-item">
-              <span class="dossie-label">${c.label}</span>
-              <div class="dossie-value">${val}</div>
+              <span class="dossie-label">${escapeHtml(c.label)}</span>
+              <div class="dossie-value">${escapeHtml(val)}</div>
             </div>`;
             })
             .join('')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Vehicle, LocalEquipamento } from '../../services/types';
+import { escapeHtml } from '../../utils/escapeHtml';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -137,7 +138,7 @@ const ExtratoB4: React.FC<ExtratoB4Props> = ({ local, items, onClose }) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8" />
-        <title>Extrato B4 — ${local.nome}</title>
+        <title>Extrato B4 — ${escapeHtml(local.nome)}</title>
         <style>
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: Arial, sans-serif; padding: 20px; color: #1a1a1a; }

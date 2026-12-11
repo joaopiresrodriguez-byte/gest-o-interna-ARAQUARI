@@ -47,9 +47,63 @@ function gerarToken(): string {
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-internal-secret',
     'Content-Type': 'application/json',
   };
+}
+
+// ── Auth P0 (dual-mode): manager p/ ações admin; segredo interno p/ cron ──────
+// EDGE_AUTH_MODE=legacy (rollback) | dual (padrão: anon só nas ações de sistema)
+// | enforce (sem anon). `verify_jwt` ligado não basta: a anon key é JWT válido.
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
+const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
+const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
+const ADMIN_ACTIONS = new Set(['abrir_ciclo_manual', 'enviar_links', 'buscar_tokens', 'notificar_selecionados', 'rodar_motor_selecao']);
+const SYSTEM_ACTIONS = new Set(['abrir_ciclo_dia15', 'abrir_ciclo_dia20', 'auto', 'encerrar_ciclo_dia26']);
+
+async function authorizeBC(req: Request, acao: string): Promise<{ ok: true } | { ok: false; response: Response }> {
+  const deny = (status: number, msg: string) => ({
+    ok: false as const,
+    response: new Response(JSON.stringify({ ok: false, error: msg }), { status, headers: corsHeaders() }),
+  });
+  if (AUTH_MODE === 'legacy') return { ok: true };
+
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const internalHeader = req.headers.get('x-internal-secret') || '';
+  if ((INTERNAL_SECRET && internalHeader === INTERNAL_SECRET) || (SUPABASE_KEY && bearer === SUPABASE_KEY)) {
+    return { ok: true };
+  }
+
+  let isAdmin = false;
+  let userOk = false;
+  if (bearer && bearer !== ANON_KEY) {
+    try {
+      const userClient = createClient(SUPABASE_URL, ANON_KEY || SUPABASE_KEY);
+      const { data: u } = await userClient.auth.getUser(bearer);
+      if (u?.user) {
+        const svc = createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { data: p } = await svc
+          .from('profiles')
+          .select('status, is_manager, is_super_admin')
+          .eq('id', u.user.id)
+          .maybeSingle();
+        userOk = p?.status === 'ativo';
+        isAdmin = userOk && !!(p?.is_manager || p?.is_super_admin);
+      }
+    } catch (_) { /* cai no deny abaixo */ }
+  }
+
+  if (isAdmin) return { ok: true };
+  if (SYSTEM_ACTIONS.has(acao) && AUTH_MODE === 'dual' && bearer && bearer === ANON_KEY) {
+    console.warn(`[BC][auth] anon legado aceito em dual-mode para ação de sistema "${acao}" — migrar o cron p/ INTERNAL_CRON_SECRET.`);
+    return { ok: true };
+  }
+  return deny(
+    userOk ? 403 : 401,
+    ADMIN_ACTIONS.has(acao)
+      ? 'Ação restrita a gestor (manager/super_admin) autenticado.'
+      : 'Chamada não autorizada para esta ação.',
+  );
 }
 
 // ── Calcular mês de referência seguinte ───────────────────────────────────────
@@ -130,6 +184,8 @@ serve(async (req) => {
     try { body = await req.json(); } catch (_) {}
 
     const acao = body.action || 'auto';
+    const auth = await authorizeBC(req, acao);
+    if (!auth.ok && 'response' in auth) return auth.response;
     const agora = new Date();
     const diaAtual = agora.getDate();
 

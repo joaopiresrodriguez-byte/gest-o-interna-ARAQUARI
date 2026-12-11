@@ -12,10 +12,9 @@ dist
 dist-ssr
 *.local
 
-# Environment variables (never commit these)
-.env
-.env.local
-.env.*.local
+# Environment variables (never commit these) — P0/F7-05: amplo, exceto .example
+.env*
+!.env.example
 
 # Editor directories and files
 .vscode/*

@@ -6,12 +6,26 @@
  * 2. Salve e implante como Web App (Implantar → Nova implantação → App da Web)
  * 3. Garanta acesso para "Qualquer um" (Anyone) e execute como "Eu"
  * 4. IMPORTANTE: Compartilhe TODAS as planilhas como Editor com a sua conta Google
- * 5. Configure a URL gerada no arquivo .env como VITE_GOOGLE_SHEETS_WEBHOOK_URL
+ * 5. Configure a URL gerada como secret APPS_SCRIPT_WEBHOOK_URL na Edge
+ *    Function apps-script-proxy (NÃO no frontend/.env público).
+ * 6. Em Propriedades do script, defina APPS_SCRIPT_SHARED_SECRET (mesmo valor
+ *    do secret da Edge). Sem ele, TODAS as ações são recusadas (P0/F4-01).
  */
 
-function doPost(e) {
+function jsonOut_(obj) {
+    return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function handlePayload_(payload) {
     try {
-        var payload = JSON.parse(e.postData.contents);
+        // P0/F4-01: segredo compartilhado obrigatório — só o proxy (Edge) conhece.
+        var expectedSecret = PropertiesService.getScriptProperties().getProperty('APPS_SCRIPT_SHARED_SECRET');
+        if (!expectedSecret) {
+            return jsonOut_({ success: false, error: 'APPS_SCRIPT_SHARED_SECRET não configurado no Apps Script.' });
+        }
+        if (!payload.secret || payload.secret !== expectedSecret) {
+            return jsonOut_({ success: false, error: 'unauthorized' });
+        }
         var action = payload.action || 'sync';
 
         // 1. AÇÃO: CRIAR NOVA PLANILHA NO DRIVE
@@ -197,7 +211,16 @@ function doPost(e) {
     }
 }
 
-function doGet() {
+function doPost(e) {
+    return handlePayload_(JSON.parse(e.postData.contents));
+}
+
+function doGet(e) {
+    // O proxy usa GET ?payload=... porque o redirect 302 do Apps Script
+    // preserva GET (POST viraria GET sem corpo).
+    if (e && e.parameter && e.parameter.payload) {
+        return handlePayload_(JSON.parse(e.parameter.payload));
+    }
     return ContentService
         .createTextOutput(JSON.stringify({ status: "ok", message: "Webhook ARAQUARI Ativo" }))
         .setMimeType(ContentService.MimeType.JSON);

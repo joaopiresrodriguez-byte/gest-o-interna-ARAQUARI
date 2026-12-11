@@ -10,6 +10,25 @@ const DEFAULT_ORG_ID = '00000000-0000-0000-0000-000000000001'
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
+// ── Auth P0 (dual-mode): só sistema — segredo interno ou service_role ─────────
+// O cron atual chama com a anon key; no dual ela ainda passa (com warn) e no
+// enforce só INTERNAL_CRON_SECRET/service_role entram.
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || ''
+const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || ''
+const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase()
+
+function authorizeSystem(req: Request): Response | null {
+  if (AUTH_MODE === 'legacy') return null
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
+  const internalHeader = req.headers.get('x-internal-secret') || ''
+  if ((INTERNAL_SECRET && internalHeader === INTERNAL_SECRET) || (SUPABASE_KEY && bearer === SUPABASE_KEY)) return null
+  if (AUTH_MODE === 'dual' && bearer && bearer === ANON_KEY) {
+    console.warn('[notificar-b4][auth] anon legado aceito em dual-mode — migrar o cron p/ INTERNAL_CRON_SECRET.')
+    return null
+  }
+  return new Response(JSON.stringify({ ok: false, error: 'Não autorizado.' }), { status: 401, headers: { 'Content-Type': 'application/json' } })
+}
+
 async function enviarWhatsApp(numero: string, mensagem: string) {
   if (!Z_INSTANCE || !Z_TOKEN || !numero) {
     console.error('Z_API credentials or phone not configured');
@@ -33,7 +52,9 @@ async function enviarWhatsApp(numero: string, mensagem: string) {
   console.log('Z-API Response ->', phone, resp.status, resJson);
 }
 
-serve(async (_req) => {
+serve(async (req) => {
+  const denied = authorizeSystem(req)
+  if (denied) return denied
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 

@@ -1,7 +1,58 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SHEET_ID = Deno.env.get('GOOGLE_SHEET_ID') || '';
 const SERVICE_ACCOUNT = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_KEY') || '';
+
+// ── Auth P0 (dual-mode): usuário ativo ou segredo interno; anon só no dual ────
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
+const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
+
+async function authorizeSync(req: Request) {
+  const deny = (status: number, msg: string) => ({
+    ok: false as const,
+    response: new Response(JSON.stringify({ ok: false, error: msg }), { status, headers: { 'Content-Type': 'application/json' } }),
+  });
+  if (AUTH_MODE === 'legacy') return { ok: true as const, kind: 'legacy' as const };
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const internalHeader = req.headers.get('x-internal-secret') || '';
+  if ((INTERNAL_SECRET && internalHeader === INTERNAL_SECRET) || (SERVICE_ROLE_KEY && bearer === SERVICE_ROLE_KEY)) {
+    return { ok: true as const, kind: 'internal' as const };
+  }
+  if (bearer && bearer !== ANON_KEY) {
+    try {
+      const userClient = createClient(SUPABASE_URL, ANON_KEY || SERVICE_ROLE_KEY);
+      const { data: u } = await userClient.auth.getUser(bearer);
+      if (u?.user) {
+        const svc = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+        const { data: p } = await svc
+          .from('profiles')
+          .select('status, organization_id, is_super_admin')
+          .eq('id', u.user.id)
+          .maybeSingle();
+        if (p?.status === 'ativo') {
+          return { ok: true as const, kind: 'user' as const, orgId: p.organization_id as string | null, isSuper: !!p.is_super_admin };
+        }
+        return deny(403, 'Usuário pendente/inativo não pode sincronizar.');
+      }
+    } catch (_) { /* cai no deny/legado abaixo */ }
+  }
+  if (AUTH_MODE === 'dual' && bearer && bearer === ANON_KEY) {
+    console.warn('[sync-sheets][auth] anon legado aceito em dual-mode — migrar chamadores p/ sessão do usuário.');
+    return { ok: true as const, kind: 'legacy-anon' as const };
+  }
+  return deny(401, 'Não autorizado.');
+}
+
+async function okOrThrow(res: Response, ctx: string): Promise<void> {
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`${ctx}: HTTP ${res.status} ${body.slice(0, 300)}`);
+  }
+}
 
 async function getAccessToken(): Promise<string> {
   if (!SERVICE_ACCOUNT) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY não configurado');
@@ -82,6 +133,7 @@ async function buscarLinhaNoSheet(
     }
   );
 
+  await okOrThrow(res, 'buscarLinhaNoSheet');
   const data = await res.json();
   const valores: string[][] = data.values || [];
 
@@ -118,6 +170,20 @@ async function updateSheetRow(token: string, aba: string, linhaSheet: number, ro
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ values: [row] }),
+    }
+  );
+}
+
+async function clearSheetRow(token: string, aba: string, linhaSheet: number) {
+  return await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${aba}!A${linhaSheet}:Z${linhaSheet}:clear`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
     }
   );
 }
@@ -199,34 +265,70 @@ const TABELA_CONFIG: Record<string, { aba: string; mapeamento: (record: any) => 
 
 serve(async (req) => {
   try {
-    const payload = await req.json();
-    const { type, table, record, sheetId } = payload;
-    const targetSheetId = sheetId || SHEET_ID;
+    const auth = await authorizeSync(req);
+    if (!auth.ok && 'response' in auth) return auth.response;
+
+    const payload = await req.json().catch(() => ({}));
+    const { type, table, record, action, keyValue } = payload;
+
+    if (auth.kind === 'user' && record?.organization_id && !auth.isSuper && record.organization_id !== auth.orgId) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Registro de outra organização.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
 
     const config = TABELA_CONFIG[table];
     if (!config) {
-      return new Response(JSON.stringify({ ok: true, skipped: true, reason: `Tabela ${table} não possui webhook configurado.` }), { headers: { 'Content-Type': 'application/json' } });
+      return new Response(
+        JSON.stringify({ ok: false, skipped: true, error: `Tabela ${table} não possui webhook configurado.` }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
     }
 
     const token = await getAccessToken();
+
+    if (action === 'delete' || type === 'DELETE') {
+      const alvo = String(keyValue ?? record?.id ?? '');
+      if (!alvo) {
+        return new Response(JSON.stringify({ ok: false, error: 'delete sem keyValue/record.id.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+      }
+      const linhaSheet = await buscarLinhaNoSheet(token, config.aba, alvo);
+      if (linhaSheet) await okOrThrow(await clearSheetRow(token, config.aba, linhaSheet), 'clearSheetRow');
+      return new Response(JSON.stringify({ ok: true, table, type: 'DELETE', deleted: !!linhaSheet }), { headers: { 'Content-Type': 'application/json' } });
+    }
+
+    if (!record?.id) {
+      return new Response(JSON.stringify({ ok: false, error: 'record.id obrigatório.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    }
+
+    // O scheduler envia {table, record} sem `type` p/ registro já existente: tratar como UPDATE.
+    const effectiveType = type || 'UPDATE';
     const linhaData = config.mapeamento(record);
 
-    // BLOCO A — ATUALIZAR EDGE FUNCTION PARA TRATAR UPDATE
-    if (type === 'INSERT') {
-      await appendToSheet(token, config.aba, [linhaData]);
-    }
-
-    if (type === 'UPDATE') {
-      const linhaSheet = await buscarLinhaNoSheet(token, config.aba, String(record.id));
-
-      if (linhaSheet) {
-        await updateSheetRow(token, config.aba, linhaSheet, linhaData);
+    if (effectiveType === 'INSERT') {
+      // Idempotência: retry de INSERT (webhook/scheduler) atualiza a linha existente em vez de duplicar.
+      const linhaExistente = await buscarLinhaNoSheet(token, config.aba, String(record.id));
+      if (linhaExistente) {
+        await okOrThrow(await updateSheetRow(token, config.aba, linhaExistente, linhaData), 'updateSheetRow');
       } else {
-        await appendToSheet(token, config.aba, [linhaData]);
+        await okOrThrow(await appendToSheet(token, config.aba, [linhaData]), 'appendToSheet');
       }
+    } else if (effectiveType === 'UPDATE') {
+      const linhaSheet = await buscarLinhaNoSheet(token, config.aba, String(record.id));
+      if (linhaSheet) {
+        await okOrThrow(await updateSheetRow(token, config.aba, linhaSheet, linhaData), 'updateSheetRow');
+      } else {
+        await okOrThrow(await appendToSheet(token, config.aba, [linhaData]), 'appendToSheet');
+      }
+    } else {
+      return new Response(
+        JSON.stringify({ ok: false, error: `type não suportado: ${effectiveType}` }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
     }
 
-    return new Response(JSON.stringify({ ok: true, table, type }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ ok: true, table, type: effectiveType }), { headers: { 'Content-Type': 'application/json' } });
   } catch (err: any) {
     return new Response(JSON.stringify({ ok: false, error: err.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }

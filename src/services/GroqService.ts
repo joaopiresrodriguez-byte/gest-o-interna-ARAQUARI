@@ -1,5 +1,4 @@
 
-import Groq from "groq-sdk";
 import { SearchService } from "./SearchService";
 import { extrairTextoPDF, validarPDF } from "./pdfExtractor";
 
@@ -16,11 +15,6 @@ export interface AnalysisInput {
 export interface ChatMessage {
     role: 'user' | 'model';
     content: string;
-}
-
-const getApiKey = () => {
-    const localKey = localStorage.getItem("MANUAL_GROQ_KEY");
-    return localKey || "";
 }
 
 type AiRequestContext = {
@@ -101,7 +95,7 @@ const groq = {
                                     'Recurso de IA bloqueado ou limite mensal do plano atingido.'
                                 );
                             }
-                            console.warn('[GroqService] ai-gateway indisponível, acionando fallback client-side:', error.message);
+                            throw new Error('Serviço de IA (ai-gateway) indisponível no momento. Tente novamente em instantes.');
                         }
                     }
                 } catch (gwErr: any) {
@@ -117,45 +111,10 @@ const groq = {
                     ) {
                         throw gwErr;
                     }
-                    console.warn('[GroqService] Fallback para Groq client-side:', msg);
+                    console.warn('[GroqService] ai-gateway indisponível:', msg);
                 }
 
-                const apiKey = getApiKey();
-                if (!apiKey) {
-                    throw new Error('Chave de IA (Groq) não configurada no servidor nem nas configurações locais.');
-                }
-
-                const client = new Groq({ apiKey, dangerouslyAllowBrowser: true });
-                const completion = await client.chat.completions.create({
-                    model: params.model || 'llama-3.3-70b-versatile',
-                    temperature: params.temperature ?? 0.2,
-                    max_tokens: params.max_tokens ?? 3000,
-                    messages: messages as any,
-                });
-
-                try {
-                    const { supabase } = await import('./supabase');
-                    const { data: { user } } = await supabase.auth.getUser();
-                    if (user) {
-                        const { data: prof } = await supabase
-                            .from('profiles')
-                            .select('organization_id')
-                            .eq('id', user.id)
-                            .maybeSingle();
-                        if (prof?.organization_id) {
-                            await supabase.from('ai_usage_logs').insert({
-                                organization_id: prof.organization_id,
-                                user_id: user.id,
-                                feature: ctx.feature || 'ssci_chat',
-                                tokens_estimate: (completion as any)?.usage?.total_tokens || 500,
-                            });
-                        }
-                    }
-                } catch {
-                    // Log best-effort em modo fallback
-                }
-
-                return completion;
+                throw new Error('Serviço de IA disponível apenas via ai-gateway com sessão ativa. Faça login novamente.');
             }
         }
     }

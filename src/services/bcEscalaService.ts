@@ -412,11 +412,13 @@ export const bcEscalaService = {
       const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout para processar todos os envios
 
       // Tenta primeiro abrir_ciclo_manual (garante ciclo, tokens e envio)
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY;
       const resp = await fetch(edgeUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          'Authorization': `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ action: 'abrir_ciclo_manual', mesRef }),
         signal: controller.signal,
@@ -1157,7 +1159,7 @@ export const bcEscalaService = {
     // 4. Agrupar selecionados por bombeiro e disparar notificação por e-mail com as datas e link do calendário
     let emailsEnviados = 0;
     try {
-      const webhookUrl = import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK_URL;
+      // P0/F4-01: e-mail via Edge apps-script-proxy (URL/segredo só no servidor).
       const baseUrl = window.location.origin;
       const linkPublico = `${baseUrl}/escala-publica?mes=${mesRef}`;
 
@@ -1243,23 +1245,23 @@ Comando 3º/1ª/7ºBBM - Araquari/SC`;
           </div>
         `;
 
-        if (webhookUrl) {
-          try {
-            await fetch(webhookUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'sendEmail',
-                recipient: militar.email,
-                subject,
-                body,
-                htmlBody,
-              }),
-            });
+        try {
+          const { data: mailData, error: mailError } = await supabase.functions.invoke('apps-script-proxy', {
+            body: {
+              action: 'sendEmail',
+              recipient: militar.email,
+              subject,
+              body,
+              htmlBody,
+            },
+          });
+          if (!mailError && mailData?.success) {
             emailsEnviados++;
-          } catch (mailErr) {
-            console.warn(`Falha ao disparar webhook para ${militar.email}:`, mailErr);
+          } else {
+            console.warn(`Falha ao enviar e-mail para ${militar.email}:`, mailError?.message || mailData?.error || 'resposta sem success');
           }
+        } catch (mailErr) {
+          console.warn(`Falha ao disparar webhook para ${militar.email}:`, mailErr);
         }
       }
     } catch (e) {

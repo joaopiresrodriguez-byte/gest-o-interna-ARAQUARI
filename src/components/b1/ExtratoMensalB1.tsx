@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Personnel, Vacation, ServiceSwap, Escala } from '../../services/types';
 import { formatLocalDate } from '../../utils/dateUtils';
+import { escapeHtml } from '../../utils/escapeHtml';
 import { supabase } from '../../services/supabase';
 import { ScaleAdjustmentService } from '../../services/scaleAdjustmentService';
 import { toast } from 'sonner';
@@ -448,12 +449,12 @@ export const ExtratoMensalB1: React.FC<Props> = ({ personnelList, vacations, esc
                     <tbody>
                         ${extratoItens.map(item => `
                             <tr>
-                                <td><b>${item.categoria}</b></td>
-                                <td>${item.militarNome}</td>
-                                <td>${item.militarMatricula}</td>
-                                <td>${item.detalhes}</td>
-                                <td>${item.periodoOuData}</td>
-                                <td><span class="badge badge-${item.statusSigrh === 'Concluído' ? 'concluido' : (item.statusSigrh === 'Em Andamento' ? 'andamento' : 'pendente')}">${item.statusSigrh}</span></td>
+                                <td><b>${escapeHtml(item.categoria)}</b></td>
+                                <td>${escapeHtml(item.militarNome)}</td>
+                                <td>${escapeHtml(item.militarMatricula)}</td>
+                                <td>${escapeHtml(item.detalhes)}</td>
+                                <td>${escapeHtml(item.periodoOuData)}</td>
+                                <td><span class="badge badge-${item.statusSigrh === 'Concluído' ? 'concluido' : (item.statusSigrh === 'Em Andamento' ? 'andamento' : 'pendente')}">${escapeHtml(item.statusSigrh)}</span></td>
                             </tr>
                         `).join('')}
                     </tbody>

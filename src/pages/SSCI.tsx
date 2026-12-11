@@ -23,7 +23,6 @@ const SSCI: React.FC = () => {
     const [toastMsg, setToastMsg] = useState('');
     const [toastType, setToastType] = useState<'success' | 'error'>('success');
     const [showSettings, setShowSettings] = useState(false);
-    const [settingsGroq, setSettingsGroq] = useState(localStorage.getItem('MANUAL_GROQ_KEY') || '');
     const [settingsGoogle, setSettingsGoogle] = useState(localStorage.getItem('MANUAL_GOOGLE_KEY') || '');
     const [settingsEngine, setSettingsEngine] = useState(localStorage.getItem('MANUAL_SEARCH_ENGINE_ID') || '');
 
@@ -313,10 +312,6 @@ const SSCI: React.FC = () => {
                         </div>
                         <div className="p-6 space-y-5">
                             <div>
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Groq API Key</label>
-                                <input type="password" value={settingsGroq} onChange={e => setSettingsGroq(e.target.value)} className="w-full h-11 border rounded-xl px-4 bg-stone-50 text-sm" placeholder="gsk_..." />
-                            </div>
-                            <div>
                                 <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Google Search API Key</label>
                                 <input type="password" value={settingsGoogle} onChange={e => setSettingsGoogle(e.target.value)} className="w-full h-11 border rounded-xl px-4 bg-stone-50 text-sm" placeholder="AIza..." />
                             </div>
@@ -325,7 +320,7 @@ const SSCI: React.FC = () => {
                                 <input type="text" value={settingsEngine} onChange={e => setSettingsEngine(e.target.value)} className="w-full h-11 border rounded-xl px-4 bg-stone-50 text-sm" placeholder="Ex: abc123..." />
                             </div>
                             <button onClick={() => {
-                                if (settingsGroq) localStorage.setItem('MANUAL_GROQ_KEY', settingsGroq);
+                                localStorage.removeItem('MANUAL_GROQ_KEY'); // P0/F5-03: IA só via ai-gateway; chave local removida
                                 if (settingsGoogle) localStorage.setItem('MANUAL_GOOGLE_KEY', settingsGoogle);
                                 if (settingsEngine) localStorage.setItem('MANUAL_SEARCH_ENGINE_ID', settingsEngine);
                                 setShowSettings(false);
@@ -349,7 +344,7 @@ const SSCI: React.FC = () => {
                     <p className="text-xs text-gray-400 font-medium">Análise Estratégica & Inteligência Normativa</p>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                    {(profile?.is_super_admin || organization?.slug === 'cbmsc-araquari') && (
+                    {(profile?.is_super_admin || profile?.is_manager) && (
                         <button onClick={() => setShowSettings(true)} className="p-2 bg-white/10 border border-white/15 rounded-lg text-gray-300 hover:text-white hover:bg-white/20 transition-all" title="Configurações de API">
                             <span className="material-symbols-outlined text-[18px] sm:text-[20px]">settings</span>
                         </button>

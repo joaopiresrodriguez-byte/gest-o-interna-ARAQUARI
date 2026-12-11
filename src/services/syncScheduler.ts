@@ -50,11 +50,17 @@ async function callEdgeFunction(
     payload: Record<string, unknown>,
 ): Promise<{ ok: boolean; error?: string }> {
     try {
+        // P0: usa o JWT do usuário logado (Edge exige usuário ativo); anon só como legado dual-mode.
+        let accessToken: string = SUPABASE_ANON;
+        try {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session?.access_token) accessToken = data.session.access_token;
+        } catch { /* mantém anon legado */ }
         const res = await fetch(url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${SUPABASE_ANON}`,
+                'Authorization': `Bearer ${accessToken}`,
             },
             body: JSON.stringify(payload),
         });

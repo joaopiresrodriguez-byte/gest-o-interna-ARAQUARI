@@ -5,6 +5,26 @@ const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || '';
 const Z_TOKEN = Deno.env.get('Z_API_TOKEN') || '';
 const Z_CLIENT = Deno.env.get('Z_API_CLIENT_TOKEN') || '';
 
+// ── Auth P0 (dual-mode): só sistema — segredo interno ou service_role ─────────
+// O cron atual chama com a anon key; no dual ela ainda passa (com warn) e no
+// enforce só INTERNAL_CRON_SECRET/service_role entram.
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
+const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
+
+function authorizeSystem(req: Request): Response | null {
+  if (AUTH_MODE === 'legacy') return null;
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const internalHeader = req.headers.get('x-internal-secret') || '';
+  if ((INTERNAL_SECRET && internalHeader === INTERNAL_SECRET) || (SERVICE_ROLE_KEY && bearer === SERVICE_ROLE_KEY)) return null;
+  if (AUTH_MODE === 'dual' && bearer && bearer === ANON_KEY) {
+    console.warn('[daily-risk-digest][auth] anon legado aceito em dual-mode — migrar o cron p/ INTERNAL_CRON_SECRET.');
+    return null;
+  }
+  return new Response(JSON.stringify({ ok: false, error: 'Não autorizado.' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+}
+
 async function sendWhatsApp(phone: string, message: string) {
   if (!Z_INSTANCE || !Z_TOKEN || !phone) return false;
   let num = phone.replace(/\D/g, '');
@@ -26,7 +46,9 @@ async function sendWhatsApp(phone: string, message: string) {
  * Varre organizações ativas (Pro/Enterprise/Lifetime) e envia resumo de riscos no WhatsApp do gestor:
  * CNH vencendo em 30 dias, Viaturas baixadas e Pendências B4 em aberto.
  */
-serve(async () => {
+serve(async (req) => {
+  const denied = authorizeSystem(req);
+  if (denied) return denied;
   try {
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') || '',

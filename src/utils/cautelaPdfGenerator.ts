@@ -1,4 +1,5 @@
 import { Cautela } from '../services/types';
+import { escapeHtml } from './escapeHtml';
 
 export const imprimirDocumentoCautela = (cautela: Cautela) => {
   const printWindow = window.open('', '_blank');
@@ -38,7 +39,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
     <html lang="pt-BR">
     <head>
       <meta charset="UTF-8">
-      <title>Termo de Cautela - ${cautela.numero_cautela}</title>
+      <title>Termo de Cautela - ${escapeHtml(cautela.numero_cautela)}</title>
       <style>
         @page { size: A4; margin: 15mm; }
         body {
@@ -187,7 +188,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
 
       <div class="doc-title" style="text-align: center; margin: 15px 0;">
         <div style="font-size: 16px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 1px;">TERMO DE CAUTELA</div>
-        <div class="badge-numero" style="margin-top: 6px;">Nº ${cautela.numero_cautela}</div>
+        <div class="badge-numero" style="margin-top: 6px;">Nº ${escapeHtml(cautela.numero_cautela)}</div>
       </div>
 
       <div class="grid-section">
@@ -195,11 +196,11 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           <div class="box-title">1. Dados do Item Cautelado</div>
           <div class="field">
             <div class="label">Item / Equipamento / Viatura</div>
-            <div class="value">${cautela.item_nome}</div>
+            <div class="value">${escapeHtml(cautela.item_nome)}</div>
           </div>
           <div class="field">
             <div class="label">Tipo de Item</div>
-            <div class="value">${cautela.tipo_item.toUpperCase()}</div>
+            <div class="value">${escapeHtml(cautela.tipo_item.toUpperCase())}</div>
           </div>
         </div>
 
@@ -207,19 +208,19 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           <div class="box-title">2. Responsáveis pelo Empréstimo</div>
           <div class="field">
             <div class="label">Nome do Solicitante Responsável</div>
-            <div class="value">${cautela.solicitante}</div>
+            <div class="value">${escapeHtml(cautela.solicitante)}</div>
           </div>
           <div class="field">
             <div class="label">MTCL ou CPF</div>
-            <div class="value">${cautela.matricula_solicitante || '—'}</div>
+            <div class="value">${escapeHtml(cautela.matricula_solicitante || '—')}</div>
           </div>
           <div class="field" style="margin-top: 8px; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
             <div class="label">Quem está Retirando</div>
-            <div class="value">${cautela.retirado_por}</div>
+            <div class="value">${escapeHtml(cautela.retirado_por)}</div>
           </div>
           <div class="field">
             <div class="label">MTCL ou CPF</div>
-            <div class="value">${cautela.mtcl_cpf_retirada || '—'}</div>
+            <div class="value">${escapeHtml(cautela.mtcl_cpf_retirada || '—')}</div>
           </div>
         </div>
 
@@ -227,11 +228,11 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           <div class="box-title">3. Prazos do Empréstimo</div>
           <div class="field">
             <div class="label">Data de Retirada</div>
-            <div class="value">${formatarData(cautela.data_retirada)}</div>
+            <div class="value">${escapeHtml(formatarData(cautela.data_retirada))}</div>
           </div>
           <div class="field">
             <div class="label">Data Prevista de Devolução</div>
-            <div class="value">${formatarData(cautela.data_prevista_devolucao)}</div>
+            <div class="value">${escapeHtml(formatarData(cautela.data_prevista_devolucao))}</div>
           </div>
         </div>
 
@@ -240,17 +241,17 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           <div class="field">
             <div class="label">Status da Cautela</div>
             <div class="value" style="color: ${cautela.status === 'ativo' ? '#b91c1c' : cautela.status === 'devolvido' ? '#15803d' : '#64748b'}">
-              ${cautela.status.toUpperCase()}
+              ${escapeHtml(cautela.status.toUpperCase())}
             </div>
           </div>
           ${cautela.data_devolucao_real ? `
             <div class="field">
               <div class="label">Data Real de Devolução</div>
-              <div class="value">${formatarData(cautela.data_devolucao_real)}</div>
+              <div class="value">${escapeHtml(formatarData(cautela.data_devolucao_real))}</div>
             </div>
             <div class="field">
               <div class="label">Condição no Retorno</div>
-              <div class="value">${getCondicaoLabel(cautela.condicao_devolucao)}</div>
+              <div class="value">${escapeHtml(getCondicaoLabel(cautela.condicao_devolucao))}</div>
             </div>
           ` : ''}
         </div>
@@ -258,35 +259,35 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
         ${cautela.conferencia_retirada ? `
           <div class="box box-full">
             <div class="box-title">Conferência do Item na Retirada</div>
-            <div class="value" style="font-weight: 500;">${cautela.conferencia_retirada}</div>
+            <div class="value" style="font-weight: 500;">${escapeHtml(cautela.conferencia_retirada)}</div>
           </div>
         ` : ''}
 
         ${cautela.conferencia_devolucao ? `
           <div class="box box-full">
             <div class="box-title">Conferência do Item na Devolução</div>
-            <div class="value" style="font-weight: 500;">${cautela.conferencia_devolucao}</div>
+            <div class="value" style="font-weight: 500;">${escapeHtml(cautela.conferencia_devolucao)}</div>
           </div>
         ` : ''}
 
         ${cautela.observacoes ? `
           <div class="box box-full">
             <div class="box-title">Observações da Retirada</div>
-            <div class="value" style="font-weight: 500;">${cautela.observacoes}</div>
+            <div class="value" style="font-weight: 500;">${escapeHtml(cautela.observacoes)}</div>
           </div>
         ` : ''}
 
         ${cautela.observacoes_devolucao ? `
           <div class="box box-full">
             <div class="box-title">Observações da Devolução</div>
-            <div class="value" style="font-weight: 500;">${cautela.observacoes_devolucao}</div>
+            <div class="value" style="font-weight: 500;">${escapeHtml(cautela.observacoes_devolucao)}</div>
           </div>
         ` : ''}
 
         ${cautela.motivo_cancelamento ? `
           <div class="box box-full" style="border-color: #fca5a5; background: #fef2f2;">
             <div class="box-title" style="color: #991b1b;">Motivo do Cancelamento</div>
-            <div class="value" style="color: #991b1b; font-weight: 600;">${cautela.motivo_cancelamento}</div>
+            <div class="value" style="color: #991b1b; font-weight: 600;">${escapeHtml(cautela.motivo_cancelamento)}</div>
           </div>
         ` : ''}
       </div>
@@ -297,7 +298,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
 
       <div class="signatures">
         <div>
-          <div class="sig-line">${cautela.retirado_por}</div>
+          <div class="sig-line">${escapeHtml(cautela.retirado_por)}</div>
           <div class="sig-sub">Quem Retirou / Solicitante</div>
         </div>
         <div>

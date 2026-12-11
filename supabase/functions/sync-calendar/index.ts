@@ -1,7 +1,50 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const CALENDAR_ID = Deno.env.get('GOOGLE_CALENDAR_ID') || '16_22chsocorrista@cbm.sc.gov.br';
 const SERVICE_ACCOUNT = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_KEY') || '';
+
+// ── Auth P0 (dual-mode): usuário ativo ou segredo interno; anon só no dual ────
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
+const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
+const DEFAULT_ORG_ID = '00000000-0000-0000-0000-000000000001';
+
+async function authorizeSync(req: Request, corsHeaders: Record<string, string>) {
+  const deny = (status: number, msg: string) => ({
+    ok: false as const,
+    response: new Response(JSON.stringify({ ok: false, error: msg }), { status, headers: corsHeaders }),
+  });
+  if (AUTH_MODE === 'legacy') return { ok: true as const, kind: 'legacy' as const, orgId: null as string | null };
+  const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const internalHeader = req.headers.get('x-internal-secret') || '';
+  if ((INTERNAL_SECRET && internalHeader === INTERNAL_SECRET) || (SERVICE_ROLE_KEY && bearer === SERVICE_ROLE_KEY)) {
+    return { ok: true as const, kind: 'internal' as const, orgId: null as string | null };
+  }
+  if (bearer && bearer !== ANON_KEY) {
+    try {
+      const userClient = createClient(SUPABASE_URL, ANON_KEY || SERVICE_ROLE_KEY);
+      const { data: u } = await userClient.auth.getUser(bearer);
+      if (u?.user) {
+        const svc = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+        const { data: p } = await svc
+          .from('profiles')
+          .select('status, organization_id')
+          .eq('id', u.user.id)
+          .maybeSingle();
+        if (p?.status === 'ativo') return { ok: true as const, kind: 'user' as const, orgId: (p.organization_id as string | null) ?? null };
+        return deny(403, 'Usuário pendente/inativo não pode sincronizar.');
+      }
+    } catch (_) { /* cai no deny/legado abaixo */ }
+  }
+  if (AUTH_MODE === 'dual' && bearer && bearer === ANON_KEY) {
+    console.warn('[sync-calendar][auth] anon legado aceito em dual-mode — migrar chamadores p/ sessão do usuário.');
+    return { ok: true as const, kind: 'legacy-anon' as const, orgId: null as string | null };
+  }
+  return deny(401, 'Não autorizado.');
+}
 
 // ─── JWT / OAuth ──────────────────────────────────────────────────────────────
 
@@ -75,21 +118,29 @@ interface PersonnelItem {
 // ─── Helpers de Calendar ──────────────────────────────────────────────────────
 
 async function listEventsInRange(token: string, timeMin: string, timeMax: string): Promise<{ id: string; summary: string }[]> {
-  const params = new URLSearchParams({
-    timeMin,
-    timeMax,
-    maxResults: '300',
-    singleEvents: 'true',
-  });
+  const items: { id: string; summary: string }[] = [];
+  let pageToken = '';
+  for (let page = 0; page < 20; page++) {
+    const params = new URLSearchParams({
+      timeMin,
+      timeMax,
+      maxResults: '250',
+      singleEvents: 'true',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
 
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
-    { headers: { Authorization: `Bearer ${token}` } }
-  );
+    const res = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
 
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.items || []).map((e: any) => ({ id: e.id, summary: e.summary || '' }));
+    if (!res.ok) throw new Error(`listEventsInRange: HTTP ${res.status}`);
+    const data = await res.json();
+    for (const e of data.items || []) items.push({ id: e.id, summary: e.summary || '' });
+    pageToken = data.nextPageToken || '';
+    if (!pageToken) break;
+  }
+  return items;
 }
 
 async function deleteEvent(token: string, eventId: string): Promise<void> {
@@ -119,7 +170,7 @@ serve(async (req) => {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'POST',
-        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-internal-secret',
       },
     });
   }
@@ -127,9 +178,12 @@ serve(async (req) => {
   const corsHeaders = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
   try {
+    const auth = await authorizeSync(req, corsHeaders);
+    if (!auth.ok && 'response' in auth) return auth.response;
+
     const payload = await req.json();
-    const { action, escalas, personnel, calendarId } = payload;
-    const targetCalendarId = calendarId || CALENDAR_ID;
+    // calendarId do chamador é ignorado de propósito: o destino é sempre o calendário da env.
+    const { action, escalas, personnel } = payload;
 
     if (!SERVICE_ACCOUNT) {
       return new Response(
@@ -157,12 +211,14 @@ serve(async (req) => {
     if (Array.isArray(personnel) && personnel.length > 0) {
       populateMap(personnel);
     } else {
-      // Fallback: buscar direto no Supabase REST
-      const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
-      const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+      // Fallback via REST apenas com service_role e sempre filtrando a org do chamador
+      // (sem org conhecida — interno/legado — usa a matriz como padrão histórico).
+      const supabaseUrl = SUPABASE_URL;
+      const supabaseKey = SERVICE_ROLE_KEY;
       if (supabaseUrl && supabaseKey) {
         try {
-          const pRes = await fetch(`${supabaseUrl}/rest/v1/personnel?select=id,name,war_name,rank&status=eq.Ativo`, {
+          const orgFilter = auth.orgId || DEFAULT_ORG_ID;
+          const pRes = await fetch(`${supabaseUrl}/rest/v1/personnel?select=id,name,war_name,rank,status=eq.Ativo&organization_id=eq.${orgFilter}`, {
             headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
           });
           if (pRes.ok) {
@@ -186,12 +242,15 @@ serve(async (req) => {
       const firstDate = dates[0];
       const lastDate = dates[dates.length - 1];
 
-      // Deletar TODOS os eventos existentes no intervalo (incluindo os antigos "Escala: ID-0")
-      const existingEvents = await listEventsInRange(
+      // Apagar só eventos gerenciados pela integração (resumo de guarnição/escala),
+      // nunca eventos manuais do calendário no mesmo intervalo.
+      const isManaged = (summary: string) =>
+        summary.startsWith('🚒') || /guarnição|escala operacional/i.test(summary);
+      const existingEvents = (await listEventsInRange(
         token,
         `${firstDate}T00:00:00Z`,
         `${lastDate}T23:59:59Z`
-      );
+      )).filter(ev => isManaged(ev.summary));
 
       for (const ev of existingEvents) {
         await deleteEvent(token, ev.id);
@@ -199,6 +258,7 @@ serve(async (req) => {
 
       // Inserir eventos novos com os nomes dos militares
       let syncCount = 0;
+      let failures = 0;
       for (const esc of escList) {
         if (!esc.data) continue;
 
@@ -239,7 +299,14 @@ serve(async (req) => {
           transparency: 'transparent',
         });
 
-        if (ok) syncCount++;
+        if (ok) syncCount++; else failures++;
+      }
+
+      if (failures > 0) {
+        return new Response(
+          JSON.stringify({ ok: false, error: `${failures} evento(s) falharam ao criar no Google Calendar.`, synced: syncCount, deleted: existingEvents.length }),
+          { headers: corsHeaders }
+        );
       }
 
       return new Response(
