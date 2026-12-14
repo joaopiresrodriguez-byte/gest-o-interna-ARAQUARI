@@ -29,8 +29,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         return (
             <div className={`flex flex-col items-center justify-center py-8 gap-2 text-center ${className}`}>
                 <span className="material-symbols-outlined text-3xl text-gray-300">{icon}</span>
-                <p className="text-sm font-semibold text-gray-400">{title}</p>
-                {description && <p className="text-xs text-gray-400">{description}</p>}
+                <p className="text-sm font-semibold text-slate-500">{title}</p>
+                {description && <p className="text-xs text-slate-500">{description}</p>}
             </div>
         );
     }
@@ -49,7 +49,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <div className="space-y-1">
                 <h3 className="text-sm font-bold text-gray-600">{title}</h3>
                 {description && (
-                    <p className="text-xs text-gray-400 max-w-xs leading-relaxed">{description}</p>
+                    <p className="text-xs text-slate-500 max-w-xs leading-relaxed">{description}</p>
                 )}
             </div>
 

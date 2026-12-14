@@ -22,7 +22,7 @@ export const Card = React.memo<CardProps>(({
     noPadding = false
 }) => {
     const headerGradients = {
-        primary: 'from-rustic-brown to-[#4c2d27]',
+        primary: 'from-primary to-primary-dark',
         secondary: 'from-gray-700 to-gray-900',
         success: 'from-secondary-green to-green-700',
         info: 'from-blue-600 to-blue-800',
@@ -30,7 +30,7 @@ export const Card = React.memo<CardProps>(({
     };
 
     return (
-        <section className={`bg-white rounded-xl shadow-sm border border-rustic-border overflow-hidden ${className}`}>
+        <section className={`bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden ${className}`}>
             {title && (
                 <div className={`bg-gradient-to-r ${headerGradients[headerColor]} p-5 text-white flex items-center justify-between`}>
                     <h3 className="text-lg font-bold flex items-center gap-2">

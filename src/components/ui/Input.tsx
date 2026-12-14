@@ -26,7 +26,7 @@ export const Input = React.memo<InputProps>(({
     return (
         <div className={`flex flex-col gap-2 ${containerClassName}`}>
             {label && (
-                <label htmlFor={inputId} className="text-xs font-black uppercase text-rustic-brown/80 ml-1 tracking-wide">
+                <label htmlFor={inputId} className="text-xs font-black uppercase text-slate-500 ml-1 tracking-wide">
                     {label}
                 </label>
             )}
@@ -42,7 +42,7 @@ export const Input = React.memo<InputProps>(({
                     onChange={(e) => onChange(e.target.value)}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
-                    className={`w-full h-11 ${icon ? 'pl-11' : 'pl-4'} pr-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-rustic-border bg-white'
+                    className={`w-full h-11 ${icon ? 'pl-11' : 'pl-4'} pr-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-slate-200 bg-white'
                         } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-none transition-all duration-150 ${className}`}
                     {...props}
                 />
@@ -83,7 +83,7 @@ export const TextArea = React.memo<TextAreaProps>(({
     return (
         <div className={`flex flex-col gap-2 ${containerClassName}`}>
             {label && (
-                <label htmlFor={textAreaId} className="text-xs font-black uppercase text-rustic-brown/60 ml-1">
+                <label htmlFor={textAreaId} className="text-xs font-black uppercase text-slate-500 ml-1">
                     {label}
                 </label>
             )}
@@ -93,8 +93,8 @@ export const TextArea = React.memo<TextAreaProps>(({
                 onChange={(e) => onChange(e.target.value)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className={`w-full p-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-rustic-border bg-white'
-                    } text-sm focus:ring-2 focus:ring-primary/20 resize-none transition-all ${className}`}
+                className={`w-full p-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-slate-200 bg-white'
+                    } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-none resize-none transition-all ${className}`}
                 {...props}
             />
             {error && (

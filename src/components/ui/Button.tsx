@@ -26,7 +26,7 @@ export const Button = React.memo<ButtonProps>(({
     const baseClasses = 'inline-flex items-center justify-center gap-2 font-bold rounded-lg transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
     const variantClasses = {
-        primary: 'bg-primary text-white hover:brightness-110 active:scale-[0.97] shadow-md border-b-4 border-red-800 hover:shadow-lg',
+        primary: 'bg-primary text-white hover:brightness-110 active:scale-[0.97] shadow-md border-b-4 border-primary-dark hover:shadow-lg',
         secondary: 'bg-gray-600 text-white hover:bg-gray-700 active:scale-[0.97] shadow-md',
         success: 'bg-secondary-green text-white hover:bg-green-700 active:scale-[0.97] shadow-md',
         danger: 'bg-red-600 text-white hover:bg-red-700 active:scale-[0.97] shadow-md',

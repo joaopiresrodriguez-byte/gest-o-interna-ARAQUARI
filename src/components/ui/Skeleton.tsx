@@ -55,7 +55,7 @@ SkeletonText.displayName = 'SkeletonText';
 
 /* ─── Variante de card ─── */
 export const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' }) => (
-    <div className={`bg-white rounded-xl border border-rustic-border p-5 space-y-3 ${className}`} aria-hidden="true">
+    <div className={`bg-white rounded-xl border border-slate-200 p-5 space-y-3 ${className}`} aria-hidden="true">
         <div className="flex items-center gap-3">
             <Skeleton width="40px" height="40px" rounded="full" />
             <div className="flex-1 space-y-2">

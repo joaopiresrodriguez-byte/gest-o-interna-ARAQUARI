@@ -72,17 +72,17 @@ export const FormWindow: React.FC<FormWindowProps> = ({
   const innerContent = (
     <>
       {/* Header Fixo */}
-      <div className="shrink-0 px-6 py-4 border-b border-stone-200 bg-white flex items-center justify-between gap-4">
+      <div className="shrink-0 px-6 py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[22px]">{icon}</span>
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight truncate">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-stone-500 font-medium truncate">
+              <p className="text-xs text-slate-500 font-medium truncate">
                 {subtitle}
               </p>
             )}
@@ -93,7 +93,7 @@ export const FormWindow: React.FC<FormWindowProps> = ({
           onClick={() => !isSubmitting && onClose()}
           disabled={isSubmitting}
           aria-label="Fechar janela"
-          className="w-9 h-9 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+          className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
@@ -106,12 +106,12 @@ export const FormWindow: React.FC<FormWindowProps> = ({
 
       {/* Footer Fixo */}
       {!hideFooter && (
-        <div className="shrink-0 border-t border-stone-200 bg-stone-50 px-6 py-4 flex items-center justify-end gap-3">
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-6 py-4 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => !isSubmitting && onClose()}
             disabled={isSubmitting}
-            className="px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -137,7 +137,7 @@ export const FormWindow: React.FC<FormWindowProps> = ({
   const containerClasses =
     variant === 'drawer'
       ? `relative w-full ${widthClass} h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200`
-      : `relative w-full ${widthClass} max-h-[90vh] bg-white rounded-2xl shadow-2xl border border-stone-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200`;
+      : `relative w-full ${widthClass} max-h-[90vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200`;
 
   return (
     <div
