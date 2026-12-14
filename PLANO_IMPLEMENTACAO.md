@@ -51,12 +51,12 @@
 |---|---|---|---|
 | F2-01 `conferencia_itens` PUBLIC | CONCLUÍDO | RLS on, `conferencia_itens_tenant` authenticated, org NOT NULL | — (papel em F5-01) |
 | F2-02 organizations/tenant_settings PUBLIC | CONCLUÍDO | `organizations_select_member_or_super`; `tenant_settings_select_own_org` | — |
-| F2-03 signup INSERT escolhe plano | PENDENTE | `organizations_insert_signup` anon+authenticated segue em prod; guard é só UPDATE | 1 |
+| F2-03 signup INSERT escolhe plano | CONCLUÍDO | `20261238`: trigger `trg_guard_organizations_insert_billing` força pro/trialing/14d no INSERT anon/comum | prefixo de org no storage segue na Onda 1 |
 | F2-04 helper ignora `status` | PARCIAL | Policies migradas p/ `_active` (`20261219`); helper antigo segue em defaults/RPCs (comentário da migration) | 1 |
 | F2-05 manager→super_admin | CONCLUÍDO | `WITH CHECK` anti-super + guard `20261222` | — |
 | F2-06 INSERT de `profiles` sem guard | CONCLUÍDO | `20261222` força `pendente`/sem papéis p/ não-super | — |
-| F2-07 storage público/anon | PARCIAL | 4 buckets privados + URLs assinadas; `tenant-assets` público pré-login; `materias-*` públicos; nenhum bucket com limite/mime (recheck) | 1 |
-| F2-08 SECURITY DEFINER sem `search_path` | PENDENTE | Recheck: 28 de 42 funções definer sem `search_path` | 1 |
+| F2-07 storage público/anon | PARCIAL | `20261239`: limite/mime por bucket; `tenant-assets` público pré-login e `materias-*` públicos seguem por desenho | 1 |
+| F2-08 SECURITY DEFINER sem `search_path` | CONCLUÍDO | `20261233`: `SET search_path = public` nas 28 restantes; recheck 0/42 | — |
 | F2-09 policies anon históricas | CONCLUÍDO | Anon sem policy nas críticas; resíduo são os grants (ver abaixo) | 1 |
 | F2-10 signup escolhe org (`target_org_id`) | PENDENTE (decisão) | Mitigado por `pendente` + `_active`; escolha segue no cliente (`Login.tsx:254`) | 1/3 |
 | F3-01 `processar-ciclo-bc` via anon | CONCLUÍDO (auth) | Enforce: manager/super ou segredo interno; `verify_jwt=true` | atomicidade em F6-08 |
@@ -72,7 +72,7 @@
 | F4-04 DELETE não propaga | FECHADO POR REMOÇÃO | Sync removido | — |
 | F4-05 scripts de deploy perigosos | PARCIAL | `deploy-missions.sh` removido; `deploy-bc-function.sh` com `read -s` e sem `git add .`, mas obsoleto (`supabase@1`, ping com access token) | 4/7 |
 | F4-06 staging sem trava | PARCIAL mitigado | Diagnósticos e staging recusam host de prod sem confirmação explícita; `verify-all-tables` ainda insere/apaga quando forçado | 4 |
-| F5-01 papel funcional só na UI | **PENDENTE ALTA** | Policies seguem `tenant_isolation_policy` ALL p/ authenticated (org only), sem `p_*`/papel | **1** |
+| F5-01 papel funcional só na UI | **PARCIAL** | Núcleo B1/Pessoal concluído (`20261240`, 21 tabelas, matriz de JWTs validada): reader lê/não escreve, editor escreve, sem-pessoal/inativo = 0. Restam os demais módulos + DELETE só-manager | **1** |
 | F5-02 gate `status` + timeout local | CONCLUÍDO | `isActiveProfileStatus` fail-closed + teste; timeout 24h local removido; `_active` no servidor | inatividade = decisão baixa |
 | F5-03 chaves de IA no browser | CONCLUÍDO | Groq direto removido, busca via gateway; `MANUAL_*` só limpeza via `removeItem` | — |
 | F5-04 XSS em impressão | CONCLUÍDO | `escapeHtml` nos 5 `document.write` + teste; CSP enforced como defesa extra | checklist em revisões |
@@ -89,7 +89,7 @@
 | F6-07 fallbacks de schema | PARCIAL mitigado | Fallbacks presos a `isSchemaError` (+teste); `historico_graduacao` segue como fallback transitório | 2/7 |
 | F6-08 motor/publicação BC | PARCIAL | Erros propagados e e-mail só conta `success=true`; status-antes-dos-efeitos e idempotência por ciclo pendentes | 2 |
 | F6-09 deletes/storage/popup | PARCIAL | Sync fire-and-forget removido; deletes físicos, ordem storage×DB e popup de missões seguem | 2 |
-| F6-10 UNIQUEs presumidas/globais | **PENDENTE** | Recheck: `escalas_data_key` UNIQUE(data) e `b4_relatorios_mes_ano_tipo_key` globais seguem ativas; `onConflict` do app ainda `'data'`/`'mes,ano,tipo'` | 2 |
+| F6-10 UNIQUEs presumidas/globais | PARCIAL | `20261236`+`20261237`: UNIQUEs por org em escalas/b4/bc_config_vagas, globais dropadas, `onConflict` do app por org. Restam as globais irmãs do inventário Onda 0 (b3_solicitacoes, b3_whatsapp, historico_conferencias_b4) | 2 |
 | F7-01 CI sem test/lint | CONCLUÍDO | CI roda os 4 gates em toda branch; resíduo BAIXA: actions por tag `@v4` | 5 |
 | F7-02 cobertura mínima | PARCIAL | 4 arquivos/19 testes (escape, backup, fail-closed/schema, e-mail BC); sem componente/e2e/coverage | 5 |
 | F7-03 asserções fracas (sync) | FECHADO POR REMOÇÃO | `sheetsSync.test.ts` deletado com o sync | — |
