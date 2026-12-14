@@ -745,9 +745,10 @@ export const PersonnelService = {
     },
 
     saveEscala: async (escala: Omit<Escala, 'id' | 'created_at'>): Promise<Escala> => {
+        const payload = { ...escala, equipe: escala.equipe ?? '' };
         const { data, error } = await supabase
             .from('escalas')
-            .upsert(escala, { onConflict: 'data' })
+            .upsert(payload, { onConflict: 'organization_id,data,equipe' })
             .select()
             .single();
         if (error) throw error;
@@ -756,9 +757,10 @@ export const PersonnelService = {
 
     saveEscalasBatch: async (escalas: Omit<Escala, 'id' | 'created_at'>[]): Promise<Escala[]> => {
         if (!escalas || escalas.length === 0) return [];
+        const payloads = escalas.map(escala => ({ ...escala, equipe: escala.equipe ?? '' }));
         const { data, error } = await supabase
             .from('escalas')
-            .upsert(escalas, { onConflict: 'data' })
+            .upsert(payloads, { onConflict: 'organization_id,data,equipe' })
             .select();
         if (error) throw error;
         return data || [];

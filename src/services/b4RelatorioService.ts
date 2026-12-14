@@ -112,12 +112,26 @@ export async function gerarRelatorioMensal(
   };
 }
 
+async function resolveOrganizationId(): Promise<string | undefined> {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData?.user?.id;
+  if (!userId) return undefined;
+  const { data } = await supabase
+    .from('profiles')
+    .select('organization_id')
+    .eq('id', userId)
+    .maybeSingle();
+  return data?.organization_id;
+}
+
 export async function salvarRelatorio(
   relatorio: RelatorioMensal
 ): Promise<any> {
+  const organizationId = await resolveOrganizationId();
   const { data, error } = await supabase
     .from('b4_relatorios')
     .upsert({
+      ...(organizationId ? { organization_id: organizationId } : {}),
       mes: relatorio.mes,
       ano: relatorio.ano,
       tipo: 'mensal',
@@ -125,7 +139,7 @@ export async function salvarRelatorio(
       dados: relatorio,
       gerado_por: 'Administrador B4',
       updated_at: new Date().toISOString(),
-    }, { onConflict: 'mes,ano,tipo' })
+    }, { onConflict: 'organization_id,mes,ano,tipo' })
     .select()
     .single();
 
