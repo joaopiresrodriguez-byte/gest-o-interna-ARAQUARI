@@ -1,0 +1,22 @@
+project_id = "lsxsbvtacopsvhwbdkhx"
+
+[functions.ai-gateway]
+verify_jwt = true
+
+[functions.billing-checkout]
+verify_jwt = true
+
+[functions.billing-webhook]
+verify_jwt = false
+
+[functions.apps-script-proxy]
+verify_jwt = true
+
+[functions.processar-ciclo-bc]
+verify_jwt = true
+
+[functions.notificar-b4]
+verify_jwt = true
+
+[functions.daily-risk-digest]
+verify_jwt = true
