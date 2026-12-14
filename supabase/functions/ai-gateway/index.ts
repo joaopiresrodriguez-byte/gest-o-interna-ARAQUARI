@@ -118,6 +118,7 @@ serve(async (req) => {
       .single();
 
     const isLifetime = org?.subscription_status === 'lifetime' || orgId === '00000000-0000-0000-0000-000000000001';
+    let aiLimit: number | null = null; // null = ilimitado (lifetime/matriz)
 
     if (!isLifetime) {
       if (!org?.is_active || org?.subscription_status === 'canceled') {
@@ -134,6 +135,7 @@ serve(async (req) => {
       }
 
       const maxAi = Number(plan?.limits?.max_ai_monthly ?? 0);
+      aiLimit = maxAi;
       if (maxAi === 0) {
         return new Response(JSON.stringify({ error: 'FEATURE_LOCKED', message: 'Recursos de IA disponíveis a partir do Plano Pro.' }), {
           status: 403,
@@ -188,13 +190,25 @@ serve(async (req) => {
     const content = groqData.choices?.[0]?.message?.content || '';
     const tokensEstimate = groqData.usage?.total_tokens || Math.ceil(content.length / 4);
 
-    // Registrar consumo auditável por organização
-    await adminClient.from('ai_usage_logs').insert({
-      organization_id: orgId,
-      user_id: user.id,
-      feature,
-      tokens_estimate: tokensEstimate,
+    // Registrar consumo de forma atômica: a RPC serializa por org+mês e só
+    // grava o log se houver vaga no limite (o count prévio acima é só o
+    // rejeite rápido; a garantia contra a corrida está aqui).
+    const { data: consumed, error: quotaErr } = await adminClient.rpc('consumir_quota_ia', {
+      p_organization_id: orgId,
+      p_user_id: user.id,
+      p_feature: feature,
+      p_tokens_estimate: tokensEstimate,
+      p_limite: aiLimit,
     });
+    if (!quotaErr && consumed === false) {
+      return new Response(JSON.stringify({ error: 'AI_QUOTA_EXCEEDED', message: `Limite mensal de ${aiLimit} análises de IA atingido.` }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (quotaErr) {
+      console.error('ai-gateway: falha ao registrar uso de IA (best-effort):', quotaErr.message);
+    }
 
     return new Response(
       JSON.stringify({ content, model: groqData.model || model, usage: groqData.usage }),

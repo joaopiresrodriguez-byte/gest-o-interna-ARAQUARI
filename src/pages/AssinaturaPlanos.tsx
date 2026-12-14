@@ -80,6 +80,11 @@ const AssinaturaPlanos: React.FC = () => {
         window.location.href = data.checkout_url;
         return;
       }
+      if (data?.existing_subscription) {
+        toast.info('Você já tem uma assinatura ativa deste plano. Nenhuma cobrança nova foi criada.');
+        await refreshOrganization();
+        return;
+      }
       toast.success('Solicitação de assinatura enviada!');
       await refreshOrganization();
     } catch (err: any) {

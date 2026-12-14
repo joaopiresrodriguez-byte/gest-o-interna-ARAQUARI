@@ -41,6 +41,25 @@ async function sendWhatsApp(phone: string, message: string) {
   return resp.ok;
 }
 
+// Idempotência diária: reivindica (org, tipo, janela) em digest_envios ANTES
+// de enviar; reexecução do cron no mesmo dia encontra o registro e pula.
+// Se o envio falhar, a reivindicação é liberada p/ nova tentativa no dia.
+// Sem a tabela (código antigo), segue sem idempotência com erro no log.
+const JANELA_HOJE = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+async function claimDigest(supabase: any, orgId: string, janela: string): Promise<boolean> {
+  const { error } = await supabase.from('digest_envios').insert({ organization_id: orgId, tipo: 'daily_risk', janela });
+  if (!error) return true;
+  if (error.code === '23505') return false;
+  console.error('daily-risk-digest: digest_envios indisponível (seguindo sem idempotência):', error.message);
+  return true;
+}
+
+async function releaseDigest(supabase: any, orgId: string, janela: string) {
+  await supabase.from('digest_envios').delete()
+    .eq('organization_id', orgId).eq('tipo', 'daily_risk').eq('janela', janela);
+}
+
 /**
  * Cron Matinal de Retenção (Lock-in):
  * Varre organizações ativas (Pro/Enterprise/Lifetime) e envia resumo de riscos no WhatsApp do gestor:
@@ -63,6 +82,7 @@ serve(async (req) => {
     const in30Days = new Date();
     in30Days.setDate(in30Days.getDate() + 30);
     const in30Str = in30Days.toISOString().split('T')[0];
+    const janela = JANELA_HOJE();
 
     let sentCount = 0;
 
@@ -105,8 +125,10 @@ serve(async (req) => {
         `Acesse o sistema para gerenciar os alertas.`,
       ].filter(Boolean).join('\n');
 
+      if (!(await claimDigest(supabase, org.id, janela))) continue;
       const ok = await sendWhatsApp(whatsappDestino, msg);
       if (ok) sentCount++;
+      else await releaseDigest(supabase, org.id, janela);
     }
 
     return new Response(JSON.stringify({ ok: true, sentCount }), { status: 200 });

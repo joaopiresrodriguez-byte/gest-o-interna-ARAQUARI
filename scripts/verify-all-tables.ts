@@ -1,12 +1,13 @@
 /**
  * Comprehensive Schema Verification Script
- * Run: npx tsx scripts/verify-all-tables.ts
+ * Run (READ-ONLY, padrão): npx tsx scripts/verify-all-tables.ts
+ * Run (com testes de escrita): npx tsx scripts/verify-all-tables.ts --write
  *
  * Tests ALL tables referenced in the codebase against actual Supabase schema.
- * Reports column mismatches, missing tables, and INSERT failures.
- * ATENÇÃO: a Phase 2 insere e apaga linhas de teste (TEST_DELETE_ME) nas tabelas —
- * nunca rode contra produção; a guarda abaixo bloqueia o host de produção
- * salvo confirmação explícita DIAGNOSTICO_PROD=SIM (F7-04).
+ * Reports column mismatches, missing tables, and (só com --write) INSERT failures.
+ * ATENÇÃO: o modo --write insere e apaga linhas de teste (TEST_DELETE_ME) — nunca
+ * rode contra produção; a guarda abaixo bloqueia o host de produção salvo
+ * confirmação explícita DIAGNOSTICO_PROD=SIM.
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
@@ -22,18 +23,21 @@ envContent.split('\n').forEach(line => {
 });
 
 const supabaseUrl = envVars['VITE_SUPABASE_URL'];
-const supabaseKey = envVars['VITE_SUPABASE_ANON_KEY'];
+// Diagnóstico local: prefere service_role (anon não tem mais grants nas tabelas
+// desde o hardening da Onda 1 — Phase 1 retornaria 401 em tudo).
+const supabaseKey = envVars['SUPABASE_SERVICE_ROLE_KEY'] || envVars['VITE_SUPABASE_ANON_KEY'];
 
 if (!supabaseUrl || !supabaseKey) {
-    console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in .env.local');
+    console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/VITE_SUPABASE_ANON_KEY in .env.local');
     process.exit(1);
 }
 
-// Guarda anti-produção (F7-04): este script INSERE/APAGA linhas de teste —
-// em produção, exige confirmação explícita (e mesmo assim, avalie antes)
+// Guarda anti-produção (F7-04): modo --write INSERE/APAGA linhas de teste —
+// em produção, exige confirmação explícita. Sem --write, é só leitura (Phase 1).
+const WRITE_MODE = process.argv.includes('--write');
 const PROD_REF = 'lsxsbvtacopsvhwbdkhx';
-if (supabaseUrl.includes(PROD_REF) && process.env.DIAGNOSTICO_PROD !== 'SIM') {
-    console.error(`RECUSADO: ${supabaseUrl} é o projeto de PRODUÇÃO e este script faz INSERT/DELETE de teste. Para forçar intencionalmente: DIAGNOSTICO_PROD=SIM npx tsx scripts/verify-all-tables.ts`);
+if (WRITE_MODE && supabaseUrl.includes(PROD_REF) && process.env.DIAGNOSTICO_PROD !== 'SIM') {
+    console.error(`RECUSADO: ${supabaseUrl} é o projeto de PRODUÇÃO e --write faz INSERT/DELETE de teste. Para forçar intencionalmente: DIAGNOSTICO_PROD=SIM npx tsx scripts/verify-all-tables.ts --write`);
     process.exit(1);
 }
 
@@ -52,7 +56,6 @@ const ALL_TABLES = [
     'daily_missions',
     'gu_reports',
     'training_schedule',
-    'missions',
     'materias_instrucao',
     'materias_apresentacoes',
     'materias_videos',
@@ -121,7 +124,11 @@ async function run() {
         console.log(`Missing: ${missingTables.map(t => t.table).join(', ')}`);
     }
 
-    // Phase 2: Test INSERTs with data shaped like the frontend sends
+    // Phase 2 (só com --write): Test INSERTs with data shaped like the frontend sends
+    if (!WRITE_MODE) {
+        console.log('\n=== VERIFICATION COMPLETE (read-only — rode com --write p/ testes de INSERT) ===\n');
+        return;
+    }
     console.log('\n\n--- PHASE 2: INSERT TESTS (matching frontend shapes) ---\n');
 
     const insertTests: { table: string; data: Record<string, any> }[] = [

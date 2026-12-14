@@ -74,9 +74,31 @@ serve(async (req) => {
     const provider = Deno.env.get('PAYMENT_GATEWAY_PROVIDER') || 'asaas';
     const amountCents = billing_cycle === 'yearly' ? plan.price_yearly_cents : plan.price_monthly_cents;
 
+    // Reuso: mesmo plano+ciclo já ativo no gateway → não cria nova cobrança/assinatura.
+    const samePlanActive =
+      !!org.gateway_subscription_id &&
+      org.plan_tier === plan_id &&
+      (org.billing_cycle || 'monthly') === billing_cycle &&
+      ['active', 'trialing'].includes(org.subscription_status || '');
+
     if (provider === 'stripe' && Deno.env.get('STRIPE_SECRET_KEY')) {
       const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')!;
-      const appUrl = Deno.env.get('PUBLIC_APP_URL') || req.headers.get('origin') || 'http://localhost:5173';
+      if (samePlanActive) {
+        const curResp = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(org.gateway_subscription_id)}`, {
+          headers: { Authorization: `Bearer ${stripeKey}` },
+        });
+        const cur = await curResp.json().catch(() => ({}));
+        if (curResp.ok && ['active', 'trialing'].includes(cur.status)) {
+          return new Response(JSON.stringify({ existing_subscription: true, subscription_id: org.gateway_subscription_id, provider: 'stripe' }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
+      // PUBLIC_APP_URL é a única origem aceita p/ o retorno do pagamento
+      // (nunca o header Origin do pedido); sem ela configurada, não abre checkout.
+      const appUrl = (Deno.env.get('PUBLIC_APP_URL') || '').replace(/\/+$/, '');
+      if (!appUrl) throw new Error('PUBLIC_APP_URL não configurada no servidor.');
 
       const formBody = new URLSearchParams({
         mode: 'subscription',
@@ -116,6 +138,25 @@ serve(async (req) => {
       const asaasBase = Deno.env.get('ASAAS_SANDBOX') === 'true'
         ? 'https://sandbox.asaas.com/api/v3'
         : 'https://api.asaas.com/v3';
+
+      if (samePlanActive) {
+        const curResp = await fetch(`${asaasBase}/subscriptions/${encodeURIComponent(org.gateway_subscription_id)}`, {
+          headers: { access_token: asaasKey },
+        });
+        const cur = await curResp.json().catch(() => ({}));
+        const curStatus = cur.status || cur.data?.status;
+        if (curResp.ok && curStatus === 'ACTIVE') {
+          const payResp = await fetch(`${asaasBase}/payments?subscription=${encodeURIComponent(org.gateway_subscription_id)}`, {
+            headers: { access_token: asaasKey },
+          });
+          const payData = await payResp.json().catch(() => ({}));
+          const invoiceUrl = payData.data?.find((p: any) => p?.invoiceUrl)?.invoiceUrl || null;
+          return new Response(JSON.stringify({ checkout_url: invoiceUrl, existing_subscription: true, subscription_id: org.gateway_subscription_id, provider: 'asaas' }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
 
       let customerId = org.gateway_customer_id;
       if (!customerId) {

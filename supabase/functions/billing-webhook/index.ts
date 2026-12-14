@@ -7,6 +7,16 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
  * Idempotência: cada evento (provider + id do evento/pagamento) é registrado em billing_events
  * ANTES de aplicar; reentregas duplicadas retornam 200 sem reaplicar os efeitos.
  */
+
+// Comparação em tempo constante p/ não vazar o token por timing.
+function tokenEquals(provided: string, expected: string): boolean {
+  let diff = provided.length ^ expected.length;
+  const len = Math.max(provided.length, expected.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (provided.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
 serve(async (req) => {
   let claim: { provider: string; provider_event_id: string } | null = null;
   try {
@@ -32,7 +42,10 @@ serve(async (req) => {
       }
       if (error.code === '23505') return 'duplicate';
       if (['42P01', 'PGRST204', 'PGRST202', 'PGRST205'].includes(error.code || '') || /does not exist|schema cache|could not find/i.test(error.message || '')) {
-        console.error('billing_events indisponível (migration não aplicada?) — processando sem idempotência:', error.message);
+        // Fail-closed: sem billing_events não há garantia anti-duplicidade,
+        // então NÃO aplica efeito financeiro — responde 503 p/ o provedor
+        // reenviar depois que a infraestrutura estiver saudável.
+        console.error('billing_events indisponível — recusando aplicar evento (fail-closed):', error.message);
         return 'unavailable';
       }
       throw error;
@@ -46,7 +59,7 @@ serve(async (req) => {
     // 1. Eventos Asaas
     if (payload.event && payload.payment) {
       const asaasToken = Deno.env.get('ASAAS_WEBHOOK_TOKEN');
-      if (!asaasToken || req.headers.get('asaas-access-token') !== asaasToken) {
+      if (!asaasToken || !tokenEquals(req.headers.get('asaas-access-token') || '', asaasToken)) {
         return new Response('Unauthorized', { status: 401 });
       }
 
@@ -57,6 +70,9 @@ serve(async (req) => {
       const claimRes = await claimEvent('asaas', eventId, orgId || null, payload.event);
       if (claimRes === 'duplicate') {
         return new Response(JSON.stringify({ received: true, duplicate: true }), { status: 200 });
+      }
+      if (claimRes === 'unavailable') {
+        return new Response(JSON.stringify({ error: 'billing_events indisponível; reenviando depois.' }), { status: 503 });
       }
 
       if (orgId) {
@@ -99,6 +115,11 @@ serve(async (req) => {
       if (!timestamp || !v1) {
         return new Response('Unauthorized: invalid stripe signature format', { status: 401 });
       }
+      // Anti-replay: assinatura só vale por 5 minutos (relógio do provedor em segundos)
+      const tsSeconds = Number(timestamp);
+      if (!Number.isFinite(tsSeconds) || Math.abs(Date.now() / 1000 - tsSeconds) > 300) {
+        return new Response('Unauthorized: stale stripe signature', { status: 401 });
+      }
       const encoder = new TextEncoder();
       const key = await crypto.subtle.importKey(
         'raw',
@@ -119,6 +140,9 @@ serve(async (req) => {
       const claimRes = await claimEvent('stripe', payload.id || `${payload.type}:${obj.id}`, orgId || null, payload.type);
       if (claimRes === 'duplicate') {
         return new Response(JSON.stringify({ received: true, duplicate: true }), { status: 200 });
+      }
+      if (claimRes === 'unavailable') {
+        return new Response(JSON.stringify({ error: 'billing_events indisponível; reenviando depois.' }), { status: 503 });
       }
 
       if (orgId && payload.type === 'checkout.session.completed') {

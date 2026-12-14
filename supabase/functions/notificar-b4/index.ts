@@ -29,10 +29,10 @@ function authorizeSystem(req: Request): Response | null {
   return new Response(JSON.stringify({ ok: false, error: 'Não autorizado.' }), { status: 401, headers: { 'Content-Type': 'application/json' } })
 }
 
-async function enviarWhatsApp(numero: string, mensagem: string) {
+async function enviarWhatsApp(numero: string, mensagem: string): Promise<boolean> {
   if (!Z_INSTANCE || !Z_TOKEN || !numero) {
     console.error('Z_API credentials or phone not configured');
-    return;
+    return false;
   }
 
   let phone = numero.replace(/\D/g, '');
@@ -50,6 +50,26 @@ async function enviarWhatsApp(numero: string, mensagem: string) {
 
   const resJson = await resp.json().catch(() => ({}));
   console.log('Z-API Response ->', phone, resp.status, resJson);
+  return resp.ok;
+}
+
+// Idempotência diária: reivindica (org, tipo, janela) em digest_envios ANTES
+// de enviar; reexecução do cron no mesmo dia encontra o registro e pula.
+// Se o envio falhar, a reivindicação é liberada p/ nova tentativa no dia.
+// Sem a tabela (código antigo), segue sem idempotência com erro no log.
+const JANELA_HOJE = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+async function claimDigest(supabase: any, orgId: string, janela: string): Promise<boolean> {
+  const { error } = await supabase.from('digest_envios').insert({ organization_id: orgId, tipo: 'notificar_b4', janela });
+  if (!error) return true;
+  if (error.code === '23505') return false;
+  console.error('notificar-b4: digest_envios indisponível (seguindo sem idempotência):', error.message);
+  return true;
+}
+
+async function releaseDigest(supabase: any, orgId: string, janela: string) {
+  await supabase.from('digest_envios').delete()
+    .eq('organization_id', orgId).eq('tipo', 'notificar_b4').eq('janela', janela);
 }
 
 serve(async (req) => {
@@ -66,6 +86,7 @@ serve(async (req) => {
     if (orgsErr) throw orgsErr;
 
     const results: Array<{ org: string; pendencias: number }> = [];
+    const janela = JANELA_HOJE();
 
     for (const org of orgs || []) {
       const targetPhone =
@@ -84,49 +105,53 @@ serve(async (req) => {
 
       if (error || !pendencias) continue;
 
+      let mensagem: string;
       if (pendencias.length === 0) {
-        await enviarWhatsApp(
-          targetPhone,
-          `✅ *CONFERÊNCIA B4 — ${org.name}*\n\nNenhuma pendência em aberto.\nTodos os itens estão regularizados.`
-        );
-        results.push({ org: org.name, pendencias: 0 });
+        mensagem = `✅ *CONFERÊNCIA B4 — ${org.name}*\n\nNenhuma pendência em aberto.\nTodos os itens estão regularizados.`;
+      } else {
+
+        const avariados = pendencias.filter(p => p.status_conferencia === 'avariado');
+        const naoEncontrados = pendencias.filter(p => p.status_conferencia === 'nao_encontrado');
+
+        const dataHoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+        let msg = `⚠️ *PENDÊNCIAS B4 (${org.name}) — ${dataHoje}*\n`;
+        msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+
+        if (avariados.length > 0) {
+          msg += `\n⚠️ *AVARIADOS (${avariados.length})*\n`;
+          avariados.forEach((p, i) => {
+            const local = p.viatura_nome
+              ? `${p.viatura_nome}` + (p.compartimento_nome ? ` › ${p.compartimento_nome}` : '')
+              : p.local_nome || 'Local n/i';
+            const dataConf = new Date(p.data_conferencia).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+            msg += `${i + 1}. ${p.item_nome}\n   📍 ${local}\n   📅 ${dataConf}\n`;
+            if (p.observacao) msg += `   📝 ${p.observacao}\n`;
+          });
+        }
+
+        if (naoEncontrados.length > 0) {
+          msg += `\n❌ *NÃO ENCONTRADOS (${naoEncontrados.length})*\n`;
+          naoEncontrados.forEach((p, i) => {
+            const local = p.viatura_nome
+              ? `${p.viatura_nome}` + (p.compartimento_nome ? ` › ${p.compartimento_nome}` : '')
+              : p.local_nome || 'Local n/i';
+            const dataConf = new Date(p.data_conferencia).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+            msg += `${i + 1}. ${p.item_nome}\n   📍 ${local}\n   📅 ${dataConf}\n`;
+            if (p.observacao) msg += `   📝 ${p.observacao}\n`;
+          });
+        }
+
+        msg += `\n━━━━━━━━━━━━━━━━━━━━\nTotal: ${pendencias.length} pendência(s) em aberto.\nAcesse o sistema para resolver.`;
+
+        mensagem = msg;
+      }
+
+      if (!(await claimDigest(supabase, org.id, janela))) continue;
+      const ok = await enviarWhatsApp(targetPhone, mensagem);
+      if (!ok) {
+        await releaseDigest(supabase, org.id, janela);
         continue;
       }
-
-      const avariados = pendencias.filter(p => p.status_conferencia === 'avariado');
-      const naoEncontrados = pendencias.filter(p => p.status_conferencia === 'nao_encontrado');
-
-      const dataHoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-      let msg = `⚠️ *PENDÊNCIAS B4 (${org.name}) — ${dataHoje}*\n`;
-      msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-
-      if (avariados.length > 0) {
-        msg += `\n⚠️ *AVARIADOS (${avariados.length})*\n`;
-        avariados.forEach((p, i) => {
-          const local = p.viatura_nome
-            ? `${p.viatura_nome}` + (p.compartimento_nome ? ` › ${p.compartimento_nome}` : '')
-            : p.local_nome || 'Local n/i';
-          const dataConf = new Date(p.data_conferencia).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-          msg += `${i + 1}. ${p.item_nome}\n   📍 ${local}\n   📅 ${dataConf}\n`;
-          if (p.observacao) msg += `   📝 ${p.observacao}\n`;
-        });
-      }
-
-      if (naoEncontrados.length > 0) {
-        msg += `\n❌ *NÃO ENCONTRADOS (${naoEncontrados.length})*\n`;
-        naoEncontrados.forEach((p, i) => {
-          const local = p.viatura_nome
-            ? `${p.viatura_nome}` + (p.compartimento_nome ? ` › ${p.compartimento_nome}` : '')
-            : p.local_nome || 'Local n/i';
-          const dataConf = new Date(p.data_conferencia).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-          msg += `${i + 1}. ${p.item_nome}\n   📍 ${local}\n   📅 ${dataConf}\n`;
-          if (p.observacao) msg += `   📝 ${p.observacao}\n`;
-        });
-      }
-
-      msg += `\n━━━━━━━━━━━━━━━━━━━━\nTotal: ${pendencias.length} pendência(s) em aberto.\nAcesse o sistema para resolver.`;
-
-      await enviarWhatsApp(targetPhone, msg);
       results.push({ org: org.name, pendencias: pendencias.length });
     }
 
