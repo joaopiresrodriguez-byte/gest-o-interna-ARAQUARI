@@ -49,6 +49,21 @@ async function resolveStorageKey(): Promise<string> {
   return cachedStorageKey;
 }
 
+async function resolveOrganizationId(): Promise<string | undefined> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user?.id) return undefined;
+    const { data } = await supabase
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', user.id)
+      .maybeSingle();
+    return data?.organization_id;
+  } catch {
+    return undefined;
+  }
+}
+
 async function getLocalConferencias(): Promise<Record<string, any>> {
   try {
     const raw = localStorage.getItem(await resolveStorageKey());
@@ -303,7 +318,9 @@ export async function salvarConferencia(
         ? 'consumo'
         : 'viatura';
 
+    const organizationId = await resolveOrganizationId();
     const registroB4 = {
+      ...(organizationId ? { organization_id: organizationId } : {}),
       data_conferencia: hoje,
       tipo_item: tipoItem,
       item_id: itemId,
@@ -325,7 +342,7 @@ export async function salvarConferencia(
       // Tentar upsert com fallback se unique constraint falhar
       const { error: upsertErr } = await supabase
         .from('historico_conferencias_b4')
-        .upsert(registroB4, { onConflict: 'data_conferencia,item_id' });
+        .upsert(registroB4, { onConflict: 'organization_id,data_conferencia,item_id' });
 
       if (upsertErr) {
         // Fallback: tentar insert simples
