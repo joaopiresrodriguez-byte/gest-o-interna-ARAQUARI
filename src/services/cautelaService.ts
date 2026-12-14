@@ -15,6 +15,8 @@ export const CautelaService = {
     return data || [];
   },
 
+  // Legado (max+1 no cliente): mantido apenas como previa visual. A criacao
+  // real usa o contador atomico da RPC criar_cautela_atomica (20261245).
   async gerarProximoNumeroCautela(): Promise<string> {
     const anoAtual = new Date().getFullYear();
     const prefixo = `CAU-${anoAtual}-`;
@@ -59,61 +61,32 @@ export const CautelaService = {
     observacoes?: string | null;
     conferencia_retirada?: string | null;
   }): Promise<Cautela> {
-    let numero_cautela = await this.gerarProximoNumeroCautela();
+    // Operacao unica no banco (20261245): gera o numero por contador da org,
+    // grava a cautela e marca o item 'cautelado' na mesma transacao.
+    const { data, error } = await supabase
+      .rpc('criar_cautela_atomica', {
+        p_payload: {
+          item_id: payload.item_id || null,
+          tipo_item: payload.tipo_item || 'equipamento',
+          item_nome: payload.item_nome,
+          solicitante: payload.solicitante,
+          matricula_solicitante: payload.matricula_solicitante || null,
+          retirado_por: payload.retirado_por,
+          mtcl_cpf_retirada: payload.mtcl_cpf_retirada || null,
+          data_retirada: payload.data_retirada || new Date().toISOString(),
+          data_prevista_devolucao: payload.data_prevista_devolucao || null,
+          observacoes: payload.observacoes || null,
+          conferencia_retirada: payload.conferencia_retirada || null,
+        },
+      })
+      .single();
 
-    const buildPayload = (numero: string): any => ({
-      numero_cautela: numero,
-      item_id: payload.item_id,
-      tipo_item: payload.tipo_item || 'equipamento',
-      item_nome: payload.item_nome,
-      solicitante: payload.solicitante,
-      matricula_solicitante: payload.matricula_solicitante || null,
-      retirado_por: payload.retirado_por,
-      mtcl_cpf_retirada: payload.mtcl_cpf_retirada || null,
-      data_retirada: payload.data_retirada || new Date().toISOString(),
-      data_prevista_devolucao: payload.data_prevista_devolucao || null,
-      observacoes: payload.observacoes || null,
-      conferencia_retirada: payload.conferencia_retirada || null,
-      status: 'ativo',
-    });
-
-    let data: Cautela | null = null;
-    let lastError: unknown = null;
-    for (let attempt = 0; attempt < 3 && !data; attempt++) {
-      const res = await supabase
-        .from('cautelas')
-        .insert(buildPayload(numero_cautela))
-        .select()
-        .single();
-      if (!res.error) {
-        data = res.data as Cautela;
-        break;
-      }
-      lastError = res.error;
-      if ((res.error as { code?: string }).code !== '23505') break;
-      numero_cautela = await this.gerarProximoNumeroCautela();
+    if (error || !data) {
+      console.error('Erro ao registrar nova cautela:', error);
+      throw error || new Error('Falha ao registrar cautela.');
     }
 
-    if (!data) {
-      console.error('Erro ao registrar nova cautela:', lastError);
-      throw lastError;
-    }
-
-    // Atualizar status do item na tabela `fleet` do B4 (somente por ID)
-    if (payload.item_id) {
-      const { error: itemError } = await supabase
-        .from('fleet')
-        .update({
-          status: 'cautelado',
-        })
-        .eq('id', payload.item_id);
-
-      if (itemError) {
-        throw new Error(`Cautela ${numero_cautela} criada, mas o status do item não foi atualizado: ${itemError.message}`);
-      }
-    }
-
-    return data;
+    return data as Cautela;
   },
 
   async registrarDevolucao(
@@ -127,43 +100,26 @@ export const CautelaService = {
   ): Promise<Cautela> {
     const dataReal = dataDevolucao || new Date().toISOString();
 
+    // Operacao unica no banco (20261245): devolve a cautela e libera o item
+    // na mesma transacao; itemId fica por compatibilidade de assinatura.
+    void itemId;
     const { data, error } = await supabase
-      .from('cautelas')
-      .update({
-        status: 'devolvido',
-        data_devolucao_real: dataReal,
-        condicao_devolucao: condicao,
-        observacoes_devolucao: observacoesDevolucao || null,
-        conferencia_devolucao: conferenciaDevol || null,
-        devolvido_por: devolvidoPor || null,
-        updated_at: new Date().toISOString(),
+      .rpc('registrar_devolucao_cautela', {
+        p_cautela_id: cautelaId,
+        p_condicao: condicao,
+        p_observacoes_devolucao: observacoesDevolucao || null,
+        p_data_devolucao: dataReal,
+        p_devolvido_por: devolvidoPor || null,
+        p_conferencia_devolucao: conferenciaDevol || null,
       })
-      .eq('id', cautelaId)
-      .eq('status', 'ativo')
-      .select()
       .single();
 
-    if (error) {
+    if (error || !data) {
       console.error('Erro ao registrar devolução:', error);
       throw new Error('Cautela não encontrada ou já devolvida/cancelada.');
     }
 
-    // Retornar item no catálogo B4 (`fleet`) para disponível (active), pelo item_id do registro
-    const effectiveItemId = data?.item_id || itemId;
-    if (effectiveItemId) {
-      const { error: itemError } = await supabase
-        .from('fleet')
-        .update({
-          status: 'active',
-        })
-        .eq('id', effectiveItemId);
-
-      if (itemError) {
-        throw new Error(`Devolução registrada, mas o status do item não foi atualizado: ${itemError.message}`);
-      }
-    }
-
-    return data;
+    return data as Cautela;
   },
 
   async cancelarCautela(cautelaId: string, itemId: string, motivo: string): Promise<Cautela> {
@@ -171,39 +127,21 @@ export const CautelaService = {
       throw new Error('O motivo do cancelamento é obrigatório.');
     }
 
+    // Operacao unica no banco (20261245); itemId mantido por compatibilidade.
+    void itemId;
     const { data, error } = await supabase
-      .from('cautelas')
-      .update({
-        status: 'cancelado',
-        motivo_cancelamento: motivo,
-        updated_at: new Date().toISOString(),
+      .rpc('cancelar_cautela_atomica', {
+        p_cautela_id: cautelaId,
+        p_motivo: motivo,
       })
-      .eq('id', cautelaId)
-      .eq('status', 'ativo')
-      .select()
       .single();
 
-    if (error) {
+    if (error || !data) {
       console.error('Erro ao cancelar cautela:', error);
       throw new Error('Cautela não encontrada ou já devolvida/cancelada.');
     }
 
-    // Retornar item no catálogo B4 (`fleet`) para disponível (active), pelo item_id do registro
-    const effectiveItemId = data?.item_id || itemId;
-    if (effectiveItemId) {
-      const { error: itemError } = await supabase
-        .from('fleet')
-        .update({
-          status: 'active',
-        })
-        .eq('id', effectiveItemId);
-
-      if (itemError) {
-        throw new Error(`Cancelamento registrado, mas o status do item não foi atualizado: ${itemError.message}`);
-      }
-    }
-
-    return data;
+    return data as Cautela;
   },
 
   async getItensDisponiveisCat(): Promise<Vehicle[]> {
