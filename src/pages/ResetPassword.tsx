@@ -52,13 +52,8 @@ const ResetPassword: React.FC = () => {
 
     return (
         <div className="min-h-screen w-full flex items-center justify-center relative bg-gray-900 overflow-hidden">
-            {/* Background Image with Overlay */}
-            <div
-                className="absolute inset-0 z-0 bg-cover bg-center"
-                style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1555529733-0e670560f7e1?q=80&w=2670&auto=format&fit=crop")' }}
-            >
-                <div className="absolute inset-0 bg-gradient-to-tr from-red-900/90 to-black/60 backdrop-blur-[2px]"></div>
-            </div>
+            {/* Fundo em gradiente local (sem imagem externa) */}
+            <div className="absolute inset-0 z-0 bg-gradient-to-tr from-red-900/90 via-gray-900 to-black"></div>
 
             {/* Reset Password Card */}
             <div className="relative z-10 w-full max-w-md p-8 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-500">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { bcEscalaService } from '../../services/bcEscalaService';
 import { BcCiclo, BcIntencao, BcSelecionado, Personnel } from '../../services/types';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from 'sonner';
 
 export const PainelRevisaoEscalaBC: React.FC = () => {
   const { organization, tenantSettings } = useAuth();
@@ -179,7 +180,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
   // Confirmar Substituição
   const handleConfirmarSubstituicao = async () => {
     if (!modalSubstituir.selecionadoId || !novoMilitarId || !motivoSubstituicao.trim()) {
-      alert('Preencha o substituto e o motivo.');
+      toast.error('Preencha o substituto e o motivo.');
       return;
     }
 
