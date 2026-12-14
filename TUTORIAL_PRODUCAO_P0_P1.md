@@ -4,7 +4,7 @@ Este documento cobre **apenas** o que não pode ser feito localmente: aplicar
 migrations, secrets, redeploy de Edge Functions/Apps Script, virar buckets
 privados, deploy de frontend e smoke/rollback em produção.
 Todo o código já foi implementado e validado localmente:
-`tsc` OK · testes 13/13 · lint 0 errors · build OK (pdf.js em chunk lazy).
+`tsc` OK · testes 19/19 · lint 0 errors · build OK (pdf.js em chunk lazy).
 
 > **Ordem importa.** Algumas Edge Functions novas gravam colunas que só existem
 > após as migrations. Siga a ordem deste guia exatamente.
@@ -16,7 +16,7 @@ Todo o código já foi implementado e validado localmente:
 - Acesso ao projeto Supabase `lsxsbvtacopsvhwbdkhx` (Dashboard + SQL Editor ou CLI linkada).
 - Acesso ao Vercel do frontend e ao projeto Google (Apps Script — somente envio de e-mail do BC; Onda P0-Sync removeu Sheets/Calendar, sem acesso a planilhas).
 - Backup/snapshot do projeto Supabase antes de começar (Dashboard → Database → Backups).
-- Branch `fix/p0-seguranca` pushada (commit local `security(p0)...` + commits desta onda).
+- Código mergeado na `main` e pushado (todas as branches de onda já foram apagadas após o merge).
 
 ## 1. Migrations (Supabase → SQL Editor, nesta ordem)
 
@@ -115,7 +115,7 @@ enviando o header `x-internal-secret: <INTERNAL_CRON_SECRET>` — a migration
    `VITE_GROQ_API_KEY`, `VITE_GOOGLE_SEARCH_API_KEY`, `VITE_SEARCH_ENGINE_ID`, `VITE_GEMINI_API_KEY` (se existirem).
 2. Confirme/mantenha: `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` e `VITE_SENTRY_DSN`
    (sem DSN, produção só loga aviso no console).
-3. Deploy da branch `fix/p0-seguranca`.
+3. Deploy da `main` (frontend já em produção desde 2026-12-14; re-promova pelo push ou rollback da Vercel).
 4. Agora sim, rode a migration `20261227_p1_storage_private_buckets.sql` (passo 1.2 item 5).
 
 > CSP: o `vercel.json` sobe em **Report-Only**. Observe violações no console de
