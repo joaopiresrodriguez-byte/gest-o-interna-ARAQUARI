@@ -50,6 +50,17 @@ export const b3SolicitacoesService = {
     if (error) throw error;
   },
 
+  gerarTokenLinkWhatsapp: async (cadastroId: string): Promise<string> => {
+    const { data, error } = await supabase.rpc('gerar_token_link_b3', { p_cadastro_id: cadastroId, p_validade_dias: 90 });
+    if (error || !data) throw error || new Error('Falha ao gerar link.');
+    return data as string;
+  },
+
+  revogarTokenLinkWhatsapp: async (cadastroId: string): Promise<void> => {
+    const { error } = await supabase.rpc('revogar_token_link_b3', { p_cadastro_id: cadastroId });
+    if (error) throw error;
+  },
+
   buscarCadastroPorToken: async (token: string): Promise<B3WhatsappCadastro | null> => {
     // PR-07: leitura anon via RPC (campos minimos do formulario)
     const { data, error } = await supabase.rpc('get_public_b3_cadastro_por_token', { p_token: token });

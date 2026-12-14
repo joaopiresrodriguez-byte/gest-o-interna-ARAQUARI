@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 
 export const SubmoduloCadastroWhatsapp: React.FC = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const canManageTokenLink = !!(profile?.is_super_admin || profile?.is_manager || profile?.p_instrucao === 'editor');
 
   const [cadastros, setCadastros] = useState<B3WhatsappCadastro[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +45,10 @@ export const SubmoduloCadastroWhatsapp: React.FC = () => {
   };
 
   const dispararWhatsappLink = (cad: B3WhatsappCadastro) => {
+    if (!cad.token_link) {
+      toast.warning('Este cadastro não tem link ativo. Gere um novo link antes de enviar.');
+      return;
+    }
     const origin = window.location.origin;
     const urlGerada = `${origin}/solicitar-apoio?token=${cad.token_link}`;
 
@@ -95,6 +100,31 @@ export const SubmoduloCadastroWhatsapp: React.FC = () => {
       }
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const handleGerarNovoLink = async (cad: B3WhatsappCadastro) => {
+    try {
+      const novoToken = await b3SolicitacoesService.gerarTokenLinkWhatsapp(cad.id!);
+      const url = `${window.location.origin}/solicitar-apoio?token=${novoToken}`;
+      await navigator.clipboard?.writeText(url).catch(() => {});
+      toast.success('Novo link gerado (válido por 90 dias) e copiado!');
+      carregarCadastros();
+    } catch (err: any) {
+      console.error('Erro ao gerar novo link:', err);
+      toast.error('Erro ao gerar novo link: ' + (err?.message || 'desconhecido'));
+    }
+  };
+
+  const handleRevogarLink = async (cad: B3WhatsappCadastro) => {
+    if (!confirm('Revogar o link público deste cadastro? O link atual para de funcionar imediatamente.')) return;
+    try {
+      await b3SolicitacoesService.revogarTokenLinkWhatsapp(cad.id!);
+      toast.success('Link revogado com sucesso!');
+      carregarCadastros();
+    } catch (err: any) {
+      console.error('Erro ao revogar link:', err);
+      toast.error('Erro ao revogar link: ' + (err?.message || 'desconhecido'));
     }
   };
 
@@ -226,7 +256,9 @@ export const SubmoduloCadastroWhatsapp: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {cadastros.map(cad => {
-                    const urlGerada = `${window.location.origin}/solicitar-apoio?token=${cad.token_link}`;
+                    const urlGerada = cad.token_link
+                      ? `${window.location.origin}/solicitar-apoio?token=${cad.token_link}`
+                      : '(sem link ativo — gere um novo link)';
 
                     return (
                       <tr key={cad.id} className="hover:bg-stone-50/80 transition-colors">
@@ -261,6 +293,10 @@ export const SubmoduloCadastroWhatsapp: React.FC = () => {
                             />
                             <button
                               onClick={() => {
+                                if (!cad.token_link) {
+                                  toast.warning('Sem link ativo. Gere um novo link primeiro.');
+                                  return;
+                                }
                                 navigator.clipboard.writeText(urlGerada);
                                 toast.success('Link copiado para a área de transferência!');
                               }}
@@ -281,6 +317,29 @@ export const SubmoduloCadastroWhatsapp: React.FC = () => {
                             <span className="material-symbols-outlined text-[14px]">send</span>
                             Reenviar Link
                           </button>
+
+                          {canManageTokenLink && (
+                            <>
+                              <button
+                                onClick={() => handleGerarNovoLink(cad)}
+                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer"
+                                title="Gerar novo link (vale 90 dias e copia na hora)"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">link</span>
+                                Novo Link
+                              </button>
+                              {cad.token_link_expires_at && (
+                                <button
+                                  onClick={() => handleRevogarLink(cad)}
+                                  className="px-2.5 py-1 bg-red-100 text-red-800 hover:bg-red-200 rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer"
+                                  title="Revogar link atual"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">block</span>
+                                  Revogar
+                                </button>
+                              )}
+                            </>
+                          )}
 
                           <button
                             onClick={() => handleToggleAtivo(cad)}

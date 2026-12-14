@@ -95,7 +95,7 @@ interface CursoLocal {
 
 
 const PessoalB1: React.FC = () => {
-  const { organization } = useAuth();
+  const { organization, profile } = useAuth();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('DASHBOARD');
   useEffect(() => {
@@ -357,6 +357,31 @@ const PessoalB1: React.FC = () => {
       setLoading(false);
     }
   }, [b1Cache]);
+
+  const canManagePortalLink = !!(profile?.is_super_admin || profile?.is_manager || profile?.p_pessoal === 'editor');
+
+  const handleGerarLinkPortal = async (p: Personnel) => {
+    const { data: novoToken, error } = await supabase.rpc('gerar_portal_token', { p_personnel_id: Number(p.id), p_validade_dias: 90 });
+    if (error || !novoToken) {
+      toast.error('Erro ao gerar link: ' + (error?.message || 'desconhecido'));
+      return;
+    }
+    const url = `${window.location.origin}/meu-plantao?token=${novoToken}`;
+    await navigator.clipboard?.writeText(url).catch(() => {});
+    toast.success(`Novo link do portal de ${p.war_name || p.name} gerado (válido por 90 dias) e copiado!`);
+    loadData(true);
+  };
+
+  const handleRevogarLinkPortal = async (p: Personnel) => {
+    if (!confirm(`Revogar o link do portal de ${p.war_name || p.name}? O link atual para de funcionar imediatamente.`)) return;
+    const { error } = await supabase.rpc('revogar_portal_token', { p_personnel_id: Number(p.id) });
+    if (error) {
+      toast.error('Erro ao revogar link: ' + error.message);
+      return;
+    }
+    toast.success(`Link do portal de ${p.war_name || p.name} revogado.`);
+    loadData(true);
+  };
 
   const loadDisciplinary = async () => {
     try { setDisciplinaryRecords(await PersonnelService.getDisciplinaryRecords()); } catch { /* ignore */ }
@@ -1065,6 +1090,28 @@ const PessoalB1: React.FC = () => {
                                       <span className="material-symbols-outlined text-[15px]">badge</span>
                                     </button>
                                   )}
+                                  {canManagePortalLink && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleGerarLinkPortal(p)}
+                                        className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                        title="Gerar novo link do Portal (vale 90 dias e copia na hora)"
+                                      >
+                                        <span className="material-symbols-outlined text-[15px]">link</span>
+                                      </button>
+                                      {p.portal_token_expires_at && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRevogarLinkPortal(p)}
+                                          className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+                                          title="Revogar link atual do Portal"
+                                        >
+                                          <span className="material-symbols-outlined text-[15px]">block</span>
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
                                   <ActionButton
                                     variant="alteration"
                                     size="sm"
@@ -1131,6 +1178,28 @@ const PessoalB1: React.FC = () => {
                                     >
                                       <span className="material-symbols-outlined text-[15px]">badge</span>
                                     </button>
+                                  )}
+                                  {canManagePortalLink && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleGerarLinkPortal(p)}
+                                        className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                        title="Gerar novo link do Portal (vale 90 dias e copia na hora)"
+                                      >
+                                        <span className="material-symbols-outlined text-[15px]">link</span>
+                                      </button>
+                                      {p.portal_token_expires_at && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRevogarLinkPortal(p)}
+                                          className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+                                          title="Revogar link atual do Portal"
+                                        >
+                                          <span className="material-symbols-outlined text-[15px]">block</span>
+                                        </button>
+                                      )}
+                                    </>
                                   )}
                                   <ActionButton
                                     variant="alteration"

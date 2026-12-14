@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { b3SolicitacoesService } from '../services/b3SolicitacoesService';
+import { capturePublicToken } from '../utils/publicToken';
 import { B3WhatsappCadastro, B3SolicitacaoApoio } from '../services/types';
 
 export const SolicitarApoioPublico: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') || '';
+  const [token] = useState(() => capturePublicToken(searchParams.get('token'), 'sigora_b3_token'));
 
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -60,17 +62,17 @@ export const SolicitarApoioPublico: React.FC = () => {
     e.preventDefault();
 
     if (!cadastro?.id) {
-      alert('Cadastro de origem não encontrado.');
+      toast.error('Cadastro de origem não encontrado.');
       return;
     }
 
     if (!responsavelNome || !empresaEntidade || !tema || !dia || !horario || !endereco) {
-      alert('Por favor, preencha todos os campos obrigatórios.');
+      toast.error('Por favor, preencha todos os campos obrigatórios.');
       return;
     }
 
     if (dia < todayStr) {
-      alert('A data da solicitação não pode ser no passado.');
+      toast.error('A data da solicitação não pode ser no passado.');
       return;
     }
 
@@ -91,7 +93,7 @@ export const SolicitarApoioPublico: React.FC = () => {
       setSolicitacaoConcluida(res);
     } catch (err) {
       console.error('Erro ao enviar solicitação:', err);
-      alert('Falha ao enviar a solicitação. Verifique os dados e tente novamente.');
+      toast.error('Falha ao enviar a solicitação. Verifique os dados e tente novamente.');
     } finally {
       setSubmetendo(false);
     }

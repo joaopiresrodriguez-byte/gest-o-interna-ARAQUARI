@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
+import { capturePublicToken } from '../utils/publicToken';
 
 interface PortalData {
   person: {
@@ -25,7 +26,7 @@ interface PortalData {
 
 const PortalColaborador: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') || '';
+  const [token] = useState(() => capturePublicToken(searchParams.get('token'), 'sigora_portal_token'));
   const [data, setData] = useState<PortalData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

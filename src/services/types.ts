@@ -201,6 +201,8 @@ export interface Personnel {
     last_cadastro_review?: string;
     matricula?: string;
     portal_token?: string;
+    portal_token_expires_at?: string | null;
+    portal_token_rotated_at?: string | null;
     cidade_residencia?: string;
     data_inclusao?: string;
     data_ultima_promocao?: string;
@@ -796,6 +798,8 @@ export interface B3WhatsappCadastro {
   descricao?: string;
   ativo?: boolean;
   token_link?: string;
+  token_link_expires_at?: string | null;
+  token_link_rotated_at?: string | null;
   cadastrado_por?: string;
   criado_em?: string;
 }

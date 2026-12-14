@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { bcEscalaService } from '../services/bcEscalaService';
+import { capturePublicToken } from '../utils/publicToken';
 import { BcCiclo, Personnel } from '../services/types';
 
 interface IntencaoForm {
@@ -12,7 +13,7 @@ interface IntencaoForm {
 
 export const BcIntencaoPublica: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const tokenParam = searchParams.get('token') || '';
+  const [tokenParam] = useState(() => capturePublicToken(searchParams.get('token'), 'sigora_bc_token'));
   const mesParam = searchParams.get('mes') || '';
 
   // Determinar mês alvo
