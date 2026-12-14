@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import App from './App';
 import './index.css';
-import { startSyncScheduler } from './services/syncScheduler';
 import { registerSW } from 'virtual:pwa-register';
 
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
@@ -47,9 +46,6 @@ root.render(
     <App />
   </React.StrictMode>
 );
-
-// Inicia o scheduler de sincronização com o Google Sheets em segundo plano
-startSyncScheduler();
 
 // Registra o Service Worker via vite-plugin-pwa (Workbox)
 // autoUpdate: o SW se atualiza automaticamente em segundo plano

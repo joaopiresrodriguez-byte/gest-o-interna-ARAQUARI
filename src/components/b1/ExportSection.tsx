@@ -5,6 +5,7 @@ import { supabase } from '../../services/supabase';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { gerarBackupMensal } from '../../services/backupMensalService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -65,6 +66,28 @@ const ExportSection: React.FC<Props> = ({
         toast.success('Boletim Executivo PDF gerado!');
     };
 
+    const handleBackupMensal = async () => {
+        setExportandoBackup(true);
+        try {
+            const resultado = await gerarBackupMensal(backupMonth);
+            if (resultado.arquivos.length > 0) {
+                const total = resultado.arquivos.reduce((soma, arq) => soma + arq.total, 0);
+                toast.success(`Backup de ${backupMonth} gerado: ${resultado.arquivos.length} CSV(s), ${total} registro(s).`);
+            }
+            if (resultado.falhas.length > 0) {
+                toast.warning(`Não foi possível exportar: ${resultado.falhas.join(', ')}`);
+            }
+            if (resultado.arquivos.length === 0) {
+                toast.error('Nenhum arquivo de backup foi gerado.');
+            }
+        } catch (error) {
+            console.error('Erro ao gerar backup mensal:', error);
+            toast.error('Falha ao gerar o backup mensal.');
+        } finally {
+            setExportandoBackup(false);
+        }
+    };
+
     const [activeSubTab, setActiveSubTab] = useState<'extrato_efetivo' | 'extrato_mensal' | 'sigrh' | 'sgpe' | 'csv_escalas'>('extrato_efetivo');
     const [selectedPersonnelId, setSelectedPersonnelId] = useState<string>('');
     const [escalaDate, setEscalaDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -72,6 +95,8 @@ const ExportSection: React.FC<Props> = ({
     const [csvMonthBC, setCsvMonthBC] = useState<string>(currentMonth);
     const [exportandoCsvBM, setExportandoCsvBM] = useState<boolean>(false);
     const [exportandoCsvBC, setExportandoCsvBC] = useState<boolean>(false);
+    const [backupMonth, setBackupMonth] = useState<string>(currentMonth);
+    const [exportandoBackup, setExportandoBackup] = useState<boolean>(false);
     const [chefeSocorroId, setChefeSocorroId] = useState<string>('');
     const [abtrMotoristaId, setAbtrMotoristaId] = useState<string>('');
     const [abtrResgatista1Id, setAbtrResgatista1Id] = useState<string>('');
@@ -1062,6 +1087,39 @@ const ExportSection: React.FC<Props> = ({
                             >
                                 <span className="material-symbols-outlined text-base">download</span>
                                 {exportandoCsvBC ? 'GERANDO CSV...' : 'EXPORTAR ESCALA BC EM CSV'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* OPÇÃO 3 — BACKUP MENSAL DO BANCO (CSV) */}
+                    <div className="p-5 bg-stone-50 rounded-2xl border border-stone-200 space-y-4">
+                        <div className="flex items-center gap-2">
+                            <span className="material-symbols-outlined text-stone-700 text-2xl">folder_zip</span>
+                            <div>
+                                <h4 className="font-black text-base text-gray-800">3. Backup Mensal do Banco (CSV)</h4>
+                                <span className="text-[10px] text-stone-500 font-medium">
+                                    Retrato do mês direto do banco — escalas, férias, instruções, missões, efetivo e frota (um CSV por tabela). Substitui as antigas planilhas sincronizadas; guarde os arquivos em local seguro.
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-end gap-3">
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-500 block mb-1">Mês de Referência:</label>
+                                <input
+                                    type="month"
+                                    value={backupMonth}
+                                    onChange={e => setBackupMonth(e.target.value)}
+                                    className="w-full h-10 px-3 rounded-lg border border-rustic-border bg-white text-xs font-bold"
+                                />
+                            </div>
+                            <button
+                                onClick={handleBackupMensal}
+                                disabled={exportandoBackup}
+                                className="py-3 px-6 bg-stone-800 text-white font-black text-xs rounded-xl hover:bg-stone-900 transition-all shadow flex items-center justify-center gap-2 disabled:opacity-60"
+                            >
+                                <span className="material-symbols-outlined text-base">download</span>
+                                {exportandoBackup ? 'GERANDO BACKUP...' : 'GERAR BACKUP MENSAL (CSV)'}
                             </button>
                         </div>
                     </div>

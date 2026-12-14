@@ -8,18 +8,12 @@ interface ScaleConfigPanelProps {
     personnelList: Personnel[];
     initialAnchorDate?: string;
     onPublish: (month: string, shiftType: string, anchorDate: string, monthsToPublish: { mes: number; ano: number }[]) => void;
-    onSyncCalendar?: (months: { mes: number; ano: number }[]) => void;
-    calendarSyncing?: boolean;
-    calendarProgress?: string;
 }
 
 const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
     personnelList: _personnelList,
     initialAnchorDate,
     onPublish,
-    onSyncCalendar,
-    calendarSyncing,
-    calendarProgress,
 }) => {
     const [month, setMonth] = useState(() => {
         const d = new Date();
@@ -130,39 +124,6 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                 <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-xl text-xs text-green-800">
                     <span className="material-symbols-outlined text-[16px] text-green-500">check_circle</span>
                     <span><strong>✅ {stats.guarnicoes} guarnições configuradas com {stats.membros} militares</strong></span>
-                </div>
-            )}
-
-            {/* ─── Período de publicação no Google Calendar ─── */}
-            {onSyncCalendar && (
-                <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl space-y-3">
-                    <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-blue-600 text-[18px]">calendar_month</span>
-                        <span className="font-black text-xs uppercase text-blue-700">Sincronizar no Google Calendar</span>
-                    </div>
-
-                    {calendarProgress && (
-                        <div className="flex items-center gap-2 p-2 bg-white/80 rounded-lg text-xs font-bold text-blue-700">
-                            <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full" />
-                            {calendarProgress}
-                        </div>
-                    )}
-
-                    <button
-                        onClick={() => onSyncCalendar(getMonthsForPeriodo())}
-                        disabled={calendarSyncing || stats.membros === 0}
-                        className={`w-full py-3 font-black text-xs rounded-xl transition-all uppercase tracking-wider flex items-center justify-center gap-2 ${
-                            calendarSyncing || stats.membros === 0
-                                ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
-                                : 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200'
-                        }`}
-                    >
-                        <img src="https://www.google.com/favicon.ico" className="w-4 h-4" alt="" />
-                        {calendarSyncing
-                            ? 'Sincronizando...'
-                            : `Sincronizar Google Calendar (${month})`
-                        }
-                    </button>
                 </div>
             )}
 

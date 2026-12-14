@@ -1,11 +1,12 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// ── P0/F4-01: proxy autenticado para o Apps Script ───────────────────────────
-// O frontend NÃO conhece mais a URL do Web App do Apps Script (ela vai só para
-// o secret de servidor). Toda chamada exige usuário ativo (JWT) lido do
-// profiles no servidor; sendEmail/delete/createSpreadsheet exigem
-// manager/super_admin. Chamada de sistema: INTERNAL_CRON_SECRET/service_role.
+// ── P0/F4-01 + Onda P0-Sync: proxy autenticado para o Apps Script ───────────
+// O frontend NÃO conhece a URL do Web App (só servidor). Toda chamada exige
+// usuário ativo (JWT) lido do profiles; sendEmail exige manager/super_admin.
+// Onda P0-Sync: Sheets/Calendar removidos do sistema — este proxy aceita
+// SOMENTE sendEmail (e-mail de publicação do BC); qualquer outra ação = 400.
+// Chamada de sistema: INTERNAL_CRON_SECRET/service_role.
 // Sem modo anon legado — esta função nasce em enforce.
 // Rollback: EDGE_AUTH_MODE=legacy (aceita qualquer chamador) + redeploy, ou
 // apontar o frontend de volta para a URL do Apps Script (versão anterior).
@@ -16,11 +17,8 @@ const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
 const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'enforce').toLowerCase();
 const APPS_SCRIPT_URL = Deno.env.get('APPS_SCRIPT_WEBHOOK_URL') || '';
 const APPS_SCRIPT_SECRET = Deno.env.get('APPS_SCRIPT_SHARED_SECRET') || '';
-const APPS_SCRIPT_FOLDER_ID = Deno.env.get('APPS_SCRIPT_FOLDER_ID') || '';
-const ALLOWED_SHEET_IDS = (Deno.env.get('APPS_SCRIPT_ALLOWED_SHEET_IDS') || '')
-  .split(',').map((s) => s.trim()).filter(Boolean);
 
-const ADMIN_ACTIONS = new Set(['sendEmail', 'delete', 'createSpreadsheet']);
+const ADMIN_ACTIONS = new Set(['sendEmail']);
 
 function corsHeaders() {
   return {
@@ -75,7 +73,14 @@ serve(async (req) => {
   }
   try {
     const payload = await req.json().catch(() => ({}));
-    const action = payload.action || 'sync';
+    const action = payload.action || '';
+
+    if (action !== 'sendEmail') {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Ação não suportada. Este proxy aceita apenas sendEmail.' }),
+        { status: 400, headers: corsHeaders() },
+      );
+    }
 
     const auth = await authorize(req, action);
     if (!auth.ok && 'response' in auth) return auth.response;
@@ -87,17 +92,7 @@ serve(async (req) => {
       );
     }
 
-    if (payload.spreadsheetId && ALLOWED_SHEET_IDS.length > 0 && !ALLOWED_SHEET_IDS.includes(String(payload.spreadsheetId))) {
-      return new Response(
-        JSON.stringify({ ok: false, error: 'Planilha fora da allowlist desta organização.' }),
-        { status: 403, headers: corsHeaders() },
-      );
-    }
-
     const forward: Record<string, unknown> = { ...payload, secret: APPS_SCRIPT_SECRET };
-    if (action === 'createSpreadsheet' && APPS_SCRIPT_FOLDER_ID) {
-      forward.folderId = APPS_SCRIPT_FOLDER_ID;
-    }
 
     // GET com payload na query: o redirect (302) do Apps Script preserva GET,
     // enquanto um POST viraria GET sem corpo no destino.

@@ -1,6 +1,5 @@
 import { supabase } from './supabase';
 import { Training } from './types';
-import { triggerSync } from './syncScheduler';
 import { isSchemaError } from '../utils/schemaError';
 
 export const STATUS_INSTRUCAO: Record<string, { label: string; cor: string; fundo: string; icone: string }> = {
@@ -127,6 +126,5 @@ export async function atualizarInstrucao(
     if (errSimples) throw errSimples;
   }
 
-  triggerSync('training_schedule', instrucaoId).catch(() => {});
   return true;
 }

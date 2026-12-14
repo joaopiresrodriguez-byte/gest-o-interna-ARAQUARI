@@ -4,7 +4,6 @@ import { ATIVIDADES_B4, getAtividadeMeta } from '../config/atividadesB4';
 import { toast } from 'sonner';
 import { Personnel, DocumentB1, Vacation, AlertItem, RankHistory, ServiceSwap, DisciplinaryRecord, SigrhExport, Escala, B1Course, EpiDelivery, InternalNotification, BcSelecionado } from '../services/types';
 import { PersonnelService } from '../services/personnelService';
-import { syncCalendar } from '../services/syncScheduler';
 import { supabase } from '../services/supabase';
 import { formatLocalDate, parseLocalDate } from '../utils/dateUtils';
 import { useEdicao } from '../hooks/useEdicao';
@@ -243,10 +242,6 @@ const PessoalB1: React.FC = () => {
   const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
   const [selectedDayInfo, setSelectedDayInfo] = useState<{ date: string, personId: number } | null>(null);
   const [exceptionReason, setExceptionReason] = useState('');
-
-  // Google Calendar sync state
-  const [calendarSyncing, setCalendarSyncing] = useState(false);
-  const [calendarProgress, setCalendarProgress] = useState('');
 
   const [rankChangeNewRank, setRankChangeNewRank] = useState('');
   const [rankChangeLegalBasis, setRankChangeLegalBasis] = useState('');
@@ -800,63 +795,6 @@ const PessoalB1: React.FC = () => {
       await loadData();
     } catch (err: any) {
       toast.error('Erro ao registrar ajuste: ' + err.message);
-    }
-  };
-
-  const handleSyncCalendar = async (months: { mes: number; ano: number }[]) => {
-    setCalendarSyncing(true);
-    setCalendarProgress('Garantindo projeção dos meses selecionados no banco...');
-    try {
-      // 1. Garantir que a escala esteja projetada e publicada no banco para TODOS os meses solicitados
-      if (months.length > 0) {
-        await handlePublishScale(scaleMonth, '24x72', scaleAnchorDate, months);
-      }
-
-      setCalendarProgress('Carregando escala completa do banco...');
-
-      // 2. Buscar a escala do banco para os meses solicitados
-      let todasEscalas: Escala[] = [];
-      if (months.length > 0) {
-        const sortedMonths = [...months].sort((a, b) => (a.ano * 100 + a.mes) - (b.ano * 100 + b.mes));
-        const first = sortedMonths[0];
-        const last = sortedMonths[sortedMonths.length - 1];
-
-        const startDate = `${first.ano}-${String(first.mes).padStart(2, '0')}-01`;
-        const endDate = `${last.ano}-${String(last.mes).padStart(2, '0')}-${new Date(last.ano, last.mes, 0).getDate()}`;
-
-        const { data: dbEscalas } = await supabase
-          .from('escalas')
-          .select('*')
-          .gte('data', startDate)
-          .lte('data', endDate)
-          .order('data', { ascending: true });
-
-        if (dbEscalas && dbEscalas.length > 0) {
-          todasEscalas = dbEscalas;
-        }
-      }
-
-      setCalendarProgress(`Enviando ${todasEscalas.length} dia(s) para o Google Calendar...`);
-
-      const result = await syncCalendar({
-        action: 'upsert',
-        escalas: todasEscalas,
-        personnel: personnelList,
-      });
-
-      if (result.ok) {
-        toast.success(`✅ Escala de ${months.length} mês(es) (${todasEscalas.length} dias) enviada para o Google Calendar!`);
-        setCalendarProgress('✅ Sincronização concluída!');
-      } else {
-        toast.error('Falha na sincronização: ' + (result.error || 'Erro desconhecido'));
-        setCalendarProgress('');
-      }
-    } catch (error: any) {
-      toast.error('Erro ao sincronizar: ' + error.message);
-      setCalendarProgress('');
-    } finally {
-      setCalendarSyncing(false);
-      setTimeout(() => setCalendarProgress(''), 5000);
     }
   };
 
@@ -1670,26 +1608,11 @@ const PessoalB1: React.FC = () => {
                         personnelList={personnelList}
                         initialAnchorDate={scaleAnchorDate}
                         onPublish={handlePublishScale}
-                        onSyncCalendar={handleSyncCalendar}
-                        calendarSyncing={calendarSyncing}
-                        calendarProgress={calendarProgress}
                       />
 
                       <div className="pt-6 border-t border-stone-100">
                         <div className="flex justify-between items-center mb-6">
                           <h3 className="font-black text-sm uppercase text-stone-400">Escala Publicada — {scaleMonth}</h3>
-                          <button
-                            onClick={async () => {
-                              toast.info('📊 Sincronização via servidor iniciada...');
-                              syncCalendar({ action: 'upsert', escalas, mes: Number(scaleMonth.split('-')[1]), ano: Number(scaleMonth.split('-')[0]) }).then(r => {
-                                if (r.ok) toast.success('Planilha mestre sincronizada!'); else toast.error('Falha ao sincronizar.');
-                              }).catch(() => {});
-                            }}
-                            className="flex items-center gap-2 px-4 py-3 bg-emerald-600 text-white font-black rounded-xl text-xs hover:bg-emerald-700 transition-colors shadow-lg shadow-emerald-200"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">table_chart</span>
-                            SINCRONIZAR PLANILHA
-                          </button>
                           <button
                             onClick={() => {
                               const orgParam = organization?.slug && organization.slug !== 'cbmsc-araquari'

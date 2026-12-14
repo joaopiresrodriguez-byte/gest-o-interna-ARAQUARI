@@ -11,8 +11,6 @@ export interface OrganizationIntegrationsConfig {
     whatsapp_chefe_socorro?: string;
     whatsapp_comandante?: string;
     whatsapp_b4?: string;
-    google_sheet_id?: string;
-    google_calendar_id?: string;
     ai_profile?: 'cbmsc_sc' | 'generic_fire' | 'brigada_industrial' | 'aph_resgate';
 }
 

@@ -1,7 +1,6 @@
 import { supabase } from './supabase';
 import { MateriaInstrucao, MateriaApresentacao, MateriaVideo, Training } from './types';
 import { BaseService } from './baseService';
-import { triggerSync } from './syncScheduler';
 
 // Campos específicos para otimizar queries
 const MATERIA_FIELDS = 'id, name, tema, category, level, status, credit_hours, description, instructor, notes, total_presentations, total_videos, created_at, updated_at';
@@ -249,8 +248,7 @@ export const InstructionService = {
      */
     addTraining: async (training: Omit<Training, 'id'>): Promise<Training> => {
         try {
-            const created = await trainingsBase.create({ ...training, sync_status: 'pending' } as Omit<Training, 'id'>);
-            if (created.id) triggerSync('training_schedule', created.id).catch(() => {});
+            const created = await trainingsBase.create({ ...training });
             return created;
         } catch (error) {
             console.error('Error adding training:', error);
@@ -265,7 +263,6 @@ export const InstructionService = {
         try {
             const { materia: _materia, ...cleanUpdates } = updates;
             const updated = await trainingsBase.update(id, cleanUpdates as Partial<Training>);
-            triggerSync('training_schedule', id).catch(() => {});
             return updated;
         } catch (error) {
             console.error('Error updating training:', error);

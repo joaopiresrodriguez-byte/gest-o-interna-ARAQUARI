@@ -2,7 +2,6 @@ import { supabase } from './supabase';
 import { Personnel, DocumentB1, Vacation, RankHistory, ServiceSwap, DisciplinaryRecord, Bulletin, BulletinNote, BulletinVersion, SigrhExport, AlertItem, B1Course, EpiDelivery, InternalNotification, Escala, ScaleRotationConfig, TeamConfig } from './types';
 import { BaseService, ServiceError } from './baseService';
 import { PAGINATION } from '../config/constants';
-import { triggerSync, deleteFromSheets } from './syncScheduler';
 import { isSchemaError } from '../utils/schemaError';
 
 // Field selectors for optimized queries
@@ -44,8 +43,7 @@ export const PersonnelService = {
         const error = PersonnelService.validateCondutor(person);
         if (error) throw new Error(error);
         try {
-            const created = await personnelBase.create({ ...person, sync_status: 'pending' } as Omit<Personnel, 'id'>);
-            if (created.id) triggerSync('personnel', created.id).catch(() => {});
+            const created = await personnelBase.create({ ...person });
             return created;
         } catch (error) {
             console.error('Error adding personnel:', error);
@@ -59,8 +57,7 @@ export const PersonnelService = {
         const error = PersonnelService.validateCondutor(merged as Personnel);
         if (error) throw new Error(error);
         try {
-            const updated = await personnelBase.update(id, { ...person, sync_status: 'pending' } as Partial<Personnel>);
-            triggerSync('personnel', id).catch(() => {});
+            const updated = await personnelBase.update(id, { ...person } as Partial<Personnel>);
             return updated;
         } catch (error) {
             console.error('Error updating personnel:', error);
@@ -70,13 +67,7 @@ export const PersonnelService = {
 
     deletePersonnel: async (id: number): Promise<void> => {
         try {
-            // Busca a matrícula antes de deletar para sincronizar com o Sheets
-            const record = await personnelBase.getById(id);
             await personnelBase.delete(id);
-            // Sinaliza à Edge Function para remover linha da planilha
-            if (record?.matricula) {
-                deleteFromSheets('personnel', record.matricula).catch(() => {});
-            }
         } catch (error) {
             console.error('Error deleting personnel:', error);
             throw error;
@@ -152,8 +143,7 @@ export const PersonnelService = {
 
     addVacation: async (vacation: Omit<Vacation, 'id'>): Promise<Vacation> => {
         try {
-            const created = await vacationsBase.create({ ...vacation, sync_status: 'pending' } as Omit<Vacation, 'id'>);
-            if (created.id) triggerSync('personnel_vacations', created.id).catch(() => {});
+            const created = await vacationsBase.create({ ...vacation });
             return created;
         } catch (error) {
             console.error('Error adding vacation:', error);
@@ -163,8 +153,7 @@ export const PersonnelService = {
 
     updateVacation: async (id: string, data: Partial<Vacation>): Promise<Vacation> => {
         try {
-            const updated = await vacationsBase.update(id, { ...data, sync_status: 'pending' } as Partial<Vacation>);
-            triggerSync('personnel_vacations', id).catch(() => {});
+            const updated = await vacationsBase.update(id, { ...data } as Partial<Vacation>);
             return updated;
         } catch (error) {
             console.error('Error updating vacation:', error);
@@ -365,11 +354,10 @@ export const PersonnelService = {
         try {
             const { data, error } = await supabase
                 .from('disciplinary_records')
-                .insert({ ...record, sync_status: 'pending' })
+                .insert({ ...record })
                 .select()
                 .single();
             if (error) throw new Error(`Erro ao registrar ocorrência disciplinar: ${error.message}`);
-            if (data?.id) triggerSync('disciplinary_records', data.id).catch(() => {});
             return data;
         } catch (error) {
             console.error('addDisciplinaryRecord failed:', error);
@@ -507,23 +495,21 @@ export const PersonnelService = {
     addCourse: async (course: Omit<B1Course, 'id'>): Promise<B1Course> => {
         const { data, error } = await supabase
             .from('b1_courses')
-            .insert({ ...course, sync_status: 'pending' })
+            .insert({ ...course })
             .select()
             .single();
         if (error) throw error;
-        if (data?.id) triggerSync('b1_courses', data.id).catch(() => {});
         return data;
     },
 
     updateCourse: async (id: string, updates: Partial<B1Course>): Promise<B1Course> => {
         const { data, error } = await supabase
             .from('b1_courses')
-            .update({ ...updates, sync_status: 'pending' })
+            .update({ ...updates })
             .eq('id', id)
             .select()
             .single();
         if (error) throw error;
-        triggerSync('b1_courses', id).catch(() => {});
         return data;
     },
 
