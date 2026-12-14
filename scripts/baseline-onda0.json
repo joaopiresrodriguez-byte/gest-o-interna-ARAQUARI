@@ -1,0 +1,1307 @@
+{
+ "policies_public_storage": [
+  {
+   "total": 74,
+   "storage_total": 11
+  }
+ ],
+ "policies": [
+  {
+   "schemaname": "public",
+   "tablename": "ai_usage_logs",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "audit_logs",
+   "policyname": "tenant_read_audit_logs",
+   "roles": "{public}",
+   "cmd": "SELECT",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "b1_courses",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "b3_solicitacoes_apoio",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "b3_whatsapp_cadastros",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "b4_relatorios",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "baixa_patrimonio",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "bc_access_tokens",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "bc_ciclos",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "bc_config_vagas",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "bc_intencoes",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "bc_selecionados",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "cautelas",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "checklist_items",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "compartimentos_viatura",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "conferencia_itens",
+   "policyname": "conferencia_itens_tenant",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "daily_checklists",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "daily_missions",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "disciplinary_records",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "epi_deliveries",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "escala_alteracoes",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "escalas",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "fleet",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "gu_reports",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "guarnicao_membros",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "guarnicoes",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "historico_conferencias_b4",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "historico_graduacao",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "internal_notifications",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "locais_equipamento",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "materias_apresentacoes",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "materias_instrucao",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "materias_videos",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "organizations",
+   "policyname": "organizations_insert_signup",
+   "roles": "{anon,authenticated}",
+   "cmd": "INSERT",
+   "qual": null,
+   "with_check": "true"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "organizations",
+   "policyname": "organizations_manager_update",
+   "roles": "{authenticated}",
+   "cmd": "UPDATE",
+   "qual": "is_manager_of_org(id)",
+   "with_check": "is_manager_of_org(id)"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "organizations",
+   "policyname": "organizations_select_member_or_super",
+   "roles": "{authenticated}",
+   "cmd": "SELECT",
+   "qual": "((id = get_auth_user_organization_id_active()) OR is_super_admin())",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "pending_notices",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "personnel",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "personnel_documents",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "personnel_vacations",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "product_receipts",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "profiles",
+   "policyname": "profiles_insert_own",
+   "roles": "{authenticated}",
+   "cmd": "INSERT",
+   "qual": null,
+   "with_check": "(auth.uid() = id)"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "profiles",
+   "policyname": "profiles_select_isolated",
+   "roles": "{authenticated}",
+   "cmd": "SELECT",
+   "qual": "((auth.uid() = id) OR is_manager_of_org(organization_id))",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "profiles",
+   "policyname": "profiles_update_isolated",
+   "roles": "{authenticated}",
+   "cmd": "UPDATE",
+   "qual": "((auth.uid() = id) OR is_manager_of_org(organization_id) OR is_super_admin())",
+   "with_check": "(is_super_admin() OR ((is_super_admin = false) AND (is_manager_of_org(organization_id) OR ((auth.uid() = id) AND (organization_id = get_auth_user_organization_id_active())))))"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "purchases",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "rank_history",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "saas_plans",
+   "policyname": "saas_plans_read_all",
+   "roles": "{public}",
+   "cmd": "SELECT",
+   "qual": "true",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "scale_audit_log",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "scale_configs",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "scale_exceptions",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "service_swaps",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "social_posts",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "ssci_analyses",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "ssci_chat_messages",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "ssci_chat_sessions",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "ssci_document_usage",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "ssci_normative_documents",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "tenant_settings",
+   "policyname": "tenant_settings_manager_delete",
+   "roles": "{authenticated}",
+   "cmd": "DELETE",
+   "qual": "is_manager_of_org(organization_id)",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "tenant_settings",
+   "policyname": "tenant_settings_manager_insert",
+   "roles": "{authenticated}",
+   "cmd": "INSERT",
+   "qual": null,
+   "with_check": "is_manager_of_org(organization_id)"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "tenant_settings",
+   "policyname": "tenant_settings_manager_update",
+   "roles": "{authenticated}",
+   "cmd": "UPDATE",
+   "qual": "is_manager_of_org(organization_id)",
+   "with_check": "is_manager_of_org(organization_id)"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "tenant_settings",
+   "policyname": "tenant_settings_select_own_org",
+   "roles": "{authenticated}",
+   "cmd": "SELECT",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": null
+  },
+  {
+   "schemaname": "public",
+   "tablename": "training_schedule",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "public",
+   "tablename": "user_access_logs",
+   "policyname": "tenant_isolation_policy",
+   "roles": "{authenticated}",
+   "cmd": "ALL",
+   "qual": "(organization_id = get_auth_user_organization_id_active())",
+   "with_check": "(organization_id = get_auth_user_organization_id_active())"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Auth delete private buckets",
+   "roles": "{authenticated}",
+   "cmd": "DELETE",
+   "qual": "(bucket_id = ANY (ARRAY['produto-fotos'::text, 'documentos-b1'::text, 'ssci-documentos-normativos'::text, 'conference-evidences'::text]))",
+   "with_check": null
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Auth read private buckets",
+   "roles": "{authenticated}",
+   "cmd": "SELECT",
+   "qual": "(bucket_id = ANY (ARRAY['produto-fotos'::text, 'documentos-b1'::text, 'ssci-documentos-normativos'::text, 'conference-evidences'::text]))",
+   "with_check": null
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Auth update private buckets",
+   "roles": "{authenticated}",
+   "cmd": "UPDATE",
+   "qual": "(bucket_id = ANY (ARRAY['produto-fotos'::text, 'documentos-b1'::text, 'ssci-documentos-normativos'::text, 'conference-evidences'::text]))",
+   "with_check": "(bucket_id = ANY (ARRAY['produto-fotos'::text, 'documentos-b1'::text, 'ssci-documentos-normativos'::text, 'conference-evidences'::text]))"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Auth upload storage buckets",
+   "roles": "{authenticated}",
+   "cmd": "INSERT",
+   "qual": null,
+   "with_check": "(bucket_id = ANY (ARRAY['tenant-assets'::text, 'produto-fotos'::text, 'documentos-b1'::text, 'ssci-documentos-normativos'::text, 'conference-evidences'::text]))"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Authenticated users can view SSCI documents",
+   "roles": "{public}",
+   "cmd": "SELECT",
+   "qual": "((bucket_id = 'ssci-documents'::text) AND (auth.role() = 'authenticated'::text))",
+   "with_check": null
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Editors can upload SSCI documents",
+   "roles": "{public}",
+   "cmd": "INSERT",
+   "qual": null,
+   "with_check": "((bucket_id = 'ssci-documents'::text) AND (EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.p_ssci = 'editor'::text)))))"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Public Access",
+   "roles": "{public}",
+   "cmd": "ALL",
+   "qual": "(bucket_id = ANY (ARRAY['produto-fotos'::text, 'documentos-b1'::text]))",
+   "with_check": null
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Public Access Docs Normativos Objects",
+   "roles": "{public}",
+   "cmd": "ALL",
+   "qual": "(bucket_id = 'ssci-documentos-normativos'::text)",
+   "with_check": null
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Public Access Materias Apresentacoes",
+   "roles": "{public}",
+   "cmd": "ALL",
+   "qual": "(bucket_id = 'materias-apresentacoes'::text)",
+   "with_check": "(bucket_id = 'materias-apresentacoes'::text)"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Public Access Materias Videos",
+   "roles": "{public}",
+   "cmd": "ALL",
+   "qual": "(bucket_id = 'materias-videos'::text)",
+   "with_check": "(bucket_id = 'materias-videos'::text)"
+  },
+  {
+   "schemaname": "storage",
+   "tablename": "objects",
+   "policyname": "Public read tenant-assets",
+   "roles": "{public}",
+   "cmd": "SELECT",
+   "qual": "(bucket_id = 'tenant-assets'::text)",
+   "with_check": null
+  }
+ ],
+ "grants_anon": [
+  {
+   "table_name": "ai_usage_logs",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "audit_logs",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "b1_courses",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "b3_solicitacoes_apoio",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "b3_whatsapp_cadastros",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "b4_relatorios",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "baixa_patrimonio",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "bc_ciclos",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "bc_config_vagas",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "bc_intencoes",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "bc_selecionados",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "cautelas",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "checklist_items",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "compartimentos_viatura",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "daily_checklists",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "daily_missions",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "disciplinary_records",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "epi_deliveries",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "escala_alteracoes",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "escalas",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "fleet",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "gu_reports",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "guarnicao_membros",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "guarnicoes",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "historico_conferencias_b4",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "historico_graduacao",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "internal_notifications",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "locais_equipamento",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "materias_apresentacoes",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "materias_instrucao",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "materias_videos",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "organizations",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "pending_notices",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "personnel",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "personnel_documents",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "personnel_vacations",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "product_receipts",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "profiles",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "purchases",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "rank_history",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "saas_plans",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "scale_audit_log",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "scale_configs",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "scale_exceptions",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "service_swaps",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "social_posts",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "ssci_analyses",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "ssci_chat_messages",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "ssci_chat_sessions",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "ssci_document_usage",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "ssci_normative_documents",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "tenant_settings",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "training_schedule",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "user_access_logs",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  }
+ ],
+ "definer": [
+  {
+   "proname": "check_is_manager",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "check_user_is_workspace_admin",
+   "args": "ws_id uuid, u_id uuid",
+   "tem_search_path": false
+  },
+  {
+   "proname": "deactivate_checklist_on_fleet_delete",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "fn_check_org_plan_limit",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "fn_set_solicitacao_apoio_org",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "get_auth_user_organization_id",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "get_auth_user_organization_id_active",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "get_bc_dados_por_token",
+   "args": "p_token text",
+   "tem_search_path": true
+  },
+  {
+   "proname": "get_colaborador_portal_by_token",
+   "args": "p_token text",
+   "tem_search_path": false
+  },
+  {
+   "proname": "get_org_public_summary_by_slug",
+   "args": "p_slug text",
+   "tem_search_path": false
+  },
+  {
+   "proname": "get_public_b3_cadastro_por_token",
+   "args": "p_token text",
+   "tem_search_path": true
+  },
+  {
+   "proname": "get_public_bc_ciclo_data",
+   "args": "p_mes text",
+   "tem_search_path": true
+  },
+  {
+   "proname": "get_public_escala_data",
+   "args": "p_org_slug text, p_mes text",
+   "tem_search_path": true
+  },
+  {
+   "proname": "get_public_extrato",
+   "args": "p_tipo text, p_id text",
+   "tem_search_path": false
+  },
+  {
+   "proname": "get_super_admin_overview",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "guard_organizations_billing_columns",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "guard_profiles_insert_columns",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "guard_profiles_sensitive_columns",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "handle_new_user",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_instrucao_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_instrucao_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_logistica_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_logistica_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_operacional_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_operacional_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_pessoal_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_pessoal_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_social_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_social_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_ssci_access",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "has_ssci_editor",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "is_manager_of_org",
+   "args": "target_org_id uuid",
+   "tem_search_path": false
+  },
+  {
+   "proname": "is_super_admin",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "log_audit_event",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "salvar_intencoes_bc_coletivo",
+   "args": "p_bombeiro_id text, p_cpf text, p_mes text, p_intencoes jsonb",
+   "tem_search_path": true
+  },
+  {
+   "proname": "salvar_intencoes_bc_token",
+   "args": "p_token text, p_intencoes jsonb",
+   "tem_search_path": true
+  },
+  {
+   "proname": "seed_default_guarnicoes_for_org",
+   "args": "",
+   "tem_search_path": true
+  },
+  {
+   "proname": "seed_onboarding_template",
+   "args": "p_org_id uuid, p_segment text",
+   "tem_search_path": false
+  },
+  {
+   "proname": "submit_public_b3_solicitacao",
+   "args": "p_org_slug text, p_organization_id uuid, p_whatsapp_origem_id uuid, p_responsavel_nome text, p_responsavel_telefone text, p_empresa_entidade text, p_tema text, p_dia text, p_horario text, p_endereco text, p_complemento text",
+   "tem_search_path": true
+  },
+  {
+   "proname": "super_admin_update_org",
+   "args": "p_org_id uuid, p_plan_tier text, p_subscription_status text, p_is_active boolean",
+   "tem_search_path": false
+  },
+  {
+   "proname": "sync_fleet_to_checklist",
+   "args": "",
+   "tem_search_path": false
+  },
+  {
+   "proname": "validar_bombeiro_bc",
+   "args": "p_bombeiro_id text, p_cpf text, p_mes text",
+   "tem_search_path": true
+  }
+ ],
+ "uniques": [
+  {
+   "tabela": "b3_solicitacoes_apoio",
+   "conname": "b3_solicitacoes_apoio_numero_solicitacao_key",
+   "def": "UNIQUE (numero_solicitacao)"
+  },
+  {
+   "tabela": "b3_whatsapp_cadastros",
+   "conname": "b3_whatsapp_cadastros_numero_key",
+   "def": "UNIQUE (numero)"
+  },
+  {
+   "tabela": "b3_whatsapp_cadastros",
+   "conname": "b3_whatsapp_cadastros_token_link_key",
+   "def": "UNIQUE (token_link)"
+  },
+  {
+   "tabela": "b4_relatorios",
+   "conname": "b4_relatorios_mes_ano_tipo_key",
+   "def": "UNIQUE (mes, ano, tipo)"
+  },
+  {
+   "tabela": "bc_access_tokens",
+   "conname": "bc_access_tokens_ciclo_id_bombeiro_id_key",
+   "def": "UNIQUE (ciclo_id, bombeiro_id)"
+  },
+  {
+   "tabela": "bc_access_tokens",
+   "conname": "bc_access_tokens_token_key",
+   "def": "UNIQUE (token)"
+  },
+  {
+   "tabela": "bc_ciclos",
+   "conname": "bc_ciclos_org_mes_referencia_key",
+   "def": "UNIQUE (organization_id, mes_referencia)"
+  },
+  {
+   "tabela": "bc_config_vagas",
+   "conname": "bc_config_vagas_mes_referencia_dia_key",
+   "def": "UNIQUE (mes_referencia, dia)"
+  },
+  {
+   "tabela": "billing_events",
+   "conname": "billing_events_provider_provider_event_id_key",
+   "def": "UNIQUE (provider, provider_event_id)"
+  },
+  {
+   "tabela": "cautelas",
+   "conname": "cautelas_org_numero_cautela_key",
+   "def": "UNIQUE (organization_id, numero_cautela)"
+  },
+  {
+   "tabela": "compartimentos_viatura",
+   "conname": "compartimentos_viatura_viatura_id_nome_key",
+   "def": "UNIQUE (viatura_id, nome)"
+  },
+  {
+   "tabela": "escalas",
+   "conname": "escalas_data_key",
+   "def": "UNIQUE (data)"
+  },
+  {
+   "tabela": "guarnicao_membros",
+   "conname": "guarnicao_membros_guarnicao_id_militar_id_key",
+   "def": "UNIQUE (guarnicao_id, militar_id)"
+  },
+  {
+   "tabela": "historico_conferencias_b4",
+   "conname": "uq_hist_b4_data_item",
+   "def": "UNIQUE (data_conferencia, item_id)"
+  },
+  {
+   "tabela": "organizations",
+   "conname": "organizations_slug_key",
+   "def": "UNIQUE (slug)"
+  },
+  {
+   "tabela": "tenant_settings",
+   "conname": "uq_tenant_settings_org",
+   "def": "UNIQUE (organization_id)"
+  }
+ ],
+ "buckets": [
+  {
+   "id": "conference-evidences",
+   "public": false,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "documentos-b1",
+   "public": false,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "materias-apresentacoes",
+   "public": true,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "materias-videos",
+   "public": true,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "produto-fotos",
+   "public": false,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "ssci-documentos-normativos",
+   "public": false,
+   "tem_limite": false,
+   "tem_mime": false
+  },
+  {
+   "id": "tenant-assets",
+   "public": true,
+   "tem_limite": false,
+   "tem_mime": false
+  }
+ ],
+ "schema_migrations_cols": [
+  {
+   "column_name": "version",
+   "data_type": "text",
+   "is_nullable": "NO"
+  },
+  {
+   "column_name": "statements",
+   "data_type": "ARRAY",
+   "is_nullable": "YES"
+  },
+  {
+   "column_name": "name",
+   "data_type": "text",
+   "is_nullable": "YES"
+  },
+  {
+   "column_name": "created_by",
+   "data_type": "text",
+   "is_nullable": "YES"
+  },
+  {
+   "column_name": "idempotency_key",
+   "data_type": "text",
+   "is_nullable": "YES"
+  },
+  {
+   "column_name": "rollback",
+   "data_type": "ARRAY",
+   "is_nullable": "YES"
+  }
+ ],
+ "triggers_escalas_missoes": [
+  {
+   "trigger_name": "missions_updated_at",
+   "event_object_table": "daily_missions",
+   "action_timing": "BEFORE",
+   "event_manipulation": "UPDATE"
+  },
+  {
+   "trigger_name": "trg_audit_escalas",
+   "event_object_table": "escalas",
+   "action_timing": "AFTER",
+   "event_manipulation": "DELETE"
+  },
+  {
+   "trigger_name": "trg_audit_escalas",
+   "event_object_table": "escalas",
+   "action_timing": "AFTER",
+   "event_manipulation": "INSERT"
+  },
+  {
+   "trigger_name": "trg_audit_escalas",
+   "event_object_table": "escalas",
+   "action_timing": "AFTER",
+   "event_manipulation": "UPDATE"
+  }
+ ],
+ "triggers_profiles": [
+  {
+   "trigger_name": "trg_check_limit_profiles",
+   "action_timing": "BEFORE",
+   "event_manipulation": "UPDATE"
+  },
+  {
+   "trigger_name": "trg_guard_profiles_insert_columns",
+   "action_timing": "BEFORE",
+   "event_manipulation": "INSERT"
+  },
+  {
+   "trigger_name": "trg_guard_profiles_sensitive_columns",
+   "action_timing": "BEFORE",
+   "event_manipulation": "UPDATE"
+  }
+ ]
+}
