@@ -1,9 +1,12 @@
 /**
  * Comprehensive Schema Verification Script
- * Run: npx tsx src/test/verify-all-tables.ts
- * 
+ * Run: npx tsx scripts/verify-all-tables.ts
+ *
  * Tests ALL tables referenced in the codebase against actual Supabase schema.
  * Reports column mismatches, missing tables, and INSERT failures.
+ * ATENÇÃO: a Phase 2 insere e apaga linhas de teste (TEST_DELETE_ME) nas tabelas —
+ * nunca rode contra produção; a guarda abaixo bloqueia o host de produção
+ * salvo confirmação explícita DIAGNOSTICO_PROD=SIM (F7-04).
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
@@ -23,6 +26,14 @@ const supabaseKey = envVars['VITE_SUPABASE_ANON_KEY'];
 
 if (!supabaseUrl || !supabaseKey) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in .env.local');
+    process.exit(1);
+}
+
+// Guarda anti-produção (F7-04): este script INSERE/APAGA linhas de teste —
+// em produção, exige confirmação explícita (e mesmo assim, avalie antes)
+const PROD_REF = 'lsxsbvtacopsvhwbdkhx';
+if (supabaseUrl.includes(PROD_REF) && process.env.DIAGNOSTICO_PROD !== 'SIM') {
+    console.error(`RECUSADO: ${supabaseUrl} é o projeto de PRODUÇÃO e este script faz INSERT/DELETE de teste. Para forçar intencionalmente: DIAGNOSTICO_PROD=SIM npx tsx scripts/verify-all-tables.ts`);
     process.exit(1);
 }
 

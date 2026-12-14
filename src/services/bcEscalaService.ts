@@ -436,7 +436,10 @@ export const bcEscalaService = {
 
       // Tenta primeiro abrir_ciclo_manual (garante ciclo, tokens e envio)
       const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData?.session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const accessToken = sessionData?.session?.access_token;
+      // Fail-closed: sem sessão de usuário, não usa a anon key como credencial —
+      // cai no catch e segue para o fallback manual (links p/ WhatsApp Web).
+      if (!accessToken) throw new Error('Sem sessão de usuário para chamar a Edge Function');
       const resp = await fetch(edgeUrl, {
         method: 'POST',
         headers: {

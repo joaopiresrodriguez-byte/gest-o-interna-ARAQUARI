@@ -21,11 +21,6 @@ export const SupabaseService = {
         return data;
     },
 
-    getPublicUrl: (bucket: string, path: string) => {
-        const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-        return data.publicUrl;
-    },
-
     getStorageRef: (bucket: string, path: string) => `storage://${bucket}/${path}`,
 
     parseStorageRef: (stored?: string | null): { bucket: string; path: string } | null => {

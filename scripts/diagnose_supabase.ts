@@ -1,15 +1,28 @@
 
 import { createClient } from '@supabase/supabase-js';
-import * as dotenv from 'dotenv';
-import path from 'path';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
+// Parse manual de .env.local (sem dependência 'dotenv' não declarada — F7-04)
+const envContent = readFileSync(resolve(process.cwd(), '.env.local'), 'utf-8');
+const envVars: Record<string, string> = {};
+envContent.split('\n').forEach(line => {
+    const match = line.match(/^([^=]+)=(.*)$/);
+    if (match) envVars[match[1].trim()] = match[2].trim();
+});
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = envVars['VITE_SUPABASE_URL'];
+const supabaseAnonKey = envVars['VITE_SUPABASE_ANON_KEY'];
 
 if (!supabaseUrl || !supabaseAnonKey) {
     console.error('Missing Supabase credentials in .env.local');
+    process.exit(1);
+}
+
+// Guarda anti-produção (F7-04): diagnóstico só roda em produção com confirmação explícita
+const PROD_REF = 'lsxsbvtacopsvhwbdkhx';
+if (supabaseUrl.includes(PROD_REF) && process.env.DIAGNOSTICO_PROD !== 'SIM') {
+    console.error(`RECUSADO: ${supabaseUrl} é o projeto de PRODUÇÃO. Para diagnosticar em produção intencionalmente: DIAGNOSTICO_PROD=SIM npx tsx scripts/diagnose_supabase.ts`);
     process.exit(1);
 }
 
@@ -31,7 +44,6 @@ async function diagnose() {
             }
         } else if (data && data.length > 0) {
             console.log('Columns found:', Object.keys(data[0]).join(', '));
-            console.log('Sample data:', data[0]);
         } else {
             console.log('Table exists but is empty.');
             // Try to get columns anyway if empty
