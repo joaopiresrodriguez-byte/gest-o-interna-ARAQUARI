@@ -112,26 +112,6 @@
 }
 
 /* ═══════════════════════════════════════════
-   WOOD BORDER EFFECT
-═══════════════════════════════════════════ */
-.wood-border-top {
-    position: relative;
-    border-top: 4px solid #8B5A2B;
-}
-
-.wood-border-top::before {
-    content: "";
-    position: absolute;
-    top: -4px;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuCzI412n1gmNIaBLE3iUxDv_CyulTD-eL8ysx5K6cTxoHgTYgJCTKqHNKCa9qrF4mmmUgeKCM4FQI0Di_X3p_iOhPvqEhROFYS7n9t1id-UiNWHPcKQU3UK3BWL6Yzn-iKdAPghDmZlr8t6x03fTHaFnslujmpAZybobeAZhcNSHtSqlUdVk8FxuJr1neQ0AvRIeVLLzQPee5bP_lELKtGr_up-lMjoBKltULqug7jsf2nPuke53H3Cxizp9BJxcmaoEpiFax4jx9w);
-    opacity: 0.5;
-    pointer-events: none;
-}
-
-/* ═══════════════════════════════════════════
    CUSTOM SCROLLBAR
 ═══════════════════════════════════════════ */
 ::-webkit-scrollbar {

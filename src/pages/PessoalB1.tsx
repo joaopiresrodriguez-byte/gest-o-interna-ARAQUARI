@@ -1434,14 +1434,14 @@ const PessoalB1: React.FC = () => {
                             }}
                             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold text-left transition-all ${
                               selected
-                                ? 'bg-red-700 text-white border-red-700 shadow-sm'
-                                : 'bg-white text-stone-600 border-stone-300 hover:border-red-400 hover:bg-red-50'
+                                ? 'bg-primary text-white border-primary shadow-sm'
+                                : 'bg-white text-stone-600 border-stone-300 hover:border-primary/50 hover:bg-primary-tint'
                             }`}
                           >
                             <span className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                               selected ? 'bg-white border-white' : 'border-stone-400'
                             }`}>
-                              {selected && <span className="text-red-700 text-[9px] font-black">✓</span>}
+                              {selected && <span className="text-primary text-[9px] font-black">✓</span>}
                             </span>
                             <span className="text-[13px] leading-none">{meta.emoji}</span>
                             {at}

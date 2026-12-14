@@ -1299,7 +1299,7 @@ const ExportSection: React.FC<Props> = ({
 
                             <button
                                 onClick={generateSGPEEscalaServico}
-                                className="w-full py-3 bg-red-700 text-white font-black text-xs rounded-xl hover:bg-red-800 transition-colors shadow-sm flex items-center justify-center gap-2 mt-4"
+                                className="w-full py-3 bg-primary text-white font-black text-xs rounded-xl hover:brightness-110 transition-colors shadow-sm flex items-center justify-center gap-2 mt-4"
                             >
                                 <span className="material-symbols-outlined text-base">print</span>
                                 GERAR ESCALA DE SERVIÇO 24X72 (PRINT/PDF)
