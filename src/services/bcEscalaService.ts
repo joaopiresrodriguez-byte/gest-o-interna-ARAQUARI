@@ -3,6 +3,29 @@ import { BcCiclo, BcIntencao, BcSelecionado, Personnel } from './types';
 
 export const BC_DURACAO_MENSAGEM_ERRO = "O serviço deve ter duração de exatamente 12 horas ou 24 horas. Ajuste os horários e tente novamente.";
 
+export interface OrgEmailInfo {
+  nomeUnidade?: string | null;
+  nomeEstacao?: string | null;
+  nomeOrganizacao?: string | null;
+  slug?: string | null;
+}
+
+export function resolverIdentidadeEmailOrg(orgInfo?: OrgEmailInfo | null) {
+  const limpar = (v?: string | null) => (v ?? '').replace(/\s+/g, ' ').trim();
+  const nomeUnidade = limpar(orgInfo?.nomeUnidade);
+  const nomeEstacao = limpar(orgInfo?.nomeEstacao);
+  const nomeOrganizacao = limpar(orgInfo?.nomeOrganizacao);
+  const slug = limpar(orgInfo?.slug);
+  const nomeOrg = nomeUnidade || nomeOrganizacao || 'CBMSC Araquari';
+  return {
+    nomeOrg,
+    nomeEstacao,
+    assinatura: nomeEstacao ? `Comando ${nomeEstacao}` : `Comando ${nomeOrg}`,
+    orgQuery: slug && slug !== 'cbmsc-araquari' ? `&org=${encodeURIComponent(slug)}` : '',
+    senderName: `${nomeOrg} - Gestão de Escalas`.slice(0, 100),
+  };
+}
+
 export const bcEscalaService = {
   /**
    * BLOCO 2 — Validação de Carga Horária (12h ou 24h exatas)
@@ -1089,10 +1112,10 @@ export const bcEscalaService = {
    * BLOCO 7 & 8 — Publicar Escala & Disparar Notificações WhatsApp
    * Alias publicarEscalaDefinitiva mantido para compatibilidade retroativa.
    */
-  publicarEscalaDefinitiva: async (mesRef: string): Promise<{ publicadas: number }> =>
-    bcEscalaService.publicarEscala(mesRef),
+  publicarEscalaDefinitiva: async (mesRef: string, orgInfo?: OrgEmailInfo): Promise<{ publicadas: number }> =>
+    bcEscalaService.publicarEscala(mesRef, orgInfo),
 
-  publicarEscala: async (mesRef: string): Promise<{ publicadas: number; emailsEnviados: number }> => {
+  publicarEscala: async (mesRef: string, orgInfo?: OrgEmailInfo): Promise<{ publicadas: number; emailsEnviados: number }> => {
     // 1. Buscar selecionados do mês (a marcação 'publicado' ocorre só após gravar as escalas)
     const { data: selecionados, error: errSel } = await supabase
       .from('bc_selecionados')
@@ -1169,7 +1192,9 @@ export const bcEscalaService = {
     try {
       // P0/F4-01: e-mail via Edge apps-script-proxy (URL/segredo só no servidor).
       const baseUrl = window.location.origin;
-      const linkPublico = `${baseUrl}/escala-publica?mes=${mesRef}`;
+      const identidadeOrg = resolverIdentidadeEmailOrg(orgInfo);
+      const { nomeOrg, nomeEstacao, assinatura, orgQuery, senderName } = identidadeOrg;
+      const linkPublico = `${baseUrl}/escala-publica?mes=${mesRef}${orgQuery}`;
 
       // Buscar dados de contato dos bombeiros
       const { data: personnelList } = await supabase
@@ -1211,10 +1236,10 @@ export const bcEscalaService = {
 
         const nomeExibicao = militar.war_name || militar.name.split(' ')[0];
 
-        const subject = `🚒 Escala Publicada - CBMSC Araquari (${mesExtenso})`;
+        const subject = `🚒 Escala Publicada - ${nomeOrg} (${mesExtenso})`;
         const body = `Olá, ${nomeExibicao}!
 
-Você foi escalado para o serviço operacional do CBMSC Araquari no mês de ${mesExtenso}.
+Você foi escalado para o serviço operacional do ${nomeOrg} no mês de ${mesExtenso}.
 
 📅 SEUS DIAS DE ESCALA:
 ${diasFormatadosTexto.map(d => `• ${d}`).join('\n')}
@@ -1223,13 +1248,13 @@ Para visualizar o calendário completo da escala oficial e consultar todas as eq
 ${linkPublico}
 
 Atenciosamente,
-Comando 3º/1ª/7ºBBM - Araquari/SC`;
+${assinatura}`;
 
         const htmlBody = `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
             <div style="background-color: #991b1b; padding: 15px; border-radius: 8px; text-align: center; color: white;">
-              <h2 style="margin: 0; font-size: 20px;">CBMSC ARAQUARI</h2>
-              <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">3º/1ª/7º BBM - Notificação de Escala Operacional</p>
+              <h2 style="margin: 0; font-size: 20px;">${nomeOrg.toUpperCase()}</h2>
+              <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">${nomeEstacao ? `${nomeEstacao} - ` : ''}Notificação de Escala Operacional</p>
             </div>
             <div style="padding: 20px 10px; color: #1e293b;">
               <p style="font-size: 16px;">Olá, <strong>${nomeExibicao}</strong>!</p>
@@ -1258,6 +1283,7 @@ Comando 3º/1ª/7ºBBM - Araquari/SC`;
             body: {
               action: 'sendEmail',
               recipient: militar.email,
+              senderName,
               subject,
               body,
               htmlBody,

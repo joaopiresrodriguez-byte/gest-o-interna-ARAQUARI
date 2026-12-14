@@ -1,11 +1,14 @@
 /**
- * Google Apps Script — ARAQUARI (somente envio de e-mail)
+ * Google Apps Script — SIGORA (somente envio de e-mail)
  *
  * Onda P0-Sync (ver AUDITORIA.md): as ações de planilha (`sync`/`delete`/
  * `createSpreadsheet`) foram REMOVIDAS — o sistema não sincroniza mais com
  * Google Sheets/Calendar; a fonte única é o banco e o backup é o CSV mensal
  * exportado pelo sistema. Este script existe apenas para enviar o e-mail de
  * publicação de escala do BC, via Edge Function apps-script-proxy.
+ * Relay central multi-organização: o endereço remetente é a conta que
+ * implantou este script; o nome exibido vem do `senderName` opcional do
+ * payload (nome da unidade que publicou), com fallback neutro acima.
  *
  * INSTRUÇÕES:
  * 1. Cole este código no projeto Apps Script → Salvar → Implantar como Web App
@@ -38,9 +41,11 @@ function handlePayload_(payload) {
         }
 
         var recipient = payload.recipient || payload.to;
-        var subject = payload.subject || 'Aviso de Escala - CBMSC Araquari';
+        var subject = payload.subject || 'Aviso de Escala';
         var body = payload.body || '';
         var htmlBody = payload.htmlBody;
+        var senderNameBruto = typeof payload.senderName === 'string' ? payload.senderName : '';
+        var senderName = senderNameBruto.replace(/[\r\n"]/g, '').trim().slice(0, 100);
 
         if (!recipient) {
             return ContentService
@@ -49,7 +54,7 @@ function handlePayload_(payload) {
         }
 
         var emailOptions = {
-            name: 'CBMSC Araquari - Gestão de Escalas',
+            name: senderName || 'SIGORA - Gestão de Escalas',
         };
         if (htmlBody) {
             emailOptions.htmlBody = htmlBody;

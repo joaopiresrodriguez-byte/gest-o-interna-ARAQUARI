@@ -247,7 +247,12 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
     if (!confirm('Deseja publicar esta escala? Os registros serão inseridos no módulo de escala oficial e os bombeiros comunitários escalados receberão aviso por e-mail com seus plantões e o link do calendário completo.')) return;
     try {
       setProcessando(true);
-      const res = await bcEscalaService.publicarEscalaDefinitiva(mesRef);
+      const res = await bcEscalaService.publicarEscalaDefinitiva(mesRef, {
+        nomeUnidade: tenantSettings?.unit_name,
+        nomeEstacao: tenantSettings?.station_name,
+        nomeOrganizacao: organization?.name,
+        slug: organization?.slug,
+      });
       const msgEmails = (res as any)?.emailsEnviados !== undefined ? ` (${(res as any).emailsEnviados} e-mails disparados)` : '';
       setMensagemStatus({ tipo: 'sucesso', texto: `Escala publicada com sucesso no módulo oficial B1!${msgEmails}` });
       await carregarDados();
