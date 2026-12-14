@@ -52,7 +52,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
         }
         .header {
           text-align: center;
-          border-bottom: 2px solid #b91c1c;
+          border-bottom: 2px solid #131B4D;
           padding-bottom: 12px;
           margin-bottom: 20px;
         }
@@ -60,7 +60,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           font-size: 14px;
           margin: 0;
           font-weight: 800;
-          color: #b91c1c;
+          color: #131B4D;
           text-transform: uppercase;
         }
         .header h2 {
@@ -91,7 +91,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           border-radius: 6px;
           font-size: 14px;
           font-weight: 800;
-          color: #b91c1c;
+          color: #131B4D;
           letter-spacing: 1px;
           margin-top: 5px;
         }
@@ -138,7 +138,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
         }
         .termo-text {
           border: 1px solid #e2e8f0;
-          border-left: 4px solid #b91c1c;
+          border-left: 4px solid #131B4D;
           background: #fff;
           padding: 12px;
           border-radius: 4px;
@@ -181,7 +181,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
       <div class="header" style="text-align: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 15px;">
         <img src="/emblema_cbmsc.png" style="height: 85px; margin: 0 auto 8px auto; display: block;" alt="Emblema CBMSC" />
         <div style="font-size: 11px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px;">ESTADO DE SANTA CATARINA</div>
-        <div style="font-size: 11px; font-weight: 800; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px;">CORPO DE BOMBEIROS MILITAR DE SANTA CATARINA</div>
+        <div style="font-size: 11px; font-weight: 800; color: #131B4D; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px;">CORPO DE BOMBEIROS MILITAR DE SANTA CATARINA</div>
         <div style="font-size: 10px; font-weight: 700; color: #334155; margin-top: 1px;">4ª RBM — 16º BBM — 2ª CBM</div>
         <div style="font-size: 10px; font-weight: 700; color: #475569; margin-top: 1px;">2º PELOTÃO DE BOMBEIROS MILITAR (Araquari)</div>
       </div>
@@ -240,7 +240,7 @@ export const imprimirDocumentoCautela = (cautela: Cautela) => {
           <div class="box-title">4. Status Atual</div>
           <div class="field">
             <div class="label">Status da Cautela</div>
-            <div class="value" style="color: ${cautela.status === 'ativo' ? '#b91c1c' : cautela.status === 'devolvido' ? '#15803d' : '#64748b'}">
+            <div class="value" style="color: ${cautela.status === 'ativo' ? '#131B4D' : cautela.status === 'devolvido' ? '#15803d' : '#64748b'}">
               ${escapeHtml(cautela.status.toUpperCase())}
             </div>
           </div>

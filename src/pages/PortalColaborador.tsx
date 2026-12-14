@@ -76,7 +76,7 @@ const PortalColaborador: React.FC = () => {
     );
   }
 
-  const brandColor = data.tenant_settings?.primary_color || '#b91c1c';
+  const brandColor = data.tenant_settings?.primary_color || '#131B4D';
   const formatDate = (iso?: string) => (iso ? iso.split('T')[0].split('-').reverse().join('/') : '—');
 
   return (

@@ -113,8 +113,8 @@ export const VEHICLE_STATUS = {
 // CORES DO TEMA
 // =====================================================
 export const THEME_COLORS = {
-    PRIMARY: '#d81818',
-    PRIMARY_DARK: '#b01010',
+    PRIMARY: '#131B4D',
+    PRIMARY_DARK: '#0D133A',
     SECONDARY_GREEN: '#2e7d32',
     FOREST: '#2e5c3e',
     FOREST_DARK: '#1f422b',

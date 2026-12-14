@@ -53,7 +53,7 @@ const Login: React.FC = () => {
     const [segment, setSegment] = useState<'bombeiros' | 'brigada' | 'aph'>('bombeiros');
     const [seedDemo, setSeedDemo] = useState(true);
     const [previewLogo, setPreviewLogo] = useState<string>('');
-    const [brandPrimary, setBrandPrimary] = useState<string>('#b91c1c');
+    const [brandPrimary, setBrandPrimary] = useState<string>('#131B4D');
     const [brandSecondary, setBrandSecondary] = useState<string>('#78350f');
 
     // Campos de Convite / Código de Unidade (Sem vazar lista de clientes)
@@ -339,7 +339,7 @@ const Login: React.FC = () => {
                     <h1 className="text-3xl font-black text-[#131B4D] uppercase tracking-wider text-center">
                         SIGORA
                     </h1>
-                    <p className="text-[11px] font-extrabold text-[#C59B38] uppercase tracking-[0.08em] text-center mt-1">
+                    <p className="text-[11px] font-extrabold text-[#8A6414] uppercase tracking-[0.08em] text-center mt-1">
                         {displaySubtitle}
                     </p>
                 </div>

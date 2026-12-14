@@ -62,7 +62,7 @@ export function getContrastTextColor(hex: string): '#ffffff' | '#0f172a' {
 export function applyBrandThemeToRoot(primary?: string, secondary?: string): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const brandColor = primary && /^#[0-9A-Fa-f]{6}$/.test(primary) ? primary : '#d81818';
+  const brandColor = primary && /^#[0-9A-Fa-f]{6}$/.test(primary) ? primary : '#131B4D';
   const onPrimary = getContrastTextColor(brandColor);
 
   root.style.setProperty('--brand-primary', brandColor);
@@ -81,9 +81,9 @@ export function applyBrandThemeToRoot(primary?: string, secondary?: string): voi
 export function extractColorsFromImage(source: File | string): Promise<ExtractedPalette> {
   return new Promise((resolve) => {
     const fallback: ExtractedPalette = {
-      primary: '#d81818',
-      secondary: '#78350f',
-      palette: ['#d81818', '#1e293b', '#0f766e'],
+      primary: '#131B4D',
+      secondary: '#C59B38',
+      palette: ['#131B4D', '#C59B38', '#0f766e'],
     };
 
     const img = new Image();

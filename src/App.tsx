@@ -329,7 +329,7 @@ const ProtectedApp: React.FC = () => {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-gray-900">
         <div className="flex flex-col items-center gap-4">
-          <span className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin"></span>
+          <span className="w-12 h-12 border-4 border-[#C59B38] border-t-transparent rounded-full animate-spin"></span>
           <p className="text-white font-bold animate-pulse">Carregando Sistema...</p>
         </div>
       </div>
