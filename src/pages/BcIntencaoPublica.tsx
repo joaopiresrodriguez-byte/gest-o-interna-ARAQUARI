@@ -229,7 +229,7 @@ export const BcIntencaoPublica: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#C59B38] mb-4"></div>
         <p className="text-sm font-semibold text-slate-400">Carregando formulário de intenção...</p>
       </div>
     );
@@ -276,16 +276,16 @@ export const BcIntencaoPublica: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-red-600/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div className="absolute top-0 right-0 w-48 h-48 bg-[#C59B38]/10 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-950/80 border border-red-800/60 rounded-full text-red-400 text-xs font-semibold uppercase tracking-wider mb-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#C59B38]/10 border border-[#C59B38]/40 rounded-full text-[#E5B84B] text-xs font-semibold uppercase tracking-wider mb-2">
+              <span className="w-2 h-2 rounded-full bg-[#E5B84B] animate-ping"></span>
               CBMSC Araquari
             </div>
             <h1 className="text-2xl font-black text-white">Intenção de Serviço</h1>
             <p className="text-slate-400 text-xs mt-1">
-              Escala de Bombeiros Comunitários — Mês <strong className="text-red-400">{mesFormatado}</strong>
+              Escala de Bombeiros Comunitários — Mês <strong className="text-[#E5B84B]">{mesFormatado}</strong>
             </p>
           </div>
 
@@ -309,7 +309,7 @@ export const BcIntencaoPublica: React.FC = () => {
                   setBombeiroIdSelecionado(e.target.value);
                   setErroAutenticacao(null);
                 }}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500"
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#C59B38]"
                 required
               >
                 <option value="">-- Toque para selecionar seu nome --</option>
@@ -333,7 +333,7 @@ export const BcIntencaoPublica: React.FC = () => {
                   setCpfDigitado(e.target.value);
                   setErroAutenticacao(null);
                 }}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-mono"
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#C59B38] font-mono"
                 required
               />
               <span className="block text-[11px] text-slate-500 mt-1">
@@ -352,7 +352,7 @@ export const BcIntencaoPublica: React.FC = () => {
               disabled={autenticando || !bombeiroIdSelecionado}
               className={`w-full py-3 rounded-xl font-bold text-sm transition shadow-lg flex items-center justify-center gap-2 ${
                 bombeiroIdSelecionado && !autenticando
-                  ? 'bg-red-600 hover:bg-red-500 text-white cursor-pointer shadow-red-900/30'
+                  ? 'bg-[#C59B38] hover:bg-[#E5B84B] text-[#080B1A] cursor-pointer shadow-black/30'
                   : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
               }`}
             >
@@ -379,21 +379,21 @@ export const BcIntencaoPublica: React.FC = () => {
 
   // TELA 2 — PREENCHIMENTO DE DISPONIBILIDADE (APÓS IDENTIFICAÇÃO)
   return (
-    <div className="h-screen overflow-y-auto bg-slate-950 text-slate-100 font-sans p-4 sm:p-6 md:p-8 selection:bg-red-500 selection:text-white">
+    <div className="h-screen overflow-y-auto bg-slate-950 text-slate-100 font-sans p-4 sm:p-6 md:p-8 selection:bg-[#C59B38] selection:text-white">
       <div className="max-w-4xl mx-auto pb-12">
 
         {/* CABEÇALHO */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-6 sm:p-8 mb-6 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-red-600/5 rounded-full blur-3xl pointer-events-none"></div>
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#C59B38]/5 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-950/80 border border-red-800/60 rounded-full text-red-400 text-xs font-semibold uppercase tracking-wider mb-2">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#C59B38]/10 border border-[#C59B38]/40 rounded-full text-[#E5B84B] text-xs font-semibold uppercase tracking-wider mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#E5B84B] animate-ping"></span>
                 Bombeiros Comunitários — CBMSC
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Intenção de Serviço</h1>
-              <p className="text-slate-400 text-sm mt-1">Mês de Referência: <span className="text-red-400 font-semibold">{mesFormatado}</span></p>
+              <p className="text-slate-400 text-sm mt-1">Mês de Referência: <span className="text-[#E5B84B] font-semibold">{mesFormatado}</span></p>
             </div>
 
             {/* CONTADOR DE PRAZO */}
@@ -505,7 +505,7 @@ export const BcIntencaoPublica: React.FC = () => {
                         type="date"
                         value={item.dia}
                         onChange={e => atualizarCampo(index, 'dia', e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500 font-mono"
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#C59B38] font-mono"
                         required
                       />
                     </div>
@@ -521,7 +521,7 @@ export const BcIntencaoPublica: React.FC = () => {
                             onClick={() => atualizarCampo(index, 'horario_inicio', h)}
                             className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all border ${
                               item.horario_inicio === h
-                                ? 'bg-red-600 text-white border-red-500 shadow-md'
+                                ? 'bg-[#C59B38] text-[#080B1A] border-[#E5B84B] shadow-md'
                                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-white'
                             }`}
                           >
@@ -542,7 +542,7 @@ export const BcIntencaoPublica: React.FC = () => {
                             onClick={() => atualizarCampo(index, 'horario_fim', h)}
                             className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all border ${
                               item.horario_fim === h
-                                ? 'bg-red-600 text-white border-red-500 shadow-md'
+                                ? 'bg-[#C59B38] text-[#080B1A] border-[#E5B84B] shadow-md'
                                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-white'
                             }`}
                           >
@@ -590,7 +590,7 @@ export const BcIntencaoPublica: React.FC = () => {
               disabled={!validacaoGeral.valido || salvando}
               className={`w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-sm transition shadow-lg flex items-center justify-center gap-2 ${
                 validacaoGeral.valido && !salvando
-                  ? 'bg-red-600 hover:bg-red-500 text-white cursor-pointer shadow-red-900/30'
+                  ? 'bg-[#C59B38] hover:bg-[#E5B84B] text-[#080B1A] cursor-pointer shadow-black/30'
                   : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
               }`}
             >

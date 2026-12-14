@@ -54,7 +54,7 @@ const Login: React.FC = () => {
     const [seedDemo, setSeedDemo] = useState(true);
     const [previewLogo, setPreviewLogo] = useState<string>('');
     const [brandPrimary, setBrandPrimary] = useState<string>('#131B4D');
-    const [brandSecondary, setBrandSecondary] = useState<string>('#78350f');
+    const [brandSecondary, setBrandSecondary] = useState<string>('#C59B38');
 
     // Campos de Convite / Código de Unidade (Sem vazar lista de clientes)
     const [unitCode, setUnitCode] = useState('');

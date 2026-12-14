@@ -245,7 +245,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
                   {profile?.p_logistica === 'editor' && (
                     <button
                       onClick={e => { e.stopPropagation(); onResolve(notice.id!); }}
-                      className="mt-1 text-[9px] font-bold text-white bg-primary px-2 py-0.5 rounded hover:bg-red-700"
+                      className="mt-1 text-[9px] font-bold text-white bg-primary px-2 py-0.5 rounded hover:brightness-110"
                     >
                       MARCAR COMO RESOLVIDO
                     </button>
@@ -928,7 +928,7 @@ const PatrimonioB4: React.FC = () => {
                           setMissionToEdit(null);
                           setIsNewMissionModalOpen(true);
                         }}
-                        className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg shadow-md hover:bg-red-700 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg shadow-md hover:brightness-110 transition-all flex items-center gap-1.5 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[18px]">add_task</span>
                         Cadastrar Nova Missão

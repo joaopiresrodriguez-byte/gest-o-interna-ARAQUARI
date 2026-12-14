@@ -656,7 +656,7 @@ export const VisualizacaoViatura: React.FC<VisualizacaoViaturaProps> = ({
               <a href={`/extrato/compartimento/${qrModalComp.id}`} target="_blank" rel="noreferrer" className="flex-1 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl text-center transition-colors">
                 Abrir Extrato
               </a>
-              <button onClick={() => setQrModalComp(null)} className="flex-1 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-red-700 transition-colors">
+              <button onClick={() => setQrModalComp(null)} className="flex-1 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:brightness-110 transition-colors">
                 Fechar
               </button>
             </div>

@@ -544,7 +544,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
                   type="button"
                   disabled={loading}
                   onClick={e => handleSubmit(e, true)}
-                  className="px-4 py-2 text-sm font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-bold text-primary bg-white hover:bg-primary-tint border border-primary/30 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50"
                   title="Salva a missão atual e mantém a janela aberta para a próxima"
                 >
                   <span className="material-symbols-outlined text-sm">add_task</span>
@@ -555,7 +555,7 @@ export const DailyMissionModal: React.FC<DailyMissionModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                className="px-5 py-2 text-sm font-bold text-white bg-primary hover:brightness-110 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 {loading && <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>}
                 {queuedMissions.length > 0 ? `Salvar Todas (${queuedMissions.length + (title.trim() ? 1 : 0)})` : 'Salvar Missão'}

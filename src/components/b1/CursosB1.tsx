@@ -255,7 +255,7 @@ export default function CursosB1({ personnelList }: Props) {
                         placeholder="Buscar curso ou instituição..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        className="w-full pl-8 bg-white border border-stone-200 rounded-lg px-3 py-1.5 text-sm text-stone-700 placeholder-stone-400 focus:outline-none focus:border-red-600"
+                        className="w-full pl-8 bg-white border border-stone-200 rounded-lg px-3 py-1.5 text-sm text-stone-700 placeholder-stone-400 focus:outline-none focus:border-primary"
                     />
                 </div>
                 <div className="w-56">
@@ -271,7 +271,7 @@ export default function CursosB1({ personnelList }: Props) {
                 <select
                     value={filterCategory}
                     onChange={e => setFilterCategory(e.target.value)}
-                    className="bg-white border border-stone-200 rounded-lg px-3 py-1.5 text-sm text-stone-700 focus:outline-none focus:border-red-600"
+                    className="bg-white border border-stone-200 rounded-lg px-3 py-1.5 text-sm text-stone-700 focus:outline-none focus:border-primary"
                 >
                     <option value="">Todas as categorias</option>
                     {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -281,7 +281,7 @@ export default function CursosB1({ personnelList }: Props) {
             {/* Course List */}
             {loading ? (
                 <div className="flex items-center justify-center py-12 gap-3">
-                    <div className="w-6 h-6 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
+                            <div className="w-6 h-6 border-2 border-[#C59B38] border-t-transparent rounded-full animate-spin" />
                     <span className="text-sm text-stone-500">Carregando cursos...</span>
                 </div>
             ) : filtered.length === 0 ? (
@@ -295,7 +295,7 @@ export default function CursosB1({ personnelList }: Props) {
                     {filtered.map(c => (
                         <div
                             key={c.id}
-                            className="bg-white border border-stone-200 rounded-xl p-3.5 flex items-start justify-between gap-3 hover:border-red-600/30 hover:shadow-sm transition-all"
+                            className="bg-white border border-stone-200 rounded-xl p-3.5 flex items-start justify-between gap-3 hover:border-primary/30 hover:shadow-sm transition-all"
                         >
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -423,7 +423,7 @@ export default function CursosB1({ personnelList }: Props) {
                                     <select
                                         value={form.personnel_id || ''}
                                         onChange={e => setForm(f => ({ ...f, personnel_id: Number(e.target.value) }))}
-                                        className="w-full pl-10 pr-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors appearance-none"
+                                        className="w-full pl-10 pr-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors appearance-none"
                                         required
                                     >
                                         <option value="">Selecione o militar...</option>
@@ -471,7 +471,7 @@ export default function CursosB1({ personnelList }: Props) {
                                     value={form.course_name}
                                     onChange={e => setForm(f => ({ ...f, course_name: e.target.value }))}
                                     placeholder="Ex: Curso de Resgate Veicular"
-                                    className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                    className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                     required
                                 />
                             </div>
@@ -486,7 +486,7 @@ export default function CursosB1({ personnelList }: Props) {
                                         onChange={e => setForm(f => ({ ...f, sigla_curso: e.target.value.toUpperCase() }))}
                                         placeholder="Ex: CFO"
                                         maxLength={10}
-                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-bold uppercase tracking-widest focus:outline-none focus:border-red-600 transition-colors"
+                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-bold uppercase tracking-widest focus:outline-none focus:border-primary transition-colors"
                                     />
                                 </div>
                                 <div className="space-y-1.5">
@@ -499,7 +499,7 @@ export default function CursosB1({ personnelList }: Props) {
                                             value={form.workload_hours || ''}
                                             onChange={e => setForm(f => ({ ...f, workload_hours: Number(e.target.value) || undefined }))}
                                             placeholder="40"
-                                            className="w-full pl-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                            className="w-full pl-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                         />
                                     </div>
                                 </div>
@@ -516,7 +516,7 @@ export default function CursosB1({ personnelList }: Props) {
                                             type="date"
                                             value={form.completion_date}
                                             onChange={e => setForm(f => ({ ...f, completion_date: e.target.value }))}
-                                            className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                            className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                             required
                                         />
                                     </div>
@@ -526,7 +526,7 @@ export default function CursosB1({ personnelList }: Props) {
                                             type="date"
                                             value={form.expiry_date || ''}
                                             onChange={e => setForm(f => ({ ...f, expiry_date: e.target.value || undefined }))}
-                                            className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                            className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                         />
                                     </div>
                                 </div>
@@ -554,7 +554,7 @@ export default function CursosB1({ personnelList }: Props) {
                                     <select
                                         value={form.category}
                                         onChange={e => setForm(f => ({ ...f, category: e.target.value as B1Course['category'] }))}
-                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                     >
                                         {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                                     </select>
@@ -566,7 +566,7 @@ export default function CursosB1({ personnelList }: Props) {
                                         value={form.institution}
                                         onChange={e => setForm(f => ({ ...f, institution: e.target.value }))}
                                         placeholder="Ex: CEBMBSC"
-                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                        className="w-full h-11 bg-stone-50 border-2 border-stone-200 rounded-xl px-4 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                     />
                                 </div>
                             </div>
@@ -581,7 +581,7 @@ export default function CursosB1({ personnelList }: Props) {
                                         value={form.certificate_url || ''}
                                         onChange={e => setForm(f => ({ ...f, certificate_url: e.target.value }))}
                                         placeholder="https://..."
-                                        className="w-full pl-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors"
+                                        className="w-full pl-10 h-11 bg-stone-50 border-2 border-stone-200 rounded-xl text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors"
                                     />
                                 </div>
                             </div>
@@ -612,7 +612,7 @@ export default function CursosB1({ personnelList }: Props) {
                                         onChange={e => setForm(f => ({ ...f, retroactive_notes: e.target.value }))}
                                         placeholder="Ex: Registro de curso realizado em 2018 no CEBM. Certificado digitalizado."
                                         rows={2}
-                                        className="w-full bg-stone-50 border-2 border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-700 font-medium focus:outline-none focus:border-red-600 transition-colors resize-none"
+                                        className="w-full bg-stone-50 border-2 border-stone-200 rounded-xl px-4 py-3 text-sm text-stone-700 font-medium focus:outline-none focus:border-primary transition-colors resize-none"
                                     />
                                 </div>
                             )}

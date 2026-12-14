@@ -90,7 +90,7 @@ export default function NotificacoesB1() {
                         <span className="material-symbols-outlined text-white">notifications</span>
                         Avisos Internos
                         {unreadCount > 0 && (
-                            <span className="w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center">
                                 {unreadCount}
                             </span>
                         )}
@@ -115,7 +115,7 @@ export default function NotificacoesB1() {
                     )}
                     <button
                         onClick={() => setShowForm(v => !v)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-bold hover:bg-red-700 transition-colors shadow-sm"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-bold hover:brightness-110 transition-colors shadow-sm"
                     >
                         <span className="material-symbols-outlined text-base">{showForm ? 'close' : 'add'}</span>
                         {showForm ? 'Cancelar' : 'Nova Notificação'}
@@ -134,7 +134,7 @@ export default function NotificacoesB1() {
                             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                             placeholder="Título da notificação"
                             maxLength={120}
-                            className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-red-500"
+                            className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#C59B38]"
                         />
                         <textarea
                             value={form.message}
@@ -142,14 +142,14 @@ export default function NotificacoesB1() {
                             placeholder="Mensagem..."
                             rows={3}
                             maxLength={500}
-                            className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-red-500 resize-none"
+                            className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#C59B38] resize-none"
                         />
                     </div>
                     <div className="flex justify-end">
                         <button
                             type="submit"
                             disabled={saving}
-                            className="px-4 py-2 bg-red-600 text-white rounded-lg text-xs font-bold hover:bg-red-700 transition-colors disabled:opacity-50"
+                            className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:brightness-110 transition-colors disabled:opacity-50"
                         >
                             {saving ? 'Enviando...' : 'Enviar'}
                         </button>
@@ -167,7 +167,7 @@ export default function NotificacoesB1() {
                         key={f.key}
                         onClick={() => setFilter(f.key as typeof filter)}
                         className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                            filter === f.key ? 'bg-red-600 text-white shadow-sm' : 'text-white/70 hover:text-white'
+                            filter === f.key ? 'bg-primary text-white shadow-sm' : 'text-white/70 hover:text-white'
                         }`}
                     >
                         {f.label}

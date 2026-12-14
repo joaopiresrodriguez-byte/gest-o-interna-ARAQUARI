@@ -486,7 +486,7 @@ const DashboardAvisos: React.FC = () => {
                 className="bg-transparent border-none text-sm font-bold text-rustic-brown outline-none"
               />
             </div>
-            <button onClick={loadData} className="w-10 h-10 flex items-center justify-center rounded-lg bg-primary text-white hover:bg-red-700 transition-colors shadow-md" title="Atualizar">
+            <button onClick={loadData} className="w-10 h-10 flex items-center justify-center rounded-lg bg-primary text-white hover:brightness-110 transition-colors shadow-md" title="Atualizar">
               <span className={`material-symbols-outlined ${loading ? 'animate-spin' : ''}`}>refresh</span>
             </button>
           </div>
@@ -533,7 +533,7 @@ const DashboardAvisos: React.FC = () => {
                   <button
                     onClick={handleSaveReport}
                     disabled={!guReportText.trim()}
-                    className="px-5 py-2 bg-primary text-white rounded-lg font-bold text-sm hover:bg-red-700 shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2 bg-primary text-white rounded-lg font-bold text-sm hover:brightness-110 shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Salvar Aviso
                   </button>

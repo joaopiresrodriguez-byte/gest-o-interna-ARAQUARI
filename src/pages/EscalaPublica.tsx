@@ -97,7 +97,7 @@ export const EscalaPublica: React.FC = () => {
         {/* CALENDÁRIO OFICIAL B1 */}
         {loading ? (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center shadow-xl">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-600 mx-auto mb-3"></div>
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C59B38] mx-auto mb-3"></div>
             <p className="text-xs font-semibold text-slate-400">Carregando calendário da escala...</p>
           </div>
         ) : (

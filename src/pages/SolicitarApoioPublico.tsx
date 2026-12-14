@@ -101,7 +101,7 @@ export const SolicitarApoioPublico: React.FC = () => {
     return (
       <div className="min-h-screen bg-stone-900 flex flex-col items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
-          <span className="w-10 h-10 border-4 border-red-600 border-t-transparent rounded-full animate-spin"></span>
+          <span className="w-10 h-10 border-4 border-[#C59B38] border-t-transparent rounded-full animate-spin"></span>
           <p className="text-white text-sm font-semibold tracking-wide">Validando link de solicitação...</p>
         </div>
       </div>
@@ -134,7 +134,7 @@ export const SolicitarApoioPublico: React.FC = () => {
           </div>
 
           <div>
-            <span className="px-3 py-1 bg-red-100 text-red-700 text-xs font-black rounded-full uppercase tracking-wider">
+            <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-black rounded-full uppercase tracking-wider">
               Solicitação Enviada
             </span>
             <h2 className="text-2xl font-black text-stone-800 mt-2">
@@ -184,7 +184,7 @@ export const SolicitarApoioPublico: React.FC = () => {
             <h1 className="text-base font-black text-stone-900 tracking-wide uppercase leading-tight">
               Corpo de Bombeiros Militar de Santa Catarina
             </h1>
-            <h2 className="text-sm font-bold text-red-700 uppercase tracking-wider">
+            <h2 className="text-sm font-bold text-gold-text uppercase tracking-wider">
               2º Pelotão de Bombeiros Militar — Araquari - SC
             </h2>
             <p className="text-xs text-stone-500 mt-1">Formulário de Solicitação de Apoio Institucional</p>
@@ -193,12 +193,12 @@ export const SolicitarApoioPublico: React.FC = () => {
 
         {/* Formulário de Solicitação */}
         <main className="bg-white rounded-2xl shadow-md border border-stone-200 overflow-hidden">
-          <div className="bg-gradient-to-r from-red-700 to-red-900 p-5 text-white">
+          <div className="bg-gradient-to-r from-primary to-primary-dark p-5 text-white">
             <h3 className="text-lg font-bold flex items-center gap-2">
               <span className="material-symbols-outlined">assignment</span>
               Dados da Solicitação
             </h3>
-            <p className="text-xs text-red-100 mt-0.5">
+            <p className="text-xs text-white/80 mt-0.5">
               Preencha os campos abaixo com as informações do apoio pretendido.
             </p>
           </div>
@@ -215,7 +215,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                   placeholder="Nome completo do solicitante"
                   value={responsavelNome}
                   onChange={e => setResponsavelNome(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                   placeholder="(47) 99999-9999"
                   value={responsavelTelefone}
                   onChange={e => setResponsavelTelefone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
             </div>
@@ -243,7 +243,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                 placeholder="Ex: Escola Municipal, Nome da Empresa, Associação de Bairro..."
                 value={empresaEntidade}
                 onChange={e => setEmpresaEntidade(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -257,7 +257,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                 placeholder="Ex: Palestra de prevenção de incêndios na escola, Instrução de Primeiros Socorros, Apoio em evento comunitário..."
                 value={tema}
                 onChange={e => setTema(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -272,7 +272,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                   min={todayStr}
                   value={dia}
                   onChange={e => setDia(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -285,7 +285,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                   required
                   value={horario}
                   onChange={e => setHorario(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
             </div>
@@ -300,7 +300,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                 placeholder="Logradouro, Nº, Bairro e Cidade"
                 value={endereco}
                 onChange={e => setEndereco(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -313,7 +313,7 @@ export const SolicitarApoioPublico: React.FC = () => {
                 placeholder="Ponto de referência, auditório, número de participantes..."
                 value={complemento}
                 onChange={e => setComplemento(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -321,7 +321,7 @@ export const SolicitarApoioPublico: React.FC = () => {
               <button
                 type="submit"
                 disabled={submetendo}
-                className="w-full py-3.5 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 bg-primary hover:brightness-110 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {submetendo ? (
                   <>

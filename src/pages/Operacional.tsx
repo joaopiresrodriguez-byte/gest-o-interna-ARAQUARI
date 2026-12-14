@@ -1255,7 +1255,7 @@ const Operacional: React.FC = () => {
                           stored={currentImgUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:brightness-110 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
                         >
                           <span className="material-symbols-outlined text-sm">open_in_new</span>
                           Abrir {modalActivePhoto === 'produto' ? 'foto do produto' : 'nota fiscal'} em tamanho real

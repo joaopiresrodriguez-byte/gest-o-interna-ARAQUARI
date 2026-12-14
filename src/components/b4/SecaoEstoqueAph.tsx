@@ -231,14 +231,14 @@ export const SecaoEstoqueAph: React.FC<{ modo?: 'aph' | 'estoque' }> = ({ modo =
               value={filtroTexto}
               onChange={e => setFiltroTexto(e.target.value)}
               placeholder="Buscar por material, lote ou insumo..."
-              className="w-full h-10 pl-9 pr-4 rounded-lg border border-rustic-border text-xs font-medium focus:outline-none focus:border-red-600"
+              className="w-full h-10 pl-9 pr-4 rounded-lg border border-rustic-border text-xs font-medium focus:outline-none focus:border-primary"
             />
           </div>
           {modo === 'estoque' && (
             <select
               value={filtroAmbiente}
               onChange={e => setFiltroAmbiente(e.target.value)}
-              className="w-full sm:w-56 h-10 px-3 rounded-lg border border-rustic-border text-xs font-bold text-stone-700 bg-white focus:outline-none focus:border-red-600"
+              className="w-full sm:w-56 h-10 px-3 rounded-lg border border-rustic-border text-xs font-bold text-stone-700 bg-white focus:outline-none focus:border-primary"
             >
               <option value="todos">Todos os Ambientes ({ambientesDisponiveis.length})</option>
               {ambientesDisponiveis.map(amb => (
