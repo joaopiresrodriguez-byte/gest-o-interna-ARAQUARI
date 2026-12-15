@@ -342,4 +342,8 @@
   `sync_*` e plaintext legados removidos do schema.
 - `AUDITORIA.md` com Estado atual final espelhando este plano (feito × pendente).
 
+## 7. Nota 2026-12-15 — envio automático por WhatsApp encerrado
+
+- Por decisão do usuário, o Z-API foi removido por completo (código, função mensal, cron `meu-plantao-mensal-dia30` via `20261259` e secrets `Z_API_*`); links de BC e do Meu Plantão seguem gerados pelo sistema e são enviados manualmente a partir da tela (copiar/`wa.me`), também acessíveis pela escala pública (cartões Meu Plantão/Sou BC). Detalhes e gates na seção final de `AUDITORIA.md`.
+
 
