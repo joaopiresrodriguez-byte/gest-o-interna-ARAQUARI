@@ -98,10 +98,16 @@ const AuthCallback: React.FC = () => {
                 return;
             }
 
-            // PASSO 3: Usuário completamente novo — criar perfil pendente
-            // Usa o convite salvo antes do OAuth (se houver), ou fallback seguro para org padrão (CBMSC Araquari)
-            const invitedOrgId = localStorage.getItem('sig_invited_org_id') || '00000000-0000-0000-0000-000000000001';
-            localStorage.removeItem('sig_invited_org_id');
+            // PASSO 3: Usuário completamente novo — criar perfil pendente SOMENTE
+            // com convite válido salvo na sessão (nunca numa org padrão fixa;
+            // sem convite, o trigger do banco já criou a org própria do usuário
+            // e o AuthContext conduz a partir do perfil criado).
+            const invitedOrgId = sessionStorage.getItem('sig_invited_org_id');
+            sessionStorage.removeItem('sig_invited_org_id');
+            if (!invitedOrgId) {
+                navigate('/avisos');
+                return;
+            }
             setStatusMsg('Registrando solicitação de acesso...');
             await supabase
                 .from('profiles')

@@ -74,7 +74,7 @@ const Login: React.FC = () => {
             });
             if (data && data.id) {
                 setInvitedOrg(data as InvitedOrg);
-                localStorage.setItem(INVITED_ORG_STORAGE_KEY, data.id);
+                sessionStorage.setItem(INVITED_ORG_STORAGE_KEY, data.id);
                 if (data.primary_color) {
                     applyBrandThemeToRoot(data.primary_color, data.secondary_color);
                 }
@@ -103,6 +103,12 @@ const Login: React.FC = () => {
         if (conviteParam) {
             setUnitCode(conviteParam);
             resolveInviteSlug(conviteParam, true);
+            // Convite fora da URL assim que lido (não vazar p/ histórico/referrer)
+            const cleanParams = new URLSearchParams(window.location.search);
+            cleanParams.delete('convite');
+            cleanParams.delete('org');
+            const qs = cleanParams.toString();
+            window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
         }
 
         if (hash.includes('error_code=otp_expired') || hash.includes('otp_expired') || hash.includes('invalid+or+has+expired')) {
@@ -153,7 +159,7 @@ const Login: React.FC = () => {
         setLoading(true);
         setError(null);
         if (invitedOrg?.id) {
-            localStorage.setItem(INVITED_ORG_STORAGE_KEY, invitedOrg.id);
+            sessionStorage.setItem(INVITED_ORG_STORAGE_KEY, invitedOrg.id);
         }
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
