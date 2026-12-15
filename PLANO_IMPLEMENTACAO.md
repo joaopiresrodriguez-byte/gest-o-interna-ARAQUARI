@@ -115,7 +115,7 @@
 
 **P2 qualidade/operação:** F7-02 (harness de testes concluído; cobertura ainda ≈1,8% e smoke logado aguarda staging), F7-08 (budget formal de precache), F7-06 (alertas/captura async), scripts obsoletos (F4-05/F4-06), hardening de CSP/storage (F5-08/F2-07).
 
-> **Status 2026-12-15:** a rodada anterior (até `20261247`) foi **pushada e deployada** com aprovação do usuário (`664b729`, 5 Edges, Vercel success, site 200). A rodada `20261248`–`20261251` foi commitada localmente e depois **pushada/deployada com aprovação** (HEAD `9d5e4f3` em `origin/main`). A rodada atual (`20261252`–`20261254` no banco compartilhado; frontend e Edge `processar-ciclo-bc` locais, commitados) está **só no `main` local, sem push/deploy**, aguardando o usuário mandar enviar. Onda 7 (limpeza) segue adiada por ~30 dias por decisão do usuário.
+> **Status 2026-12-15:** a rodada anterior (até `20261247`) foi **pushada e deployada** com aprovação do usuário (`664b729`, 5 Edges, Vercel success, site 200). A rodada `20261248`–`20261251` foi commitada localmente e depois **pushada/deployada com aprovação** (HEAD `9d5e4f3` em `origin/main`). A rodada `20261252`–`20261254` (banco compartilhado + frontend/Edge `processar-ciclo-bc`) foi **pushada e deployada em 2026-12-15 com aprovação do usuário** (`6fac66a`/`e8def35`/`6d8626a` + Edge deployada; site 200 com a versão nova conferida). Onda 7 (limpeza) segue adiada por ~30 dias por decisão do usuário.
 
 ## 3. Plano por ondas
 
