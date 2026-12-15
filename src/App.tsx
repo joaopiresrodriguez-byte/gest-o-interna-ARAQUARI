@@ -81,7 +81,7 @@ const SidebarLink = React.memo<{
     >
       {({ isActive }) => (
         <>
-          <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-primary' : 'text-stone-400 group-hover:text-stone-200'}`}>{icon}</span>
+          <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-[#E5B84B]' : 'text-stone-400 group-hover:text-stone-200'}`}>{icon}</span>
           <span className="text-xs tracking-wide uppercase truncate">{label}</span>
         </>
       )}
@@ -103,11 +103,11 @@ const BottomNavItem = React.memo<{
     return (
       <button
         onClick={onClick}
-        className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-gray-400 transition-colors active:text-primary"
+        className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-stone-300 transition-colors active:text-[#E5B84B]"
         aria-label={label}
       >
         <span className="material-symbols-outlined text-[22px]">{icon}</span>
-        <span className="text-[9px] font-semibold uppercase tracking-wider">{label}</span>
+        <span className="text-micro font-semibold uppercase tracking-wider">{label}</span>
       </button>
     );
   }
@@ -117,14 +117,14 @@ const BottomNavItem = React.memo<{
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex flex-col items-center justify-center gap-0.5 flex-1 py-2 transition-colors ${isActive ? 'text-primary' : 'text-gray-400'}`
+        `flex flex-col items-center justify-center gap-0.5 flex-1 py-2 transition-colors ${isActive ? 'text-[#E5B84B]' : 'text-stone-300'}`
       }
       aria-label={label}
     >
       {({ isActive }) => (
         <>
           <span className={`material-symbols-outlined text-[22px] ${isActive ? 'filled' : ''}`}>{icon}</span>
-          <span className="text-[9px] font-semibold uppercase tracking-wider">{label}</span>
+          <span className="text-micro font-semibold uppercase tracking-wider">{label}</span>
         </>
       )}
     </NavLink>
@@ -252,7 +252,7 @@ const AppLayout: React.FC = () => {
             <span className="text-white text-xs font-black leading-tight tracking-wider uppercase transition-all duration-200">
               {currentModuleLabel}
             </span>
-            <span className="text-primary text-[10px] font-bold leading-tight tracking-wider uppercase opacity-90 truncate max-w-[200px]">
+            <span className="text-[#E5B84B] text-micro font-bold leading-tight tracking-wider uppercase opacity-95 truncate max-w-[200px]">
               {tenantSettings?.station_name || tenantSettings?.unit_name || 'CBMSC Araquari'}
             </span>
           </div>

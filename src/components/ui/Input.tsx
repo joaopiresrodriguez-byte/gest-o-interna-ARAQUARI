@@ -43,7 +43,7 @@ export const Input = React.memo<InputProps>(({
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
                     className={`w-full h-11 ${icon ? 'pl-11' : 'pl-4'} pr-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-slate-200 bg-white'
-                        } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-none transition-all duration-150 ${className}`}
+                        } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all duration-150 ${className}`}
                     {...props}
                 />
             </div>
@@ -94,7 +94,7 @@ export const TextArea = React.memo<TextAreaProps>(({
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
                 className={`w-full p-4 rounded-lg border ${error ? 'border-red-500 bg-red-50/20' : 'border-slate-200 bg-white'
-                    } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-none resize-none transition-all ${className}`}
+                    } text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary resize-none transition-all ${className}`}
                 {...props}
             />
             {error && (

@@ -56,6 +56,18 @@ export function getContrastTextColor(hex: string): '#ffffff' | '#0f172a' {
   return luminance > 0.179 ? '#0f172a' : '#ffffff';
 }
 
+function mixHex(hex: string, targetHex: string, weight: number): string {
+  const base = hexToRgb(hex);
+  const target = hexToRgb(targetHex);
+  if (!base || !target) return hex;
+  const w = Math.max(0, Math.min(1, weight));
+  return rgbToHex(
+    base.r + (target.r - base.r) * w,
+    base.g + (target.g - base.g) * w,
+    base.b + (target.b - base.b) * w
+  );
+}
+
 /**
  * Aplica imediatamente os tokens de marca no :root para preview em tempo real.
  */
@@ -65,9 +77,13 @@ export function applyBrandThemeToRoot(primary?: string, secondary?: string): voi
   const brandColor = primary && /^#[0-9A-Fa-f]{6}$/.test(primary) ? primary : '#131B4D';
   const onPrimary = getContrastTextColor(brandColor);
 
+  const isSigoraDefault = brandColor.toUpperCase() === '#131B4D';
+  const darkColor = isSigoraDefault ? '#0D133A' : mixHex(brandColor, '#000000', 0.28);
+  const lightColor = isSigoraDefault ? '#1e2a6e' : mixHex(brandColor, '#FFFFFF', 0.18);
+
   root.style.setProperty('--brand-primary', brandColor);
-  root.style.setProperty('--brand-primary-light', `${brandColor}dd`);
-  root.style.setProperty('--brand-primary-dark', brandColor);
+  root.style.setProperty('--brand-primary-light', lightColor);
+  root.style.setProperty('--brand-primary-dark', darkColor);
   root.style.setProperty('--brand-on-primary', onPrimary);
   if (secondary && /^#[0-9A-Fa-f]{6}$/.test(secondary)) {
     root.style.setProperty('--brand-secondary', secondary);

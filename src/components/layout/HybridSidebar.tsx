@@ -154,11 +154,11 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
                 <div className="flex items-center gap-1.5">
                   <SigoraLogo size={20} className="shrink-0" />
                   <span className="text-white text-xs font-black uppercase tracking-wider truncate">SIGORA</span>
-                  <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  <span className="text-micro font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                     {organization?.plan_tier || DEFAULT_TENANT_CONTEXT.planTier}
                   </span>
                 </div>
-                <p className="text-primary text-[10px] font-bold uppercase truncate mt-0.5">
+                <p className="text-[#E5B84B] text-micro font-bold uppercase truncate mt-0.5">
                   {tenantSettings?.station_name || tenantSettings?.unit_name || 'Unidade'}
                 </p>
               </div>
@@ -206,7 +206,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
                         <span className="material-symbols-outlined text-[17px]">{sub.icon}</span>
                         <div className="min-w-0">
                           <p className="truncate">{sub.title}</p>
-                          <p className="text-[9px] opacity-65 truncate">{moduleTitle}</p>
+                          <p className="text-micro opacity-75 truncate">{moduleTitle}</p>
                         </div>
                       </NavLink>
                     ))
@@ -330,7 +330,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
                 <SigoraLogo size={16} className="shrink-0" />
                 <p className="text-white text-xs font-black uppercase tracking-wider truncate">SIGORA</p>
               </div>
-              <p className="text-primary text-[10px] font-bold uppercase truncate">
+              <p className="text-[#E5B84B] text-micro font-bold uppercase truncate">
                 {tenantSettings?.station_name || tenantSettings?.unit_name || 'Unidade'}
               </p>
             </div>
@@ -366,7 +366,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
                 <span className="material-symbols-outlined text-[18px]">{sub.icon}</span>
                 <div className="min-w-0">
                   <p className="truncate">{sub.title}</p>
-                  <p className="text-[9px] text-stone-400 truncate">{moduleTitle}</p>
+                  <p className="text-micro text-stone-400 truncate">{moduleTitle}</p>
                 </div>
               </NavLink>
             ))
@@ -381,7 +381,7 @@ export const HybridSidebar: React.FC<HybridSidebarProps> = ({
                     className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-black text-white"
                   >
                     <span className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-[18px] text-primary">{mod.icon}</span>
+                      <span className="material-symbols-outlined text-[18px] text-[#E5B84B]">{mod.icon}</span>
                       {mod.title}
                     </span>
                     <span className="material-symbols-outlined text-[18px] text-stone-400">
