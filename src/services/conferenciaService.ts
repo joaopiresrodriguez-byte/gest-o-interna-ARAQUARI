@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { EstoqueAphService } from './estoqueAphService';
 
 // Definição dos status disponíveis:
 export const STATUS_CONFERENCIA = {
@@ -47,21 +46,6 @@ async function resolveStorageKey(): Promise<string> {
   } catch { /* fallback p/ chave anon */ }
   cachedStorageKey = `conferencia_diaria_${hoje}_${orgId}_${userId}`;
   return cachedStorageKey;
-}
-
-async function resolveOrganizationId(): Promise<string | undefined> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user?.id) return undefined;
-    const { data } = await supabase
-      .from('profiles')
-      .select('organization_id')
-      .eq('id', user.id)
-      .maybeSingle();
-    return data?.organization_id;
-  } catch {
-    return undefined;
-  }
 }
 
 async function getLocalConferencias(): Promise<Record<string, any>> {
@@ -161,7 +145,11 @@ export async function buscarConferenciaDia(): Promise<Record<string, any>> {
   }
 }
 
-// Salvar ou atualizar conferência com histórico B4 e alerta automático.
+// Salvar conferência do dia de forma ATÔMICA no servidor (F6-06):
+// a RPC registrar_conferencia_atomica grava conferencia_itens + histórico B4 +
+// baixa de estoque/baixa patrimonial/compras na mesma transação — ou tudo, ou nada.
+// O cache local continua sendo gravado primeiro (rascunho offline do dia) e o
+// chamador recebe `false` quando o servidor falha ("salvo apenas localmente").
 export async function salvarConferencia(
   dados: {
     equipamento_id?: string;
@@ -170,13 +158,11 @@ export async function salvarConferencia(
     fleet_item_id?: string;
     status: StatusConferencia;
     observacao?: string;
-    // Novos campos de Ocorrência Detalhada e Reposição Reserva
     tipo_ocorrencia?: 'avariado' | 'falta' | string;
     sub_tipo_avaria?: 'devera_consertar' | 'sem_conserto_baixar' | string;
     quantidade_falta?: number;
     reposto_reserva?: boolean;
     observacao_ocorrencia?: string;
-    // Contexto para histórico e notificação:
     item_nome?: string;
     viatura_nome?: string;
     compartimento_nome?: string;
@@ -189,21 +175,7 @@ export async function salvarConferencia(
   const itemId = String(rawId);
 
   const { data: { user } } = await supabase.auth.getUser();
-  let nomeUsuario = user?.email?.split('@')[0] || 'Militar';
-
-  try {
-    const { data: perfil } = await supabase
-      .from('militares')
-      .select('nome_guerra')
-      .eq('user_id', user?.id)
-      .maybeSingle();
-
-    if (perfil?.nome_guerra) {
-      nomeUsuario = perfil.nome_guerra;
-    }
-  } catch {
-    // Ignora
-  }
+  const nomeUsuario = user?.email?.split('@')[0] || 'Militar';
 
   const hoje = new Date().toISOString().split('T')[0];
   const agora = new Date().toISOString();
@@ -222,199 +194,36 @@ export async function salvarConferencia(
     data_conferencia: hoje,
   };
 
-  // 1. Atualizar instantaneamente o cache local do navegador
+  // 1. Rascunho local do dia (mesmo comportamento offline de antes)
   await setLocalConferenciaItem(itemId, itemConf);
 
-  // 2. Persistir na tabela conferencia_itens (registro diário operacional)
-  let remoteOk = true;
-  try {
-    const { error: confError } = await supabase
-      .from('conferencia_itens')
-      .upsert({
-        data_conferencia: hoje,
-        equipamento_id: dados.equipamento_id || null,
-        material_id: dados.material_id || null,
-        viatura_id: dados.viatura_id || null,
-        fleet_item_id: itemId,
-        status: dados.status,
-        status_item: dados.status === 'ok' ? 'ok' : 'ocorrencia',
-        observacao: dados.observacao || null,
-        tipo_ocorrencia: dados.tipo_ocorrencia || null,
-        sub_tipo_avaria: dados.sub_tipo_avaria || null,
-        quantidade_falta: dados.quantidade_falta || null,
-        reposto_reserva: dados.reposto_reserva || false,
-        observacao_ocorrencia: dados.observacao_ocorrencia || null,
-        conferido_por_id: user?.id || null,
-        conferido_por_nome: nomeUsuario,
-        conferido_em: agora,
-      });
-
-    if (confError) {
-      // Fallback: salvar dentro do campo 'details' da tabela fleet
-      const { data: fleetItem } = await supabase
-        .from('fleet')
-        .select('details')
-        .eq('id', itemId)
-        .maybeSingle();
-
-      let detailsObj: any = {};
-      if (fleetItem?.details) {
-        try {
-          detailsObj = typeof fleetItem.details === 'string' ? JSON.parse(fleetItem.details) : fleetItem.details;
-        } catch {
-          detailsObj = { raw: fleetItem.details };
-        }
-      }
-
-      detailsObj.conferencia_status = dados.status;
-      detailsObj.conferencia_observacao = dados.observacao || '';
-      detailsObj.conferido_por_nome = nomeUsuario;
-      detailsObj.conferido_em = agora;
-      detailsObj.conferencia_data = hoje;
-
-      const { error: fleetUpdErr } = await supabase
-        .from('fleet')
-        .update({ details: JSON.stringify(detailsObj) })
-        .eq('id', itemId);
-      if (fleetUpdErr) remoteOk = false;
-    }
-  } catch (err) {
-    remoteOk = false;
-    console.error('Erro na gravação remota do Supabase:', err);
-  }
-
-  // 3. Histórico B4 + Fila de Pendências
-  if (dados.status === 'ok') {
-    // Se o conferente alterou para OK no dia, verifica se existe pendência não resolvida para esse item e regulariza
-    try {
-      await supabase
-        .from('historico_conferencias_b4')
-        .update({
-          resolvido: true,
-          resolvido_em: agora,
-          resolvido_por: `${nomeUsuario} (Conferência OK)`,
-        })
-        .eq('item_id', itemId)
-        .eq('resolvido', false);
-
-      // Também cancela solicitações de baixa pendentes se o item voltou a estar OK
-      await supabase
-        .from('baixa_patrimonio')
-        .update({
-          status: 'rejeitado',
-          processado_em: agora,
-          processado_por_nome: nomeUsuario,
-          observacao_gestor: `Solicitação cancelada automaticamente: Item verificado como OK na conferência por ${nomeUsuario}.`
-        })
-        .eq('item_id', itemId)
-        .eq('status', 'pendente_baixa');
-    } catch (e) {
-      console.error('Erro ao resolver pendência prévia no OK:', e);
-    }
-  } else if (dados.status === 'avariado' || dados.status === 'nao_encontrado') {
-    const tipoItem = dados.equipamento_id
-      ? 'equipamento'
-      : dados.material_id
-        ? 'consumo'
-        : 'viatura';
-
-    const organizationId = await resolveOrganizationId();
-    const registroB4 = {
-      ...(organizationId ? { organization_id: organizationId } : {}),
-      data_conferencia: hoje,
-      tipo_item: tipoItem,
+  // 2. Gravação remota atômica
+  const { error } = await supabase.rpc('registrar_conferencia_atomica', {
+    p_dados: {
       item_id: itemId,
-      item_nome: dados.item_nome || 'Item',
+      equipamento_id: dados.equipamento_id || null,
+      material_id: dados.material_id || null,
+      viatura_id: dados.viatura_id || null,
+      status: dados.status,
+      observacao: dados.observacao || null,
+      tipo_ocorrencia: dados.tipo_ocorrencia || null,
+      sub_tipo_avaria: dados.sub_tipo_avaria || null,
+      quantidade_falta: dados.quantidade_falta ?? null,
+      reposto_reserva: !!dados.reposto_reserva,
+      observacao_ocorrencia: dados.observacao_ocorrencia || null,
+      item_nome: dados.item_nome || null,
       viatura_nome: dados.viatura_nome || null,
       compartimento_nome: dados.compartimento_nome || null,
       local_nome: dados.local_nome || null,
-      status_conferencia: dados.status,
-      observacao: dados.observacao || null,
-      conferido_por_nome: nomeUsuario,
-      conferido_por_id: user?.id || null,
-      conferido_em: agora,
-      notificacao_enviada: false,
-      resolvido: false,
       evidencia_foto_url: dados.evidencia_foto_url || null,
-    };
+    },
+  });
 
-    try {
-      // Tentar upsert com fallback se unique constraint falhar
-      const { error: upsertErr } = await supabase
-        .from('historico_conferencias_b4')
-        .upsert(registroB4, { onConflict: 'organization_id,data_conferencia,item_id' });
-
-      if (upsertErr) {
-        // Fallback: tentar insert simples
-        await supabase
-          .from('historico_conferencias_b4')
-          .insert(registroB4);
-      }
-    } catch (err) {
-      console.error('Erro ao gravar histórico B4:', err);
-    }
-
-    // ROTEAMENTO AUTOMÁTICO:
-    // 0. Caso "Falta com Reposição da Reserva" -> Baixa Automática no Estoque da Sala de APH / Reserva
-    if (dados.reposto_reserva && dados.item_nome) {
-      try {
-        await EstoqueAphService.debitarEstoquePorReposicao({
-          itemNome: dados.item_nome,
-          itemId,
-          quantidadeReposta: dados.quantidade_falta || 1,
-          viaturaNome: dados.viatura_nome || 'Viatura Operacional',
-          responsavel: nomeUsuario,
-        });
-      } catch (errDebito) {
-        console.error('Erro na baixa automática do estoque da reserva:', errDebito);
-      }
-    }
-
-    // 1. Caso "Sem Conserto, Deverá Baixar" -> Enviar ao submódulo Baixa Patrimônio
-    if (dados.sub_tipo_avaria === 'sem_conserto_baixar') {
-      try {
-        await supabase
-          .from('baixa_patrimonio')
-          .insert({
-            item_id: itemId,
-            item_nome: dados.item_nome || 'Item Avariado Sem Conserto',
-            tipo_item: tipoItem,
-            viatura_nome: dados.viatura_nome || null,
-            compartimento_nome: dados.compartimento_nome || null,
-            local_nome: dados.local_nome || null,
-            motivo_baixa: `Avaria sem conserto identificada na conferência diária de ${hoje}. Obs: ${dados.observacao || 'Sem observação detalhada'}`,
-            status: 'pendente_baixa',
-            cadastrado_por_nome: nomeUsuario,
-          });
-      } catch (errBaixa) {
-        console.error('Erro no roteamento para Baixa Patrimônio:', errBaixa);
-      }
-    }
-
-    // 2. Caso "Deverá Consertar" OU "Falta do Item" -> Enviar DIRETO ao submódulo Compras (purchases)
-    if (dados.sub_tipo_avaria === 'devera_consertar' || dados.tipo_ocorrencia === 'falta' || dados.status === 'nao_encontrado') {
-      try {
-        const itemDesc = dados.item_nome || 'Item em Ocorrência';
-        const contextoLocal = dados.viatura_nome ? ` (${dados.viatura_nome}${dados.compartimento_nome ? ` - ${dados.compartimento_nome}` : ''})` : '';
-        const qtdPurch = dados.quantidade_falta || 1;
-        const motivoOuTipo = dados.tipo_ocorrencia === 'falta' ? 'Falta / Não encontrado' : 'Avaria / Necessita Conserto';
-
-        await supabase
-          .from('purchases')
-          .insert({
-            item: `${itemDesc}${contextoLocal}`,
-            quantity: qtdPurch,
-            unit_price: 0,
-            status: 'Pendente',
-            requester: `Conferência Diária (${nomeUsuario}) - ${motivoOuTipo}`
-          });
-      } catch (errPurch) {
-        console.error('Erro no roteamento para Compras:', errPurch);
-      }
-    }
+  if (error) {
+    console.error('Erro na gravação remota da conferência:', error);
+    return false;
   }
-
-  return remoteOk;
+  return true;
 }
 
 export const NUMERO_CHEFE_SOCORRO = '554788911948';
