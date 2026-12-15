@@ -175,6 +175,7 @@ export const ModalEditarItemB4: React.FC<ModalEditarItemB4Props> = ({
           await supabase
             .from('checklist_items')
             .update({
+              fleet_item_id: item.id,
               item_name: nome.trim(),
               description: details.trim() || null,
               quantidade: novaQuantidadeCalculada,
@@ -182,7 +183,7 @@ export const ModalEditarItemB4: React.FC<ModalEditarItemB4Props> = ({
               compartimento_id: finalCompartimentoId || null,
               is_active: status === 'active'
             })
-            .eq('id', item.id);
+            .or(`fleet_item_id.eq.${item.id},id.eq.${item.id}`);
         } catch (eCheck) {
           console.warn('Atualização complementar em checklist_items:', eCheck);
         }

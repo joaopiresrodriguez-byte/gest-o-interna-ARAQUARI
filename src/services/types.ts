@@ -476,6 +476,9 @@ export interface ChecklistItem {
     category: 'materiais' | 'equipamentos' | 'viaturas';
     item_name: string;
     viatura_id?: string;
+    fleet_item_id?: string | null;
+    quantidade?: number;
+    compartimento_id?: string | null;
     description?: string;
     is_active?: boolean;
     sort_order?: number;

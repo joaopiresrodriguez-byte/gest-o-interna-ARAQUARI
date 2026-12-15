@@ -240,6 +240,7 @@ export const EstoqueAphService = {
         const { error: chkError } = await supabase
           .from('checklist_items')
           .update({
+            fleet_item_id: itemMatch.id,
             quantidade: novoSaldo,
             updated_at: new Date().toISOString(),
           })

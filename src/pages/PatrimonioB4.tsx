@@ -659,13 +659,19 @@ const PatrimonioB4: React.FC = () => {
         if (newItemType === 'Equipamento') categoryValue = 'equipamentos';
         else if (newItemType === 'Viatura') categoryValue = 'viaturas';
 
-        await SupabaseService.addChecklistItem({
-          item_name: newItemName,
-          category: categoryValue,
-          viatura_id: newItemViaturaId || undefined,
-          is_active: true,
-          description: newItemDetails
-        });
+        if (newItemType === 'Viatura') {
+          await SupabaseService.addChecklistItem({
+            id: itemId,
+            fleet_item_id: itemId,
+            item_name: newItemName,
+            category: categoryValue,
+            viatura_id: newItemViaturaId || undefined,
+            compartimento_id: newItemCompartimentoId || undefined,
+            quantidade: newItemQuantidade,
+            is_active: true,
+            description: newItemDetails
+          });
+        }
       }
 
       toast.success("Item salvo com sucesso!");
