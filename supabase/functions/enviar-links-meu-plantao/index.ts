@@ -9,10 +9,12 @@ const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'enforce').toLowerCase()
 const APP_URL = Deno.env.get('PUBLIC_APP_URL') || 'https://gest-o-interna-araquari.vercel.app'
 const ORG_MATRIZ = '00000000-0000-0000-0000-000000000001'
 
-// Z-API (mesmo provedor do envio BC em processar-ciclo-bc)
+// Z-API Omni (compatibilidade): canal + token do canal na URL e
+// Authorization Bearer <secret-key> no cabeçalho (mesmo formato de envio
+// das demais funções). Z_API_CLIENT_TOKEN não é mais usado.
 const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || ''
 const Z_TOKEN = Deno.env.get('Z_API_TOKEN') || ''
-const Z_CLIENT = Deno.env.get('Z_API_CLIENT_TOKEN') || ''
+const Z_SECRET = Deno.env.get('Z_API_SECRET_KEY') || ''
 
 function corsHeaders() {
   return {
@@ -23,16 +25,15 @@ function corsHeaders() {
 }
 
 async function enviarWhatsApp(telefone: string, mensagem: string): Promise<boolean> {
-  if (!Z_INSTANCE || !Z_TOKEN) {
+  if (!Z_INSTANCE || !Z_TOKEN || !Z_SECRET) {
     console.warn('[MP] Z-API não configurada — mensagem não enviada.')
     return false
   }
   let num = telefone.replace(/\D/g, '')
   if (num.length === 10 || num.length === 11) num = '55' + num
 
-  const url = `https://api.z-api.io/instances/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (Z_CLIENT) headers['Client-Token'] = Z_CLIENT
+  const url = `https://zapi.omni.z-api.io/channels/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Z_SECRET}` }
 
   try {
     const resp = await fetch(url, {
