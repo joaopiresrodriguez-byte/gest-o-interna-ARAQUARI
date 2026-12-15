@@ -29,6 +29,47 @@ export interface MovimentacaoEstoqueAPH {
   viatura_nome?: string;
 }
 
+/**
+ * Nome normalizado para casar item de conferência × estoque de reserva:
+ * minúsculas, sem acentos, espaços colapsados. Puro/testável (F6-05).
+ */
+export function normalizarNomeItem(nome: string): string {
+  return (nome || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Resolução do item de reserva para débito automático, sem chute:
+ * 1) por ID (item já é o próprio cadastro da reserva);
+ * 2) nome normalizado EXATO e único.
+ * Ambíguo ou ausente = erro explícito (nunca o "primeiro parecido").
+ */
+export function resolverItemEstoqueReserva<T extends { id: string; name?: string | null }>(
+  itens: T[],
+  itemNome: string,
+  itemId?: string,
+): { item: T } | { erro: string } {
+  if (itemId) {
+    const byId = itens.find(i => i.id === itemId);
+    if (byId) return { item: byId };
+  }
+  const nomeBusca = normalizarNomeItem(itemNome);
+  const exact = itens.filter(i => normalizarNomeItem(i.name || '') === nomeBusca);
+  if (exact.length === 1) return { item: exact[0] };
+  if (exact.length > 1) {
+    return {
+      erro: `Material "${itemNome}" tem ${exact.length} cadastros iguais no estoque da reserva. Corrija a duplicidade para débito automático seguro.`,
+    };
+  }
+  return {
+    erro: `Material "${itemNome}" não foi localizado no estoque da Sala de APH/Reserva para débito automático.`,
+  };
+}
+
 export const EstoqueAphService = {
   /**
    * Retorna os IDs dos locais de estoque de reserva (Sala de APH e Reserva de Materiais)
@@ -115,12 +156,13 @@ export const EstoqueAphService = {
    */
   async debitarEstoquePorReposicao(params: {
     itemNome: string;
+    itemId?: string;
     quantidadeReposta: number;
     viaturaNome: string;
     responsavel: string;
   }): Promise<{ sucesso: boolean; itemEncontrado?: MaterialEstoqueAPH; saldoRestante?: number; mensagem: string }> {
     try {
-      const { itemNome, quantidadeReposta, viaturaNome, responsavel } = params;
+      const { itemNome, itemId, quantidadeReposta, viaturaNome, responsavel } = params;
       const { idSalaAph, idReservaGeral } = await this.getLocaisReserva();
       const localIds = [idSalaAph, idReservaGeral].filter(Boolean) as string[];
 
@@ -139,26 +181,13 @@ export const EstoqueAphService = {
         };
       }
 
-      // Localizar pelo nome exato; se não houver, aceita apenas match único por contenção
-      const nomeBusca = itemNome.toLowerCase().trim();
-      const exactMatches = itensEstoque.filter(i => (i.name || '').toLowerCase().trim() === nomeBusca);
-      let itemMatch = exactMatches[0];
-      if (!itemMatch) {
-        const partialMatches = itensEstoque.filter(i => {
-          const n = (i.name || '').toLowerCase().trim();
-          return n.includes(nomeBusca) || nomeBusca.includes(n);
-        });
-        if (partialMatches.length === 1) {
-          itemMatch = partialMatches[0];
-        }
+      // Resolução segura (F6-05): ID primeiro; nome normalizado exato e
+      // único depois. Sem match único, NÃO debita item parecido.
+      const resolvido = resolverItemEstoqueReserva(itensEstoque, itemNome, itemId);
+      if ('erro' in resolvido) {
+        return { sucesso: false, mensagem: resolvido.erro };
       }
-
-      if (!itemMatch) {
-        return {
-          sucesso: false,
-          mensagem: `Material "${itemNome}" não foi localizado no estoque da Sala de APH/Reserva para débito automático.`,
-        };
-      }
+      const itemMatch = resolvido.item;
 
       const saldoAtual = Number(itemMatch.quantidade) || 0;
       const qtdDebitar = Math.min(saldoAtual, quantidadeReposta);

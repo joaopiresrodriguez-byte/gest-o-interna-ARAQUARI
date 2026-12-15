@@ -360,6 +360,7 @@ export async function salvarConferencia(
       try {
         await EstoqueAphService.debitarEstoquePorReposicao({
           itemNome: dados.item_nome,
+          itemId,
           quantidadeReposta: dados.quantidade_falta || 1,
           viaturaNome: dados.viatura_nome || 'Viatura Operacional',
           responsavel: nomeUsuario,
