@@ -76,7 +76,7 @@ function corsHeaders() {
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
 const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
-const ADMIN_ACTIONS = new Set(['abrir_ciclo_manual', 'enviar_links', 'buscar_tokens', 'notificar_selecionados', 'rodar_motor_selecao']);
+const ADMIN_ACTIONS = new Set(['abrir_ciclo_manual', 'enviar_links', 'buscar_tokens', 'notificar_selecionados', 'rodar_motor_selecao', 'teste_envio_link_bc']);
 const SYSTEM_ACTIONS = new Set(['abrir_ciclo_dia15', 'abrir_ciclo_dia20', 'auto', 'encerrar_ciclo_dia26']);
 
 async function authorizeBC(req: Request, acao: string): Promise<{ ok: true } | { ok: false; response: Response }> {
@@ -208,6 +208,52 @@ serve(async (req) => {
     const diaAtual = agora.getDate();
 
     console.log(`[BC] Ação recebida: "${acao}" | Dia atual: ${diaAtual}`);
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // AÇÃO: teste_envio_link_bc  (diagnóstico manual, ação de admin)
+    // Envia UM WhatsApp de teste para o telefone informado, com o link de
+    // intenção de um token EM TEXTO do ciclo aberto mais recente (não altera
+    // o token nem marca whatsapp_enviado do bombeiro dono do link).
+    // body: { telefone: string, bombeiro_id?: number }
+    // ─────────────────────────────────────────────────────────────────────────
+    if (acao === 'teste_envio_link_bc') {
+      const telefone = String(body.telefone || '').replace(/\D/g, '');
+      if (telefone.length < 10) {
+        return new Response(JSON.stringify({ ok: false, error: 'Telefone de teste inválido.' }), { status: 400, headers: corsHeaders() });
+      }
+
+      const { data: ciclo } = await supabase
+        .from('bc_ciclos')
+        .select('id, mes_referencia')
+        .eq('status', 'aberto')
+        .order('mes_referencia', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!ciclo) {
+        return new Response(JSON.stringify({ ok: false, error: 'Nenhum ciclo BC aberto para teste.' }), { status: 404, headers: corsHeaders() });
+      }
+
+      let queryTokens = supabase
+        .from('bc_access_tokens')
+        .select('token, bombeiro_id')
+        .eq('ciclo_id', ciclo.id)
+        .not('token', 'is', null)
+        .order('criado_em', { ascending: false })
+        .limit(1);
+      if (body.bombeiro_id) queryTokens = queryTokens.eq('bombeiro_id', body.bombeiro_id);
+      const { data: tok } = await queryTokens.maybeSingle();
+      if (!tok?.token) {
+        return new Response(JSON.stringify({ ok: false, error: 'Nenhum token BC em texto no ciclo aberto para o teste.' }), { status: 404, headers: corsHeaders() });
+      }
+
+      const msg =
+        `🧪 *TESTE — SIGORA Bombeiro Comunitário*\n\n` +
+        `O envio automático do link de intenção de serviço está sendo testado. É assim que a mensagem mensal chega para cada BC (todo dia 15, com prazo até o dia 25):\n\n` +
+        `${APP_URL}/bc-intencao?token=${tok.token}`;
+
+      const enviado = await enviarWhatsApp(telefone, msg);
+      return new Response(JSON.stringify({ ok: true, enviado, ciclo: ciclo.mes_referencia, bombeiro_id: tok.bombeiro_id }), { headers: corsHeaders() });
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // AÇÃO: abrir_ciclo_dia15  (automático via pg_cron dia 15 ou manual via botão)
