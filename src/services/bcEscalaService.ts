@@ -26,6 +26,18 @@ export function resolverIdentidadeEmailOrg(orgInfo?: OrgEmailInfo | null) {
   };
 }
 
+/** SHA-256 hex do token BC — mesmo formato gravado/valido no banco e na Edge. */
+export async function sha256HexBc(texto: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Expiração do token BC: dia 1º dois meses após o mês de referência (paridade com Edge/banco). */
+export function expiracaoTokenBc(mesRef: string): string {
+    const [ano, mes] = mesRef.split('-').map(Number);
+    return new Date(Date.UTC(ano, mes + 1, 1)).toISOString();
+}
+
 export const bcEscalaService = {
   /**
    * BLOCO 2 — Validação de Carga Horária (12h ou 24h exatas)
@@ -326,12 +338,40 @@ export const bcEscalaService = {
         .eq('mes_referencia', mesRef);
 
       if (!error && tokens && tokens.length > 0) {
-        return tokens.map((tk: any) => ({
-          bombeiro:        tk.personnel as Personnel,
-          token:           tk.token,
-          link:            `${origin}/bc-intencao?token=${tk.token}`,
-          whatsappEnviado: tk.whatsapp_enviado || false,
-        }));
+        const resultado: Array<{ bombeiro: Personnel; token: string; link: string; whatsappEnviado: boolean }> = [];
+        for (const tk of tokens as any[]) {
+          if (tk.token) {
+            resultado.push({
+              bombeiro:        tk.personnel as Personnel,
+              token:           tk.token,
+              link:            `${origin}/bc-intencao?token=${tk.token}`,
+              whatsappEnviado: tk.whatsapp_enviado || false,
+            });
+          } else {
+            // Linha hash-only: o texto puro nao pode ser recuperado do hash.
+            // Gera um token novo e atualiza a linha (link antigo, se houve, e substituido).
+            const token = bcEscalaService.gerarToken();
+            const { error: upError } = await supabase
+              .from('bc_access_tokens')
+              .update({
+                token: null,
+                token_hash: await sha256HexBc(token),
+                expires_at: expiracaoTokenBc(mesRef),
+                whatsapp_enviado: false,
+                whatsapp_enviado_em: null,
+              })
+              .eq('id', tk.id);
+            if (!upError) {
+              resultado.push({
+                bombeiro:        tk.personnel as Personnel,
+                token,
+                link:            `${origin}/bc-intencao?token=${token}`,
+                whatsappEnviado: false,
+              });
+            }
+          }
+        }
+        if (resultado.length > 0) return resultado;
       }
     } catch {
       // tabela ainda não existe — usa fallback abaixo
@@ -401,7 +441,8 @@ export const bcEscalaService = {
             ciclo_id: ciclo.id,
             bombeiro_id: bc.id,
             mes_referencia: mesRef,
-            token,
+            token_hash: await sha256HexBc(token),
+            expires_at: expiracaoTokenBc(mesRef),
           });
         } catch {
           // Fallback silencioso caso a tabela não tenha sido criada
@@ -961,7 +1002,8 @@ export const bcEscalaService = {
         ciclo_id:      novoCiclo.id,
         bombeiro_id:   bc.id,
         mes_referencia: mesRef,
-        token,
+        token_hash: await sha256HexBc(token),
+        expires_at: expiracaoTokenBc(mesRef),
       });
 
       linksList.push({

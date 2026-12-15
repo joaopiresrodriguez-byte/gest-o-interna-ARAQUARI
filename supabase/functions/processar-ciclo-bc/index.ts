@@ -56,7 +56,6 @@ function expiracaoToken(mesRef: string): string {
 
 async function novoTokenRow(mesRef: string, token: string) {
   return {
-    token,
     token_hash: await sha256Hex(token),
     expires_at: expiracaoToken(mesRef),
   };
