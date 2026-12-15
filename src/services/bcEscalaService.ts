@@ -228,7 +228,7 @@ export const bcEscalaService = {
    */
   buscarDadosCicloColetivo: async (mesRef: string): Promise<{
     ciclo: BcCiclo;
-    bcsAtivos: Array<{ id: number; name: string; war_name: string | null; role: string | null; rank: string | null }>;
+    bcsAtivos: Array<{ id: number; name: string; war_name: string | null }>;
     expirado: boolean;
     diasRestantes: number;
     horasRestantes: number;

@@ -30,7 +30,7 @@ export const BcIntencaoPublica: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [ciclo, setCiclo] = useState<BcCiclo | null>(null);
-  const [bcsAtivos, setBcsAtivos] = useState<Array<{ id: number; name: string; war_name: string | null; role: string | null; rank: string | null }>>([]);
+  const [bcsAtivos, setBcsAtivos] = useState<Array<{ id: number; name: string; war_name: string | null }>>([]);
   const [bombeiro, setBombeiro] = useState<Personnel | null>(null);
 
   // Estados de seleção no Link Coletivo
