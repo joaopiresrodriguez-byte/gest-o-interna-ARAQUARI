@@ -6,6 +6,7 @@ import { LoadingFallback } from './components/LoadingFallback';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import NotificationBell from './components/NotificationBell';
 import InstallBanner from './components/shared/InstallBanner';
+import { OfflineBanner } from './components/OfflineBanner';
 import { CommandPalette } from './components/saas/CommandPalette';
 import { HybridSidebar } from './components/layout/HybridSidebar';
 import { isActiveProfileStatus } from './config/tenant';
@@ -448,6 +449,7 @@ const App: React.FC = () => {
         </RouteErrorBoundary>
       </AuthProvider>
       <InstallBanner />
+      <OfflineBanner />
     </BrowserRouter>
   );
 };
