@@ -254,8 +254,12 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
         nomeOrganizacao: organization?.name,
         slug: organization?.slug,
       });
-      const msgEmails = (res as any)?.emailsEnviados !== undefined ? ` (${(res as any).emailsEnviados} e-mails disparados)` : '';
-      setMensagemStatus({ tipo: 'sucesso', texto: `Escala publicada com sucesso no módulo oficial B1!${msgEmails}` });
+      if ((res as any)?.jaPublicado) {
+        setMensagemStatus({ tipo: 'sucesso', texto: 'Este ciclo já estava publicado. Nenhum e-mail foi reenviado.' });
+      } else {
+        const msgEmails = (res as any)?.emailsEnviados !== undefined ? ` (${(res as any).emailsEnviados} e-mails disparados)` : '';
+        setMensagemStatus({ tipo: 'sucesso', texto: `Escala publicada com sucesso no módulo oficial B1!${msgEmails}` });
+      }
       await carregarDados();
     } catch (err: any) {
       setMensagemStatus({ tipo: 'erro', texto: err.message });

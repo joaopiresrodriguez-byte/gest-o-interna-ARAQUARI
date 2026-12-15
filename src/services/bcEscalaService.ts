@@ -1118,7 +1118,7 @@ export const bcEscalaService = {
   publicarEscalaDefinitiva: async (mesRef: string, orgInfo?: OrgEmailInfo): Promise<{ publicadas: number }> =>
     bcEscalaService.publicarEscala(mesRef, orgInfo),
 
-  publicarEscala: async (mesRef: string, orgInfo?: OrgEmailInfo): Promise<{ publicadas: number; emailsEnviados: number }> => {
+  publicarEscala: async (mesRef: string, orgInfo?: OrgEmailInfo): Promise<{ publicadas: number; emailsEnviados: number; jaPublicado?: boolean }> => {
     // 1. Buscar selecionados do mês (a marcação 'publicado' ocorre só após gravar as escalas)
     const { data: selecionados, error: errSel } = await supabase
       .from('bc_selecionados')
@@ -1131,6 +1131,19 @@ export const bcEscalaService = {
     if (selecionadosMes.length === 0) {
       return { publicadas: 0, emailsEnviados: 0 };
     }
+
+    // Trava anti-repetição (RPC 20261251): reivindica o ciclo ANTES de
+    // qualquer efeito. Ja publicado/em andamento = não repete nada.
+    const { data: claimRes, error: claimErr } = await supabase.rpc('reivindicar_publicacao_bc', { p_mes_referencia: mesRef });
+    if (claimErr) throw claimErr;
+    const claim = claimRes as string;
+    if (claim === 'ja_publicado') {
+      return { publicadas: 0, emailsEnviados: 0, jaPublicado: true };
+    }
+    if (claim === 'em_andamento') {
+      throw new Error('A publicação deste ciclo já está em andamento. Aguarde concluir e tente novamente.');
+    }
+    const reivindicado = claim === 'reivindicado';
 
     // 3. Inserir ou atualizar na tabela `escalas` do sistema para cada dia
     // Buscar todos os IDs de bombeiros com tipo = 'BC' para fazer reconciliação limpa
@@ -1151,6 +1164,7 @@ export const bcEscalaService = {
       }
     });
 
+    try {
     for (const [dia, militarIds] of Object.entries(porDia)) {
       const { data: escalaExistente, error: errEscExist } = await supabase
         .from('escalas')
@@ -1182,12 +1196,29 @@ export const bcEscalaService = {
         if (insEscErr) throw insEscErr;
       }
     }
+    } catch (escErr) {
+      // Falha ao gravar as escalas: devolve o ciclo p/ 'processado' e libera
+      // nova tentativa (a trava não fica presa em 'publicando').
+      if (reivindicado) {
+        try {
+          await supabase.rpc('liberar_publicacao_bc', { p_mes_referencia: mesRef, p_novo_status: 'processado' });
+        } catch { /* best-effort: trava vence sozinha na proxima abertura do ciclo */ }
+      }
+      throw escErr;
+    }
 
-    const { error: errStatusPub } = await supabase
-      .from('bc_ciclos')
-      .update({ status: 'publicado' })
-      .eq('mes_referencia', mesRef);
-    if (errStatusPub) throw errStatusPub;
+    // Trava liberada como 'publicado' DEPOIS de gravar as escalas e ANTES dos
+    // e-mails: repetir a publicação não reenvia nada (RPC 20261251).
+    if (reivindicado) {
+      const { error: libErr } = await supabase.rpc('liberar_publicacao_bc', { p_mes_referencia: mesRef, p_novo_status: 'publicado' });
+      if (libErr) throw libErr;
+    } else {
+      const { error: errStatusPub } = await supabase
+        .from('bc_ciclos')
+        .update({ status: 'publicado' })
+        .eq('mes_referencia', mesRef);
+      if (errStatusPub) throw errStatusPub;
+    }
 
     // 4. Agrupar selecionados por bombeiro e disparar notificação por e-mail com as datas e link do calendário
     let emailsEnviados = 0;

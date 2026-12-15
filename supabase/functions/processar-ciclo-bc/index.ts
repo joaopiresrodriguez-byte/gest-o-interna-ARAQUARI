@@ -497,12 +497,31 @@ serve(async (req) => {
     if (acao === 'rodar_motor_selecao') {
       const mesRef = body.mesRef || calcularMesRefSeguinte(agora);
 
-      // Encerrar ciclo se ainda estiver aberto
-      await supabase
+      // Encerrar ciclo se ainda estiver aberto (CAS por status: reexecução
+      // não encontra linha e sai sem repetir efeito — idempotente).
+      const { data: encerrados } = await supabase
         .from('bc_ciclos')
         .update({ status: 'processado' })
         .eq('mes_referencia', mesRef)
-        .in('status', ['aberto', 'encerrado']);
+        .in('status', ['aberto', 'encerrado'])
+        .select('id');
+      if (!encerrados || encerrados.length === 0) {
+        const { data: cicloAtual } = await supabase
+          .from('bc_ciclos')
+          .select('status')
+          .eq('mes_referencia', mesRef)
+          .limit(1)
+          .maybeSingle();
+        if (cicloAtual && ['processado', 'publicado', 'publicando'].includes(cicloAtual.status)) {
+          return new Response(JSON.stringify({
+            ok: true,
+            acao: 'rodar_motor_selecao',
+            mesRef,
+            jaProcessado: true,
+            statusAtual: cicloAtual.status,
+          }), { headers: corsHeaders() });
+        }
+      }
 
       // Buscar intenções do mês (exclui placeholders — apenas intenções com status 'confirmada' ou 'pendente' com dia real)
       const { data: intencoesBrutas, error: errInt } = await supabase
@@ -584,6 +603,28 @@ serve(async (req) => {
 
       const selecionadosMes = (selecionados || []).filter((s: any) => s.dia.startsWith(mesRef));
 
+      // Idempotência por ciclo (digest_envios): a mesma publicação não
+      // dispara o WhatsApp duas vezes. Org = a dos selecionados do mês.
+      const orgIdNotificacao = selecionadosMes[0]?.organization_id;
+      if (orgIdNotificacao) {
+        const { error: claimErr } = await supabase.from('digest_envios').insert({
+          organization_id: orgIdNotificacao,
+          tipo: 'bc_publicacao',
+          janela: mesRef,
+        });
+        if (claimErr?.code === '23505') {
+          return new Response(JSON.stringify({
+            ok: true,
+            acao: 'notificar_selecionados',
+            notificadosCount: 0,
+            duplicado: true,
+          }), { headers: corsHeaders() });
+        }
+        if (claimErr) {
+          console.error('[BC] digest_envios indisponível (seguindo sem idempotência):', claimErr.message);
+        }
+      }
+
       const porBombeiro: Record<number, { bc: any; dias: Array<{ dia: string; inicio: string; fim: string }> }> = {};
       selecionadosMes.forEach((s: any) => {
         if (!porBombeiro[s.bombeiro_id]) {
@@ -593,8 +634,10 @@ serve(async (req) => {
       });
 
       let notificadosCount = 0;
+      let destinosCount = 0;
       for (const { bc, dias } of Object.values(porBombeiro)) {
         if (!bc || !bc.phone) continue;
+        destinosCount++;
         const listaDiasStr = dias
           .map((d: any) => {
             const [, m, diaNum] = d.dia.split('-');
@@ -610,6 +653,14 @@ serve(async (req) => {
 
         const enviado = await enviarWhatsApp(bc.phone, msg);
         if (enviado) notificadosCount++;
+      }
+
+      // Nenhum envio vingou: libera a reivindicação p/ nova tentativa do ciclo
+      if (orgIdNotificacao && destinosCount > 0 && notificadosCount === 0) {
+        await supabase.from('digest_envios').delete()
+          .eq('organization_id', orgIdNotificacao)
+          .eq('tipo', 'bc_publicacao')
+          .eq('janela', mesRef);
       }
 
       return new Response(JSON.stringify({
