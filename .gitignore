@@ -29,3 +29,7 @@ dist-ssr
 .vercel
 supabase/.temp/
 
+
+coverage/
+test-results/
+playwright-report/
