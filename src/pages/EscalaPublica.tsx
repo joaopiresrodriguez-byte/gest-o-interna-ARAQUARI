@@ -4,6 +4,7 @@ import { supabase } from '../services/supabase';
 import { Escala, Personnel, Vacation, BcSelecionado } from '../services/types';
 import ScaleCalendar from '../components/b1/ScaleCalendar';
 import { ScaleReportingService } from '../services/scaleReportingService';
+import { toast } from 'sonner';
 
 export const EscalaPublica: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -85,7 +86,7 @@ export const EscalaPublica: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={() => ScaleReportingService.generateMonthlyScalePDF(month, escalas, personnelList, vacations)}
+                            onClick={() => { void ScaleReportingService.generateMonthlyScalePDF(month, escalas, personnelList, vacations).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                 className="w-full sm:w-auto px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-lg shadow-red-950/50"
               >
                 <span>📄</span> Baixar PDF Oficial

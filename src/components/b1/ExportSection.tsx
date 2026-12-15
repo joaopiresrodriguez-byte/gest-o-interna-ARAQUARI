@@ -6,8 +6,6 @@ import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { gerarBackupMensal } from '../../services/backupMensalService';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 import { ExtratoMensalB1 } from './ExtratoMensalB1';
 import { ExtratoEfetivoB1 } from './ExtratoEfetivoB1';
@@ -36,7 +34,11 @@ const ExportSection: React.FC<Props> = ({
     const today = new Date();
     const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
-    const gerarBoletimExecutivoPDF = () => {
+    const gerarBoletimExecutivoPDF = async () => {
+        const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+            import('jspdf'),
+            import('jspdf-autotable'),
+        ]);
         const doc = new jsPDF();
         const unitName = tenantSettings?.unit_name || organization?.name || 'Unidade Operacional';
         doc.setFontSize(16);
@@ -957,7 +959,7 @@ const ExportSection: React.FC<Props> = ({
                 ))}
                 <button
                     type="button"
-                    onClick={gerarBoletimExecutivoPDF}
+                    onClick={() => { void gerarBoletimExecutivoPDF().catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                     className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase bg-emerald-600 text-white hover:bg-emerald-700 transition-all whitespace-nowrap shadow-md ml-auto"
                 >
                     <span className="material-symbols-outlined text-base">picture_as_pdf</span>

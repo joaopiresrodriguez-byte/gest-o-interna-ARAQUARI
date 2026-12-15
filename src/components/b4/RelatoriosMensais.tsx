@@ -12,8 +12,6 @@ import {
   ItemMissaoInstrucaoGuarnicao
 } from '../../services/b4RelatorioService';
 import { ATIVIDADES_B4 } from '../../config/atividadesB4';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril',
@@ -138,7 +136,11 @@ const RelatoriosMensais: React.FC = () => {
   const formatCurrency = (value: number) =>
     `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const exportarPDF = (rel: RelatorioMensal) => {
+  const exportarPDF = async (rel: RelatorioMensal) => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
     const doc = new jsPDF();
 
     // Header
@@ -392,7 +394,7 @@ const RelatoriosMensais: React.FC = () => {
             {activeReport && (
               <div className="flex gap-2">
                 <button
-                  onClick={() => exportarPDF(activeReport)}
+                  onClick={() => { void exportarPDF(activeReport).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                   className="h-10 px-4 bg-[#1e293b] text-white font-bold rounded-xl shadow hover:brightness-125 transition-all flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
@@ -935,7 +937,7 @@ const RelatoriosMensais: React.FC = () => {
                           <span className="material-symbols-outlined text-[18px]">visibility</span>
                         </button>
                         <button
-                          onClick={() => r.dados && exportarPDF(r.dados)}
+                          onClick={() => { if (r.dados) void exportarPDF(r.dados).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                           className="p-1.5 rounded-lg hover:bg-stone-100 text-gray-400 hover:text-[#1e293b] transition-colors"
                           title="Exportar PDF"
                         >

@@ -1,14 +1,16 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { Escala, Personnel, Vacation } from './types';
 
 export const ScaleReportingService = {
-    generateMonthlyScalePDF: (
+    generateMonthlyScalePDF: async (
         month: string,
         escalas: Escala[],
         personnel: Personnel[],
         vacations: Vacation[]
     ) => {
+        const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+            import('jspdf'),
+            import('jspdf-autotable'),
+        ]);
         const doc = new jsPDF({ orientation: 'landscape' });
         const [year, monthNum] = month.split('-').map(Number);
         const date = new Date(year, monthNum - 1);

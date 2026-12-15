@@ -1705,7 +1705,7 @@ const PessoalB1: React.FC = () => {
                             LINK PÚBLICO
                           </button>
                           <button
-                            onClick={() => ScaleReportingService.generateMonthlyScalePDF(scaleMonth, escalas, personnelList, vacations)}
+                            onClick={() => { void ScaleReportingService.generateMonthlyScalePDF(scaleMonth, escalas, personnelList, vacations).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                             className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-black rounded-xl text-xs hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
                           >
                             <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
