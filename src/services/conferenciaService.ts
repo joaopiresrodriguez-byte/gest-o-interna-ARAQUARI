@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import * as Sentry from '@sentry/react';
 
 // Definição dos status disponíveis:
 export const STATUS_CONFERENCIA = {
@@ -221,6 +222,10 @@ export async function salvarConferencia(
 
   if (error) {
     console.error('Erro na gravação remota da conferência:', error);
+    Sentry.captureException(new Error('registrar_conferencia_atomica falhou'), {
+      tags: { acao: 'conferencia_diaria' },
+      extra: { codigo: (error as { code?: string }).code || 'sem_codigo' },
+    });
     return false;
   }
   return true;

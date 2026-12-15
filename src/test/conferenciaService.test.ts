@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { rpcMock, getUserMock } = vi.hoisted(() => ({
+const { rpcMock, getUserMock, captureMock } = vi.hoisted(() => ({
     rpcMock: vi.fn(),
     getUserMock: vi.fn(),
+    captureMock: vi.fn(),
 }));
+
+vi.mock('@sentry/react', () => ({ captureException: captureMock }));
 
 vi.mock('../services/supabase', () => ({
     supabase: {
@@ -25,6 +28,7 @@ import { salvarConferencia } from '../services/conferenciaService';
 describe('salvarConferencia (RPC atômica)', () => {
     beforeEach(() => {
         rpcMock.mockReset();
+        captureMock.mockReset();
         getUserMock.mockResolvedValue({
             data: { user: { id: 'u1', email: 'militar@cbmsc.sc.gov.br' } },
         });
@@ -58,11 +62,15 @@ describe('salvarConferencia (RPC atômica)', () => {
     });
 
     it('retorna false quando a RPC falha (rascunho local preservado p/ o chamador avisar)', async () => {
-        rpcMock.mockResolvedValue({ data: null, error: { message: 'boom' } });
+        rpcMock.mockResolvedValue({ data: null, error: { message: 'boom', code: '42501' } });
 
         const ok = await salvarConferencia({ fleet_item_id: 'item-2', status: 'ok' });
 
         expect(ok).toBe(false);
+        expect(captureMock).toHaveBeenCalledTimes(1);
+        const [, opts] = captureMock.mock.calls[0];
+        expect(opts.tags).toMatchObject({ acao: 'conferencia_diaria' });
+        expect(opts.extra).toMatchObject({ codigo: '42501' });
     });
 
     it('sem id de item retorna false sem chamar a RPC', async () => {

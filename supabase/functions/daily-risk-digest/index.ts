@@ -60,6 +60,18 @@ async function releaseDigest(supabase: any, orgId: string, janela: string) {
     .eq('organization_id', orgId).eq('tipo', 'daily_risk').eq('janela', janela);
 }
 
+async function obterFalhasCron(supabase: any): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.rpc('cron_falhas_24h');
+    if (error || !Array.isArray(data)) return [];
+    return data.slice(0, 5).map((f: any) =>
+      `• 🤖 Tarefa automática "${f.job || 'desconhecida'}" falhou${f.inicio ? ` em ${new Date(f.inicio).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : ''}${f.erro ? ` (${String(f.erro).slice(0, 120)})` : ''}`
+    );
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Cron Matinal de Retenção (Lock-in):
  * Varre organizações ativas (Pro/Enterprise/Lifetime) e envia resumo de riscos no WhatsApp do gestor:
@@ -83,6 +95,7 @@ serve(async (req) => {
     in30Days.setDate(in30Days.getDate() + 30);
     const in30Str = in30Days.toISOString().split('T')[0];
     const janela = JANELA_HOJE();
+    const linhasCron = await obterFalhasCron(supabase);
 
     let sentCount = 0;
 
@@ -113,7 +126,7 @@ serve(async (req) => {
       ]);
 
       const totalAlertas = (cnhVencendo || 0) + (vtrsBaixadas || 0) + (pendenciasB4 || 0);
-      if (totalAlertas === 0) continue;
+      if (totalAlertas === 0 && linhasCron.length === 0) continue;
 
       const msg = [
         `🛡️ *Resumo Matinal de Prontidão — ${org.name}*`,
@@ -121,6 +134,7 @@ serve(async (req) => {
         cnhVencendo ? `• 🪪 *${cnhVencendo}* CNH(s) vencida(s) ou vencendo em 30 dias` : null,
         vtrsBaixadas ? `• 🚒 *${vtrsBaixadas}* Viatura(s)/Ativo(s) baixado(s)` : null,
         pendenciasB4 ? `• ⚠️ *${pendenciasB4}* Avaria(s)/Pendência(s) de conferência em aberto` : null,
+        ...(linhasCron.length ? ['', '⚠️ *Tarefas automáticas com falha nas últimas 24h:*', ...linhasCron] : []),
         '',
         `Acesse o sistema para gerenciar os alertas.`,
       ].filter(Boolean).join('\n');
