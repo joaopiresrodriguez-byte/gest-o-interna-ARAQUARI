@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { OptionSlidersIcon } from '../ui/Icons';
 
 
@@ -21,6 +21,55 @@ export function ModalEdicao({
   onCancelar,
   children
 }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<Element | null>(null);
+  const onCancelarRef = useRef(onCancelar);
+  useEffect(() => {
+    onCancelarRef.current = onCancelar;
+  });
+
+  useEffect(() => {
+    if (!aberto) return;
+    prevFocusRef.current = document.activeElement;
+    const panel = panelRef.current;
+    const focusables = () =>
+      panel
+        ? Array.from(
+            panel.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          )
+        : [];
+    const initial = focusables()[0] || panel;
+    initial?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancelarRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const prev = prevFocusRef.current as HTMLElement | null;
+      prev?.focus?.();
+    };
+  }, [aberto]);
+
   if (!aberto) return null;
 
   return (
@@ -34,7 +83,13 @@ export function ModalEdicao({
       justifyContent: 'center',
       padding: '16px',
     }}>
-      <div style={{
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+        style={{
         background: 'white',
         borderRadius: '12px',
         width: '100%',
@@ -42,6 +97,7 @@ export function ModalEdicao({
         maxHeight: '90vh',
         overflowY: 'auto',
         boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+        outline: 'none',
       }}>
         {/* HEADER */}
         <div style={{
