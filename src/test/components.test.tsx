@@ -7,6 +7,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
+import { FormWindow } from '../components/ui/FormWindow';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 
 afterEach(() => {
@@ -72,5 +74,38 @@ describe('RouteErrorBoundary', () => {
         );
         expect(screen.getByText('Nova versão disponível')).toBeTruthy();
         expect(screen.queryByText(/Loading chunk/)).toBeNull();
+    });
+});
+
+describe('Button', () => {
+    it('usa text-on-primary na variante primary e respeita min-h-[44px]', () => {
+        render(<Button variant="primary">Salvar</Button>);
+        const btn = screen.getByRole('button', { name: 'Salvar' });
+        expect(btn.className).toContain('text-on-primary');
+        expect(btn.className).toContain('min-h-[44px]');
+    });
+
+    it('desabilita durante loading', () => {
+        render(<Button loading>Enviando</Button>);
+        const btn = screen.getByRole('button', { name: 'Enviando' }) as HTMLButtonElement;
+        expect(btn.disabled).toBe(true);
+    });
+});
+
+describe('FormWindow', () => {
+    it('vincula aria-labelledby ao título e fecha com Escape', () => {
+        const onClose = vi.fn();
+        render(
+            <FormWindow isOpen onClose={onClose} title="Nova Missão">
+                <p>Conteúdo</p>
+            </FormWindow>,
+        );
+        const dialog = screen.getByRole('dialog');
+        const heading = screen.getByText('Nova Missão');
+        expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
+        expect(screen.getByLabelText('Fechar janela').className).toContain('w-11 h-11');
+
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
