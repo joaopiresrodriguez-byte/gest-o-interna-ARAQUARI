@@ -4,6 +4,7 @@ import { SigoraLogo } from '../components/SigoraLogo';
 import { supabase } from '../services/supabase';
 import { SaasPlan } from '../services/types';
 import { toast } from 'sonner';
+import { FormWindow } from '../components/ui';
 
 const PLAN_FEATURES_MAP: Record<string, string[]> = {
   starter: [
@@ -271,22 +272,25 @@ const AssinaturaPlanos: React.FC = () => {
           </div>
         )}
 
-        {showCancelModal && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowCancelModal(false)}>
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-stone-200" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-black text-stone-900">Antes de cancelar...</h3>
-                <button type="button" onClick={() => setShowCancelModal(false)} className="text-stone-400 hover:text-stone-700 font-bold text-lg">×</button>
-              </div>
+        <FormWindow
+          isOpen={showCancelModal}
+          onClose={() => setShowCancelModal(false)}
+          variant="modal"
+          size="sm"
+          title="Antes de cancelar..."
+          icon="credit_card_off"
+          hideFooter
+        >
+          <div className="space-y-4">
               <p className="text-xs text-stone-600">
                 Você pode manter seus dados e histórico intactos fazendo downgrade para o <strong>Starter</strong> ou pausando por 30 dias.
               </p>
               <div>
-                <label className="text-[10px] font-black uppercase text-stone-500 block mb-1">Motivo principal</label>
+                <label className="text-micro font-black uppercase text-stone-500 block mb-1">Motivo principal</label>
                 <select
                   value={cancelReason}
                   onChange={e => setCancelReason(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-stone-200 text-xs font-bold bg-stone-50"
+                  className="w-full h-11 px-3 rounded-xl border border-stone-200 text-xs font-bold bg-stone-50"
                 >
                   <option value="preco">Valor da mensalidade acima do orçamento</option>
                   <option value="uso">Baixo uso da equipe no momento</option>
@@ -328,9 +332,8 @@ const AssinaturaPlanos: React.FC = () => {
                   {processingCancel ? 'Processando...' : 'Confirmar Cancelamento'}
                 </button>
               </div>
-            </div>
           </div>
-        )}
+        </FormWindow>
       </div>
     </div>
   );

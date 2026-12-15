@@ -60,8 +60,8 @@ const InstallBanner: React.FC = () => {
         right: 0,
         zIndex: 9999,
         padding: '12px 16px',
-        background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
-        borderTop: '2px solid #cc0000',
+        background: 'linear-gradient(135deg, #080B1A 0%, #131B4D 100%)',
+        borderTop: '2px solid #C59B38',
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
@@ -79,7 +79,7 @@ const InstallBanner: React.FC = () => {
       {/* Ícone do app */}
       <img
         src="/icons/icon-72x72.png"
-        alt="Ícone CBMSC"
+        alt="Ícone SIGORA"
         width={44}
         height={44}
         style={{ borderRadius: '10px', flexShrink: 0 }}
@@ -113,21 +113,22 @@ const InstallBanner: React.FC = () => {
         id="pwa-install-btn"
         onClick={handleInstall}
         style={{
-          background: '#cc0000',
-          color: '#ffffff',
+          background: '#C59B38',
+          color: '#080B1A',
           border: 'none',
           borderRadius: '8px',
           padding: '8px 14px',
           fontSize: '12px',
           fontWeight: 700,
-          fontFamily: "'Work Sans', sans-serif",
+          fontFamily: "'Inter', 'Work Sans', sans-serif",
           cursor: 'pointer',
           whiteSpace: 'nowrap',
           flexShrink: 0,
+          minHeight: '44px',
           transition: 'background 0.2s',
         }}
-        onMouseEnter={e => (e.currentTarget.style.background = '#aa0000')}
-        onMouseLeave={e => (e.currentTarget.style.background = '#cc0000')}
+        onMouseEnter={e => (e.currentTarget.style.background = '#E5B84B')}
+        onMouseLeave={e => (e.currentTarget.style.background = '#C59B38')}
       >
         Instalar
       </button>
