@@ -26,7 +26,34 @@ interface PortalData {
 
 const PortalColaborador: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const [token] = useState(() => capturePublicToken(searchParams.get('token'), 'sigora_portal_token'));
+  const [token, setToken] = useState(() => capturePublicToken(searchParams.get('token'), 'sigora_portal_token'));
+  const [linkColado, setLinkColado] = useState('');
+
+  // O militar pode colar aqui o link completo ou só o código que recebeu do B1.
+  const extrairToken = (texto: string): string => {
+    const t = texto.trim();
+    if (!t) return '';
+    try {
+      const u = new URL(t);
+      return u.searchParams.get('token') || '';
+    } catch {
+      const m = t.match(/[?&]token=([^&\s]+)/);
+      if (m) {
+        try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+      }
+      return t.split(/\s+/)[0];
+    }
+  };
+
+  const aplicarLinkColado = () => {
+    const novoToken = extrairToken(linkColado);
+    if (!novoToken) return;
+    try { sessionStorage.setItem('sigora_portal_token', novoToken); } catch { /* sessão indisponível */ }
+    setError(null);
+    setData(null);
+    setLoading(true);
+    setToken(novoToken);
+  };
   const [data, setData] = useState<PortalData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,6 +99,32 @@ const PortalColaborador: React.FC = () => {
           <span className="material-symbols-outlined text-4xl text-red-600">link_off</span>
           <h1 className="text-lg font-black text-stone-900">Link de Acesso Indisponível</h1>
           <p className="text-sm text-stone-600">{error || 'Solicite um novo link ao gestor.'}</p>
+          {!token && (
+            <div className="pt-2 space-y-2">
+              <p className="text-xs text-stone-500">
+                Já recebeu seu link pessoal do B1 (por WhatsApp ou outro canal)? Cole o link completo ou só o código abaixo. Ele vale por 90 dias e fica salvo neste navegador.
+              </p>
+              <input
+                type="text"
+                value={linkColado}
+                onChange={(e) => setLinkColado(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') aplicarLinkColado(); }}
+                placeholder="Cole seu link do Meu Plantão aqui"
+                className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm text-stone-900 outline-none focus:border-[#C59B38]"
+              />
+              <button
+                type="button"
+                onClick={aplicarLinkColado}
+                disabled={!linkColado.trim()}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#131B4D] text-white text-sm font-bold disabled:opacity-40"
+              >
+                Abrir meu plantão
+              </button>
+              <a href="/escala-publica" className="block text-xs font-bold text-stone-500 underline">
+                Ver a escala pública completa
+              </a>
+            </div>
+          )}
         </div>
       </div>
     );

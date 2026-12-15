@@ -1202,7 +1202,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
                         )}
                         {item.whatsappEnviado !== true && (item.bombeiro.phone || item.bombeiro.emergency_phone) && (
                           <span className="px-1.5 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-medium rounded">
-                            ⏳ Pendente Envio ({item.bombeiro.phone || item.bombeiro.emergency_phone})
+                            📲 Pronto p/ enviar ({item.bombeiro.phone || item.bombeiro.emergency_phone})
                           </span>
                         )}
                       </div>

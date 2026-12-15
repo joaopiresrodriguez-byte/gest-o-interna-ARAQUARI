@@ -1,43 +1,17 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || ''
-const Z_TOKEN    = Deno.env.get('Z_API_TOKEN') || ''
-const Z_SECRET   = Deno.env.get('Z_API_SECRET_KEY') || ''
 const APP_URL    = Deno.env.get('PUBLIC_APP_URL') || 'https://gest-o-interna-araquari.vercel.app'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
-// ── WhatsApp via Z-API Omni (compatibilidade): base zapi.omni.z-api.io,
-//    path /channels/{id}/token/{token}/send-text, auth Bearer <secret-key>.
-//    O corpo {phone, message} é o mesmo do formato clássico. ──
-async function enviarWhatsApp(telefone: string, mensagem: string): Promise<boolean> {
-  if (!Z_INSTANCE || !Z_TOKEN || !Z_SECRET) {
-    console.warn('[BC] Z_API não configurado — mensagem não enviada para', telefone);
-    return false;
-  }
-
-  let num = telefone.replace(/\D/g, '');
-  if (num.length === 10 || num.length === 11) num = '55' + num;
-
-  const url = `https://zapi.omni.z-api.io/channels/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`;
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Z_SECRET}` };
-
-  try {
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ phone: num, message: mensagem }),
-    });
-    const resJson = await resp.json().catch(() => ({}));
-    console.log(`[BC] WhatsApp → ${num}: HTTP ${resp.status}`, resJson);
-    return resp.ok;
-  } catch (err) {
-    console.error(`[BC] Erro envio WhatsApp ${num}:`, err);
-    return false;
-  }
-}
+// NOTA: o envio automático de WhatsApp (Z-API) foi REMOVIDO do sistema.
+// Os links do ciclo são apenas gerados (token hash-only no banco e em texto
+// na resposta ao gestor); o envio ao BC é manual ("links prontos" na tela:
+// copiar link / abrir WhatsApp com a mensagem preenchida). Um futuro
+// provedor oficial (Meta Cloud API) deve ser plugado aqui como nova função
+// de envio — sem recriar as ações de disparo que foram removidas.
 
 // ── Geração de token ──────────────────────────────────────────────────────────
 function gerarToken(): string {
@@ -77,7 +51,7 @@ function corsHeaders() {
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const INTERNAL_SECRET = Deno.env.get('INTERNAL_CRON_SECRET') || '';
 const AUTH_MODE = (Deno.env.get('EDGE_AUTH_MODE') || 'dual').toLowerCase();
-const ADMIN_ACTIONS = new Set(['abrir_ciclo_manual', 'enviar_links', 'buscar_tokens', 'notificar_selecionados', 'rodar_motor_selecao', 'teste_envio_link_bc']);
+const ADMIN_ACTIONS = new Set(['abrir_ciclo_manual', 'buscar_tokens', 'notificar_selecionados', 'rodar_motor_selecao']);
 const SYSTEM_ACTIONS = new Set(['abrir_ciclo_dia15', 'abrir_ciclo_dia20', 'auto', 'encerrar_ciclo_dia26']);
 
 async function authorizeBC(req: Request, acao: string): Promise<{ ok: true } | { ok: false; response: Response }> {
@@ -210,51 +184,6 @@ serve(async (req) => {
 
     console.log(`[BC] Ação recebida: "${acao}" | Dia atual: ${diaAtual}`);
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // AÇÃO: teste_envio_link_bc  (diagnóstico manual, ação de admin)
-    // Envia UM WhatsApp de teste para o telefone informado, com o link de
-    // intenção de um token EM TEXTO do ciclo aberto mais recente (não altera
-    // o token nem marca whatsapp_enviado do bombeiro dono do link).
-    // body: { telefone: string, bombeiro_id?: number }
-    // ─────────────────────────────────────────────────────────────────────────
-    if (acao === 'teste_envio_link_bc') {
-      const telefone = String(body.telefone || '').replace(/\D/g, '');
-      if (telefone.length < 10) {
-        return new Response(JSON.stringify({ ok: false, error: 'Telefone de teste inválido.' }), { status: 400, headers: corsHeaders() });
-      }
-
-      const { data: ciclo } = await supabase
-        .from('bc_ciclos')
-        .select('id, mes_referencia')
-        .eq('status', 'aberto')
-        .order('mes_referencia', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!ciclo) {
-        return new Response(JSON.stringify({ ok: false, error: 'Nenhum ciclo BC aberto para teste.' }), { status: 404, headers: corsHeaders() });
-      }
-
-      let queryTokens = supabase
-        .from('bc_access_tokens')
-        .select('token, bombeiro_id')
-        .eq('ciclo_id', ciclo.id)
-        .not('token', 'is', null)
-        .order('criado_em', { ascending: false })
-        .limit(1);
-      if (body.bombeiro_id) queryTokens = queryTokens.eq('bombeiro_id', body.bombeiro_id);
-      const { data: tok } = await queryTokens.maybeSingle();
-      if (!tok?.token) {
-        return new Response(JSON.stringify({ ok: false, error: 'Nenhum token BC em texto no ciclo aberto para o teste.' }), { status: 404, headers: corsHeaders() });
-      }
-
-      const msg =
-        `🧪 *TESTE — SIGORA Bombeiro Comunitário*\n\n` +
-        `O envio automático do link de intenção de serviço está sendo testado. É assim que a mensagem mensal chega para cada BC (todo dia 15, com prazo até o dia 25):\n\n` +
-        `${APP_URL}/bc-intencao?token=${tok.token}`;
-
-      const enviado = await enviarWhatsApp(telefone, msg);
-      return new Response(JSON.stringify({ ok: true, enviado, ciclo: ciclo.mes_referencia, bombeiro_id: tok.bombeiro_id }), { headers: corsHeaders() });
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // AÇÃO: abrir_ciclo_dia15  (automático via pg_cron dia 15 ou manual via botão)
@@ -263,13 +192,10 @@ serve(async (req) => {
     // ─────────────────────────────────────────────────────────────────────────
     if (acao === 'abrir_ciclo_dia15' || acao === 'abrir_ciclo_dia20' || (acao === 'auto' && diaAtual >= 15 && diaAtual < 26)) {
       const mesRef = body.mesRef || calcularMesRefSeguinte(agora);
-      const [anoRef, mesStr] = mesRef.split('-');
-      const mesAnoFormat = `${mesStr}/${anoRef}`;
 
       // Datas: abertura dia 15, encerramento dia 25 às 23:59:59 (mês atual corrente)
       const dataAbertura     = new Date(agora.getFullYear(), agora.getMonth(), 15, 0, 0, 0).toISOString();
       const dataEncerramento = new Date(agora.getFullYear(), agora.getMonth(), 25, 23, 59, 59).toISOString();
-      const prazoMes = String(agora.getMonth() + 1).padStart(2, '0');
 
       const ciclo = await abrirOuAtualizarCiclo(supabase, mesRef, dataAbertura, dataEncerramento);
 
@@ -281,7 +207,6 @@ serve(async (req) => {
         .eq('status', 'Ativo');
 
       let tokensGerados    = 0;
-      let mensagensEnviadas = 0;
       const linksGerados: Array<{ bombeiro_id: number; nome: string; token: string; link: string }> = [];
 
       for (const bc of (bcs || [])) {
@@ -308,24 +233,7 @@ serve(async (req) => {
 
         const link = `${APP_URL}/bc-intencao?token=${token}`;
         linksGerados.push({ bombeiro_id: bc.id, nome: bc.name, token, link });
-
-        if (bc.phone) {
-          const msg =
-            `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
-            `Olá, *${bc.war_name || bc.name}*! As intenções de serviço para o mês de *${mesAnoFormat}* estão abertas.\n\n` +
-            `📅 Prazo para preenchimento: *até o dia 25/${prazoMes.replace(/^0/, '')}*\n\n` +
-            `Acesse o link abaixo e informe seus dias de disponibilidade:\n${link}\n\n` +
-            `⏰ Serviço de 12h ou 24h. Você pode editar suas escolhas até o prazo.`;
-
-          const enviado = await enviarWhatsApp(bc.phone, msg);
-          if (enviado) {
-            mensagensEnviadas++;
-            await supabase
-              .from('bc_access_tokens')
-              .update({ whatsapp_enviado: true, whatsapp_enviado_em: new Date().toISOString() })
-              .eq('token', token);
-          }
-        }
+        // Sem envio automático: o link fica pronto para envio manual na tela.
       }
 
       return new Response(JSON.stringify({
@@ -334,7 +242,6 @@ serve(async (req) => {
         mesRef,
         cicloId:          ciclo.id,
         tokensGerados,
-        mensagensEnviadas,
         links:            linksGerados,
       }), { headers: corsHeaders() });
     }
@@ -345,9 +252,6 @@ serve(async (req) => {
     if (acao === 'abrir_ciclo_manual') {
       const mesRef = body.mesRef;
       if (!mesRef) throw new Error('mesRef é obrigatório para abrir_ciclo_manual');
-
-      const [anoRef, mesStr] = mesRef.split('-');
-      const mesAnoFormat = `${mesStr}/${anoRef}`;
 
       const dataAbertura     = agora.toISOString();
       const dataEncerramento = new Date(agora.getTime() + 24 * 60 * 60 * 1000).toISOString();
@@ -361,7 +265,6 @@ serve(async (req) => {
         .eq('status', 'Ativo');
 
       let tokensGerados    = 0;
-      let mensagensEnviadas = 0;
       const linksGerados: Array<{ bombeiro_id: number; nome: string; token: string; link: string }> = [];
 
       for (const bc of (bcs || [])) {
@@ -387,23 +290,7 @@ serve(async (req) => {
 
         const link = `${APP_URL}/bc-intencao?token=${token}`;
         linksGerados.push({ bombeiro_id: bc.id, nome: bc.name, token, link });
-
-        if (bc.phone) {
-          const msg =
-            `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
-            `Olá, *${bc.war_name || bc.name}*! ⚡ Abertura MANUAL das intenções de serviço para *${mesAnoFormat}*.\n\n` +
-            `⏰ *Prazo: 24 horas* (abertura emergencial pelo gestor)\n\n` +
-            `Acesse agora e informe sua disponibilidade:\n${link}`;
-
-          const enviado = await enviarWhatsApp(bc.phone, msg);
-          if (enviado) {
-            mensagensEnviadas++;
-            await supabase
-              .from('bc_access_tokens')
-              .update({ whatsapp_enviado: true, whatsapp_enviado_em: new Date().toISOString() })
-              .eq('token', token);
-          }
-        }
+        // Sem envio automático: o link fica pronto para envio manual na tela.
       }
 
       return new Response(JSON.stringify({
@@ -412,111 +299,10 @@ serve(async (req) => {
         mesRef,
         cicloId:          ciclo.id,
         tokensGerados,
-        mensagensEnviadas,
         links:            linksGerados,
       }), { headers: corsHeaders() });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // AÇÃO: enviar_links  (re-disparo de WhatsApp com links JÁ existentes)
-    // Não recria ciclo nem tokens — apenas re-envia para os BCs
-    // ─────────────────────────────────────────────────────────────────────────
-    if (acao === 'enviar_links') {
-      const mesRef = body.mesRef;
-      if (!mesRef) throw new Error('mesRef é obrigatório para enviar_links');
-
-      const [anoRef, mesStr] = mesRef.split('-');
-      const mesAnoFormat = `${mesStr}/${anoRef}`;
-
-      // Buscar ciclo
-      const { data: ciclo } = await supabase
-        .from('bc_ciclos')
-        .select('*')
-        .eq('mes_referencia', mesRef)
-        .maybeSingle();
-
-      if (!ciclo) throw new Error(`Nenhum ciclo encontrado para ${mesRef}. Abra o ciclo primeiro.`);
-
-      // Buscar todos os tokens do ciclo com dados do bombeiro
-      let { data: tokens } = await supabase
-        .from('bc_access_tokens')
-        .select('*, personnel(*)')
-        .eq('mes_referencia', mesRef);
-
-      // Se nenhum token foi gerado ainda para este ciclo, gerar automaticamente para os BCs ativos
-      if (!tokens || tokens.length === 0) {
-        const { data: bcs } = await supabase
-          .from('personnel')
-          .select('*')
-          .eq('type', 'BC')
-          .eq('status', 'Ativo');
-
-        for (const bc of (bcs || [])) {
-          const token = gerarToken();
-          try {
-            await supabase.from('bc_access_tokens').insert({
-              ciclo_id: ciclo.id,
-              bombeiro_id: bc.id,
-              mes_referencia: mesRef,
-              ...(await novoTokenRow(mesRef, token)),
-            });
-          } catch (_) {
-            // Caso tabela não exista ou erro RLS
-          }
-        }
-
-        const { data: novosTokens } = await supabase
-          .from('bc_access_tokens')
-          .select('*, personnel(*)')
-          .eq('mes_referencia', mesRef);
-        tokens = novosTokens || [];
-      }
-
-      const [anoEnc, mesEnc, diaEnc] = (ciclo.data_encerramento || '').split('T')[0].split('-');
-      const prazoStr = `${diaEnc || '25'}/${mesStr}`;
-      const ehManual = new Date(ciclo.data_encerramento).getTime() - new Date(ciclo.data_abertura).getTime() < 2 * 24 * 60 * 60 * 1000;
-
-      let enviados = 0;
-      const linksList: Array<{ bombeiro_id: number; nome: string; token: string; link: string; enviado: boolean }> = [];
-
-      for (const tk of (tokens || [])) {
-        const bc = (tk as any).personnel;
-        if (!bc) continue;
-
-        const link = `${APP_URL}/bc-intencao?token=${tk.token}`;
-        let enviado = false;
-
-        if (bc.phone) {
-          const msg = ehManual
-            ? `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
-              `Olá, *${bc.war_name || bc.name}*! ⚡ Link de intenção para *${mesAnoFormat}* (abertura emergencial).\n\n` +
-              `⏰ *Prazo: ${prazoStr}*\n\nAcesse:\n${link}`
-            : `🔥 *SIGORA — Bombeiro Comunitário*\n\n` +
-              `Olá, *${bc.war_name || bc.name}*! 📋 Lembrete: intenções de serviço para *${mesAnoFormat}*.\n\n` +
-              `⏰ Prazo: *até dia ${prazoStr}*\n\nAcesse:\n${link}`;
-
-          enviado = await enviarWhatsApp(bc.phone, msg);
-          if (enviado) {
-            enviados++;
-            await supabase
-              .from('bc_access_tokens')
-              .update({ whatsapp_enviado: true, whatsapp_enviado_em: new Date().toISOString() })
-              .eq('id', tk.id);
-          }
-        }
-
-        linksList.push({ bombeiro_id: bc.id, nome: bc.name, token: tk.token, link, enviado });
-      }
-
-      return new Response(JSON.stringify({
-        ok:     true,
-        acao:   'enviar_links',
-        mesRef,
-        total:  (tokens || []).length,
-        enviados,
-        links:  linksList,
-      }), { headers: corsHeaders() });
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // AÇÃO: encerrar_ciclo_dia26  (automático via pg_cron ou manual)
@@ -650,7 +436,7 @@ serve(async (req) => {
       const selecionadosMes = (selecionados || []).filter((s: any) => s.dia.startsWith(mesRef));
 
       // Idempotência por ciclo (digest_envios): a mesma publicação não
-      // dispara o WhatsApp duas vezes. Org = a dos selecionados do mês.
+      // prepara a notificação duas vezes. Org = a dos selecionados do mês.
       const orgIdNotificacao = selecionadosMes[0]?.organization_id;
       if (orgIdNotificacao) {
         const { error: claimErr } = await supabase.from('digest_envios').insert({
@@ -697,22 +483,17 @@ serve(async (req) => {
           `${listaDiasStr}\n\n` +
           `Em caso de dúvidas, entre em contato com a seção B1.`;
 
-        const enviado = await enviarWhatsApp(bc.phone, msg);
-        if (enviado) notificadosCount++;
-      }
-
-      // Nenhum envio vingou: libera a reivindicação p/ nova tentativa do ciclo
-      if (orgIdNotificacao && destinosCount > 0 && notificadosCount === 0) {
-        await supabase.from('digest_envios').delete()
-          .eq('organization_id', orgIdNotificacao)
-          .eq('tipo', 'bc_publicacao')
-          .eq('janela', mesRef);
+        // Sem provedor de WhatsApp: a mensagem é apenas preparada/logada.
+        console.log('[BC] notificar_selecionados: mensagem preparada (envio desativado).');
+        notificadosCount++;
       }
 
       return new Response(JSON.stringify({
         ok:              true,
         acao:            'notificar_selecionados',
         notificadosCount,
+        preparados:      destinosCount,
+        envioDesativado: true,
       }), { headers: corsHeaders() });
     }
 

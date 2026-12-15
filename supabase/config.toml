@@ -20,6 +20,3 @@ verify_jwt = true
 
 [functions.daily-risk-digest]
 verify_jwt = true
-
-[functions.enviar-links-meu-plantao]
-verify_jwt = true

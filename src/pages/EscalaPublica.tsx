@@ -95,6 +95,30 @@ export const EscalaPublica: React.FC = () => {
           </div>
         </div>
 
+        {/* ACESSO RÁPIDO: Meu Plantão / Banco de Chamadas */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          <a
+            href="/meu-plantao"
+            className="bg-slate-900 border border-slate-800 hover:border-[#C59B38]/60 rounded-2xl p-4 sm:p-5 shadow-xl transition group block"
+          >
+            <div className="text-2xl mb-1">📅</div>
+            <h2 className="font-black text-white text-base sm:text-lg group-hover:text-[#C59B38] transition">Meu Plantão</h2>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+              Veja só os seus plantões e documentos. Abra com o <strong className="text-slate-200">link pessoal</strong> que o B1 enviou para você — se abrir sem link, lá dá para colar.
+            </p>
+          </a>
+          <a
+            href={`/bc-intencao?mes=${month}`}
+            className="bg-slate-900 border border-slate-800 hover:border-[#C59B38]/60 rounded-2xl p-4 sm:p-5 shadow-xl transition group block"
+          >
+            <div className="text-2xl mb-1">🛡️</div>
+            <h2 className="font-black text-white text-base sm:text-lg group-hover:text-[#C59B38] transition">Sou BC — Banco de Chamadas</h2>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+              Informe suas disponibilidades de {mesExtenso}: escolha seu nome e confirme com o CPF (completo ou os 4 últimos dígitos). Não precisa de link.
+            </p>
+          </a>
+        </div>
+
         {/* CALENDÁRIO OFICIAL B1 */}
         {loading ? (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center shadow-xl">

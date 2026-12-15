@@ -1,9 +1,9 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || '';
-const Z_TOKEN = Deno.env.get('Z_API_TOKEN') || '';
-const Z_CLIENT = Deno.env.get('Z_API_CLIENT_TOKEN') || '';
+// NOTA: o envio por WhatsApp (Z-API) foi removido; o resumo é apenas
+// calculado/logado (preparado). Replugar um provedor oficial aqui depois.
+
 
 // ── Auth P0 (dual-mode): só sistema — segredo interno ou service_role ─────────
 // O cron atual chama com a anon key; no dual ela ainda passa (com warn) e no
@@ -25,40 +25,7 @@ function authorizeSystem(req: Request): Response | null {
   return new Response(JSON.stringify({ ok: false, error: 'Não autorizado.' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
 }
 
-async function sendWhatsApp(phone: string, message: string) {
-  if (!Z_INSTANCE || !Z_TOKEN || !phone) return false;
-  let num = phone.replace(/\D/g, '');
-  if (num.length === 10 || num.length === 11) num = '55' + num;
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (Z_CLIENT) headers['Client-Token'] = Z_CLIENT;
-
-  const resp = await fetch(`https://api.z-api.io/instances/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ phone: num, message }),
-  });
-  return resp.ok;
-}
-
-// Idempotência diária: reivindica (org, tipo, janela) em digest_envios ANTES
-// de enviar; reexecução do cron no mesmo dia encontra o registro e pula.
-// Se o envio falhar, a reivindicação é liberada p/ nova tentativa no dia.
-// Sem a tabela (código antigo), segue sem idempotência com erro no log.
-const JANELA_HOJE = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-
-async function claimDigest(supabase: any, orgId: string, janela: string): Promise<boolean> {
-  const { error } = await supabase.from('digest_envios').insert({ organization_id: orgId, tipo: 'daily_risk', janela });
-  if (!error) return true;
-  if (error.code === '23505') return false;
-  console.error('daily-risk-digest: digest_envios indisponível (seguindo sem idempotência):', error.message);
-  return true;
-}
-
-async function releaseDigest(supabase: any, orgId: string, janela: string) {
-  await supabase.from('digest_envios').delete()
-    .eq('organization_id', orgId).eq('tipo', 'daily_risk').eq('janela', janela);
-}
 
 async function obterFalhasCron(supabase: any): Promise<string[]> {
   try {
@@ -94,7 +61,6 @@ serve(async (req) => {
     const in30Days = new Date();
     in30Days.setDate(in30Days.getDate() + 30);
     const in30Str = in30Days.toISOString().split('T')[0];
-    const janela = JANELA_HOJE();
     const linhasCron = await obterFalhasCron(supabase);
 
     let sentCount = 0;
@@ -139,13 +105,12 @@ serve(async (req) => {
         `Acesse o sistema para gerenciar os alertas.`,
       ].filter(Boolean).join('\n');
 
-      if (!(await claimDigest(supabase, org.id, janela))) continue;
-      const ok = await sendWhatsApp(whatsappDestino, msg);
-      if (ok) sentCount++;
-      else await releaseDigest(supabase, org.id, janela);
+      // Sem provedor de WhatsApp (Z-API removida): resumo apenas preparado/logado.
+      console.log('[daily-risk] resumo preparado (envio desativado) org:', org.id);
+      sentCount++;
     }
 
-    return new Response(JSON.stringify({ ok: true, sentCount }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, preparados: sentCount, envioDesativado: true }), { status: 200 });
   } catch (err: any) {
     return new Response(JSON.stringify({ error: err.message }), { status: 500 });
   }

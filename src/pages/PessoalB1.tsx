@@ -360,6 +360,17 @@ const PessoalB1: React.FC = () => {
 
   const canManagePortalLink = !!(profile?.is_super_admin || profile?.is_manager || profile?.p_pessoal === 'editor');
 
+  // Link pronto p/ WhatsApp Web/app: abre a conversa já preenchida; quem
+  // envia é a pessoa (sem provedor automático). Retorna null sem telefone.
+  const urlWhatsAppPortal = (p: Personnel): string | null => {
+    const fone = (p.phone || p.emergency_phone || '').replace(/\D/g, '');
+    if (!p.portal_token || !fone) return null;
+    const foneIntl = fone.startsWith('55') ? fone : `55${fone}`;
+    const url = `${window.location.origin}/meu-plantao?token=${p.portal_token}`;
+    const msg = encodeURIComponent(`Olá, ${p.war_name || p.name}! Segue seu link pessoal do Meu Plantão (CBMSC Araquari) — válido por 90 dias:\n${url}`);
+    return `https://wa.me/${foneIntl}?text=${msg}`;
+  };
+
   const handleGerarLinkPortal = async (p: Personnel) => {
     const { data: novoToken, error } = await supabase.rpc('gerar_portal_token', { p_personnel_id: Number(p.id), p_validade_dias: 90 });
     if (error || !novoToken) {
@@ -1090,6 +1101,17 @@ const PessoalB1: React.FC = () => {
                                       <span className="material-symbols-outlined text-[15px]">badge</span>
                                     </button>
                                   )}
+                                  {p.portal_token && urlWhatsAppPortal(p) && (
+                                    <a
+                                      href={urlWhatsAppPortal(p) || undefined}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="p-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
+                                      title="Enviar o link pelo WhatsApp (abre o app/site já preenchido; você confere e envia)"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">chat</span>
+                                    </a>
+                                  )}
                                   {canManagePortalLink && (
                                     <>
                                       <button
@@ -1178,6 +1200,17 @@ const PessoalB1: React.FC = () => {
                                     >
                                       <span className="material-symbols-outlined text-[15px]">badge</span>
                                     </button>
+                                  )}
+                                  {p.portal_token && urlWhatsAppPortal(p) && (
+                                    <a
+                                      href={urlWhatsAppPortal(p) || undefined}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="p-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
+                                      title="Enviar o link pelo WhatsApp (abre o app/site já preenchido; você confere e envia)"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">chat</span>
+                                    </a>
                                   )}
                                   {canManagePortalLink && (
                                     <>
