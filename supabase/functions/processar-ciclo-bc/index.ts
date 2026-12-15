@@ -3,15 +3,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const Z_INSTANCE = Deno.env.get('Z_API_INSTANCE_ID') || ''
 const Z_TOKEN    = Deno.env.get('Z_API_TOKEN') || ''
-const Z_CLIENT   = Deno.env.get('Z_API_CLIENT_TOKEN') || ''
+const Z_SECRET   = Deno.env.get('Z_API_SECRET_KEY') || ''
 const APP_URL    = Deno.env.get('PUBLIC_APP_URL') || 'https://gest-o-interna-araquari.vercel.app'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
-// ── WhatsApp via Z-API ────────────────────────────────────────────────────────
+// ── WhatsApp via Z-API Omni (compatibilidade): base zapi.omni.z-api.io,
+//    path /channels/{id}/token/{token}/send-text, auth Bearer <secret-key>.
+//    O corpo {phone, message} é o mesmo do formato clássico. ──
 async function enviarWhatsApp(telefone: string, mensagem: string): Promise<boolean> {
-  if (!Z_INSTANCE || !Z_TOKEN) {
+  if (!Z_INSTANCE || !Z_TOKEN || !Z_SECRET) {
     console.warn('[BC] Z_API não configurado — mensagem não enviada para', telefone);
     return false;
   }
@@ -19,9 +21,8 @@ async function enviarWhatsApp(telefone: string, mensagem: string): Promise<boole
   let num = telefone.replace(/\D/g, '');
   if (num.length === 10 || num.length === 11) num = '55' + num;
 
-  const url = `https://api.z-api.io/instances/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`;
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (Z_CLIENT) headers['Client-Token'] = Z_CLIENT;
+  const url = `https://zapi.omni.z-api.io/channels/${Z_INSTANCE}/token/${Z_TOKEN}/send-text`;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Z_SECRET}` };
 
   try {
     const resp = await fetch(url, {
