@@ -58,13 +58,13 @@
 | F2-07 storage público/anon | PARCIAL | `20261239`: limite/mime por bucket; `tenant-assets` público pré-login e `materias-*` públicos seguem por desenho | 1 |
 | F2-08 SECURITY DEFINER sem `search_path` | CONCLUÍDO | `20261233`: `SET search_path = public` nas 28 restantes; recheck 0/42 | — |
 | F2-09 policies anon históricas | CONCLUÍDO | Anon sem policy nas críticas; resíduo são os grants (ver abaixo) | 1 |
-| F2-10 signup escolhe org (`target_org_id`) | PENDENTE (decisão) | Mitigado por `pendente` + `_active`; escolha segue no cliente (`Login.tsx:254`) | 1/3 |
+| F2-10 signup escolhe org (`target_org_id`) | CONCLUÍDO (código local) | `20261249`: trigger só aceita convite p/ org existente e ativa (nasce `pendente`); sem convite válido cria a própria org (gestor, pro/trialing/14d), nunca a org padrão fixa. Cliente grava convite em `sessionStorage` e limpa da URL (`Login`/`AuthCallback`) | — |
 | F3-01 `processar-ciclo-bc` via anon | CONCLUÍDO (auth) | Enforce: manager/super ou segredo interno; `verify_jwt=true` | atomicidade em F6-08 |
 | F3-02 `sync-calendar` destrutivo | FECHADO POR REMOÇÃO | Função deletada/undeployada | 7 (colunas) |
 | F3-03 `sync-sheets` sem auth/`ok:true` | FECHADO POR REMOÇÃO | Função deletada/undeployada | 7 (colunas) |
 | F3-04 digests via anon | CONCLUÍDO | Só `x-internal-secret`/service_role no enforce; 3 crons ativos | — |
-| F3-05 webhook replay/idempotência | CONCLUÍDO (código local) | Fail-closed: sem `billing_events` responde 503 sem aplicar; tolerância de 300s no timestamp Stripe; token Asaas em tempo constante. Deploy pendente de aprovação | — |
-| F3-06 checkout sem idempotência | CONCLUÍDO (código local) | Mesmo plano+ciclo ativo é reusado (Asaas/Stripe) em vez de criar outra; `PUBLIC_APP_URL` é a única origem do retorno. Deploy pendente | — |
+| F3-05 webhook replay/idempotência | CONCLUÍDO | Fail-closed: sem `billing_events` responde 503 sem aplicar; tolerância de 300s no timestamp Stripe; token Asaas em tempo constante. Deployado em 2026-12-15 (`664b729` + 5 Edges, Vercel success) | — |
+| F3-06 checkout sem idempotência | CONCLUÍDO | Mesmo plano+ciclo ativo é reusado (Asaas/Stripe) em vez de criar outra; `PUBLIC_APP_URL` é a única origem do retorno. Deployado em 2026-12-15 | — |
 | F3-07 `ai-gateway` (positivo) | CONCLUÍDO | `temperature` validada; quota atômica via `consumir_quota_ia` (`20261247`, advisory lock org/mês) com rejeite rápido prévio mantido | — |
 | F4-01 Apps Script sem auth | CONCLUÍDO (contenção) | Proxy enforce + segredo no script + só `sendEmail` (confirmado) | provedor = decisão futura |
 | F4-02 JWT anon em migration | CONCLUÍDO operacional | Triggers derrubados (`20261232`); JWT anon no histórico é risco aceito/documentado | — |
@@ -72,48 +72,50 @@
 | F4-04 DELETE não propaga | FECHADO POR REMOÇÃO | Sync removido | — |
 | F4-05 scripts de deploy perigosos | CONCLUÍDO | `deploy-bc-function.sh` reescrito: token só via env, `supabase@latest`, sem ping com access token | — |
 | F4-06 staging sem trava | CONCLUÍDO mitigado | `verify-all-tables` read-only por padrão; escrita só com `--write` + confirmação anti-prod; guardas dos demais scripts mantidas | — |
-| F5-01 papel funcional só na UI | **CONCLUÍDO (módulos)** | `20261240` (B1) + `20261241`–`20261243` (logística/operacional, SSCI, instrução, social, avisos, especiais): reader lê/não escreve, editor escreve, sem-pessoal/inativo = 0; matriz validada em rollback. Resíduo: DELETE só-manager segue decisão futura | — |
+| F5-01 papel funcional só na UI | **CONCLUÍDO** | `20261240` (B1) + `20261241`–`20261243` (demais módulos): reader lê/não escreve, editor escreve, sem-pessoal/inativo = 0; matriz validada em rollback. DELETE só-manager/super em `20261248` (todas as tabelas, org ativa) | — |
 | F5-02 gate `status` + timeout local | CONCLUÍDO | `isActiveProfileStatus` fail-closed + teste; timeout 24h local removido; `_active` no servidor | inatividade = decisão baixa |
 | F5-03 chaves de IA no browser | CONCLUÍDO | Groq direto removido, busca via gateway; `MANUAL_*` só limpeza via `removeItem` | — |
 | F5-04 XSS em impressão | CONCLUÍDO | `escapeHtml` nos 5 `document.write` + teste; CSP enforced como defesa extra | checklist em revisões |
 | F5-05 tokens portal/B3/BC | PARCIAL | Portal/B3: hash+expiry 90d+rotação/revogação (`20261246`), dual legado até expirar; BC: hash+expiry (`20261228`) mas coluna `token` plaintext segue (drop na Onda 7). Frontend tira o token da URL p/ sessão (`publicToken.ts` + teste) | 7 |
 | F5-06 RPCs públicas amplas | PARCIAL | `20261246`: escalas/férias filtradas pelo mês pedido e `whatsapp_chefe_socorro` fora do extrato; payload mínimo do portal segue o desenho atual | — |
-| F5-07 OAuth PK/invite via localStorage | PENDENTE | `sig_invited_org_id` e `target_org_id` seguem; padrão `update({id})` não localizado neste recheck | 3 |
+| F5-07 OAuth PK/invite via localStorage | CONCLUÍDO (código local) | `20261249` valida o convite no servidor; cliente usa só `sessionStorage` (`sig_invited_org_id`), limpa `convite`/`org` da URL e o `AuthCallback` não cai mais p/ a org matriz sem convite. Padrão `update({id})` não localizado neste recheck | — |
 | F5-08 sem CSP/headers | CONCLUÍDO | CSP enforced + 3 headers (`vercel.json`); `unsafe-inline/unsafe-eval` = hardening futuro | 6 |
 | F6-01 `BaseService` genérico | PARCIAL | `organization_id` opcional + `delete` com count/org opcional; hard delete segue disseminado | 2 |
 | F6-02 `syncScheduler` falso-sucesso | FECHADO POR REMOÇÃO | Scheduler deletado; colunas `sync_*` preservadas | 7 |
-| F6-03 escala multi-tabela sem tx | PARCIAL | Erros propagados (`throw`), reversão preserva registro não suportado; sem transação no banco | 2 |
-| F6-04 check-then-act/fail-open | PARCIAL | Fail-open corrigido (limites lançam erro); corridas seguem (trocas, estoque mitigado por update condicional) | 2 |
-| F6-05 cautela/estoque por nome | PARCIAL | Cautela atômica via RPCs (`20261245`, contador por org/ano, sem corrida); estoque ainda casa item por nome aproximado (`estoqueAphService.ts:149`) | 2 |
+| F6-03 escala multi-tabela sem tx | CONCLUÍDO (código local) | `20261250`: 6 RPCs transacionais (exceção, troca mútua/individual, transferência, desligamento, reversão) com lock por dia, limite de 2 trocas/mês na tx e histórico+audit juntos; `scaleAdjustmentService` usa as RPCs. Testado em rollback com JWT simulado | — |
+| F6-04 check-then-act/fail-open | PARCIAL | Fail-open corrigido; corridas fechadas em escala (locks/`FOR UPDATE`), cautela (RPC) e publicação BC (`20261251`); restam corridas fora desses fluxos (conferência/estoque mitigado por update condicional) | 2 |
+| F6-05 cautela/estoque por nome | PARCIAL | Cautela atômica via RPCs (`20261245`); estoque APH casa por **ID primeiro** e nome exato normalizado único (`resolverItemEstoqueReserva` + teste `estoqueMatch`); espelho `checklist_items` segue por `item_name` (sem coluna de vínculo) | 2 |
 | F6-06 conferência cache/JSON | PARCIAL | Cache escopado dia+org+usuário; consistência DB×JSON×side-effects sem outbox | 2 |
 | F6-07 fallbacks de schema | PARCIAL mitigado | Fallbacks presos a `isSchemaError` (+teste); `historico_graduacao` segue como fallback transitório | 2/7 |
-| F6-08 motor/publicação BC | PARCIAL | Erros propagados e e-mail só conta `success=true`; status-antes-dos-efeitos e idempotência por ciclo pendentes | 2 |
+| F6-08 motor/publicação BC | CONCLUÍDO (código local) | `20261251`: `reivindicar/liberar_publicacao_bc` (advisory lock org/mês + trava em `digest_envios`); frontend reivindica antes dos efeitos e libera só após gravar; Edge `processar-ciclo-bc` com CAS no ciclo e claim anti-repetição de e-mails. Edge aguarda deploy com o push | — |
 | F6-09 deletes/storage/popup | PARCIAL | Sync fire-and-forget removido; deletes físicos, ordem storage×DB e popup de missões seguem | 2 |
 | F6-10 UNIQUEs presumidas/globais | CONCLUÍDO | `20261236`/`20261237`/`20261244`: todas as UNIQUEs do inventário por org (escalas, b4, bc_config, histórico B4, b3 solicitações/whatsapp) e globais dropadas; `token_link` global mantida por desenho | — |
 | F7-01 CI sem test/lint | CONCLUÍDO | CI roda os 4 gates em toda branch; resíduo BAIXA: actions por tag `@v4` | 5 |
-| F7-02 cobertura mínima | PARCIAL | 5 arquivos/23 testes (+`publicToken`); sem componente/e2e/coverage — dependências/harness seguem na Onda 5 | 5 |
+| F7-02 cobertura mínima | PARCIAL (harness concluído) | 8 arquivos/35 testes: unitários + componentes (`@testing-library/react`+jsdom: `Input`, `RouteErrorBoundary`, `OfflineBanner`) + match de estoque; coverage v8 com catraca (`all:true`, thresholds lines 1,5/functions 0,7/branches 0,6/statements 1,5 — medido ≈1,8%/0,9%/0,7%/1,7%); Playwright smoke staging-only com guard anti-prod (1 teste verde local). Fluxos logados exigem staging | 5 |
 | F7-03 asserções fracas (sync) | FECHADO POR REMOÇÃO | `sheetsSync.test.ts` deletado com o sync | — |
 | F7-04 diagnósticos fora dos gates | CONCLUÍDO mitigado | Em `scripts/` com guarda anti-prod e `tsx` declarado | 4 |
 | F7-05 `.env.*` trackeados | CONCLUÍDO (repo) | `.gitignore` = `.env*` exceto example; arquivos untracked e inspecionados sem segredo | apagar backup local (7) |
-| F7-06 observabilidade/stack | PARCIAL | `beforeSend` scrub + stack fora da tela; DSN em prod e captura async/alertas não verificados | 6 |
-| F7-07 PWA duplicado/`autoUpdate` | PARCIAL | `registerType:'prompt'`, manifest duplicado removido; offline/PDF worker = decisão de escopo | 6 |
-| F7-08 bundle/precache pesado | PARCIAL (medido) | Build 2026-12-14: precache 71 entradas ≈ 4.198 KiB; maior chunk `index` ≈ 537 kB. Budget formal segue decisão da Onda 6 | 6 |
+| F7-06 observabilidade/stack | PARCIAL | `beforeSend` scrub + stack fora da tela; **DSN confirmado em produção** (ingest embutido no chunk publicado, conferido em 2026-12-15); captura async/alertas seguem não verificados | 6 |
+| F7-07 PWA duplicado/`autoUpdate` | PARCIAL | `registerType:'prompt'`; banner **"sem conexão"** (`OfflineBanner`, com teste) avisa que salvar/alterar exige internet; fila de escrita offline e PDF worker = decisão de escopo | 6 |
+| F7-08 bundle/precache pesado | PARCIAL (medido) | Build 2026-12-15: precache 109 entradas ≈ 5.038 KiB (fontes de texto embutidas somam ≈843 KiB); maior chunk `index` ≈ 538 kB (gzip ≈ 158 kB). Budget formal segue decisão da Onda 6 | 6 |
 | F7-09 acessibilidade básica | PARCIAL | Zoom liberado; `Input` com `htmlFor`/`aria-describedby`/`role=alert`; `alert()` → toast em `SolicitarApoioPublico`/`PainelRevisaoEscalaBC`; restam `confirm()` intencionais por todo o app e focus-trap não auditado | 6 |
-| F7-10 deps externas/duplicações | PARCIAL | `@google/generative-ai`, `groq-sdk`, `utils/pdfExtractor` e Unsplash removidos; restam jsDelivr cMaps e Google Fonts em runtime | 6 |
+| F7-10 deps externas/duplicações | PARCIAL | `@google/generative-ai`, `groq-sdk`, `utils/pdfExtractor` e Unsplash removidos; **fontes de texto self-hosted** (`@fontsource` Inter/Work Sans/Noto Sans latin, 19 woff2 no precache); restam jsDelivr cMaps e Material Symbols em runtime (cache de 1 ano no PWA) | 6 |
 | F7-11 `any`/`select('*')`/arquivos gigantes | PENDENTE contínuo | Lint 0 errors, mas warnings e overfetch seguem; sem regra "só arquivos tocados" formalizada | 5 |
 
 ## 2. Pendências que importam (síntese)
 
 **P0 residual (antes de expandir multi-tenant):**
-1. **F5-01** — CONCLUÍDO nos módulos (`20261240`–`20261243`); resíduo: DELETE só-manager é decisão futura.
+1. **F5-01** — CONCLUÍDO (`20261240`–`20261243` + DELETE só-manager/super em `20261248`).
 2. **F6-10** — CONCLUÍDO (`20261236`/`20261237`/`20261244`); UNIQUEs por org e `onConflict` do app por org.
 3. **F2-08 + grants anon** — CONCLUÍDO (`20261233`/`20261234`; recheck 0/42 sem `search_path`).
-4. **F2-03/F2-10** — INSERT de organização por anon segue aberto à escolha de plano/org pelo cliente.
-5. **Drift de migrations** — CONCLUÍDO na Onda 0 + repair por onda (máx. `20261247` registrada em 2026-12-14).
+4. **F2-03/F2-10** — cadastro sem escolha de plano/org pelo cliente: guard de billing no INSERT (`20261238`) + convite validado no servidor e org própria sem convite (`20261249`, código local).
+5. **Drift de migrations** — CONCLUÍDO na Onda 0 + repair por onda (máx. `20261251` registrada em 2026-12-15).
 
-**P1 integridade/escopo público:** F6-03/F6-04/F6-08 (atomicidade e corridas), F6-05/F6-06/F6-09 (consistência), F5-05 (tokens portal/B3), F5-06 (RPCs públicas amplas).
+**P1 integridade/escopo público:** F6-03 (escala transacional, `20261250`) e F6-08 (BC idempotente, `20261251`) concluídos no código local; seguem F6-04 (corridas fora de escala/cautela/BC), F6-05 (espelho de conferência por nome), F6-06/F6-09 (consistência), F5-05 (plaintext do token BC até a Onda 7), F5-06 (payload mínimo do portal segue o desenho).
 
-**P2 qualidade/operação:** F7-02 (testes dos fluxos críticos), F7-08 (bundle/precache), F7-06 (DSN/alertas), scripts obsoletos (F4-05/F4-06), hardening de CSP/storage (F5-08/F2-07).
+**P2 qualidade/operação:** F7-02 (harness de testes concluído; cobertura ainda ≈1,8% e smoke logado aguarda staging), F7-08 (budget formal de precache), F7-06 (alertas/captura async), scripts obsoletos (F4-05/F4-06), hardening de CSP/storage (F5-08/F2-07).
+
+> **Status 2026-12-15:** a rodada anterior (até `20261247`) foi **pushada e deployada** com aprovação do usuário (`664b729`, 5 Edges, Vercel success, site 200). A rodada atual (`20261248`–`20261251` no banco compartilhado; frontend e Edge `processar-ciclo-bc` locais) está **só no `main` local, sem push/deploy**, aguardando o usuário mandar enviar. Onda 7 (limpeza) segue adiada por ~30 dias por decisão do usuário.
 
 ## 3. Plano por ondas
 
@@ -223,7 +225,7 @@
 
 ### Onda 4 — Resíduos Edge/billing/IA/scripts · esforço P/M (paralela à Onda 1)
 
-> **Status 2026-12-14 (código local, deploy pendente de aprovação do usuário):** itens 1–3 e 5–6 concluídos no código; item 4 segue a decisão `sendEmail`-only já registrada. Banco: `20261247` (`digest_envios` + `consumir_quota_ia`).
+> **Status 2026-12-15 (push/deploy concluídos com aprovação do usuário):** itens 1–3 e 5–6 deployados (`664b729` + 5 Edges); item 4 segue a decisão `sendEmail`-only já registrada. Banco: `20261247` (`digest_envios` + `consumir_quota_ia`).
 1. `billing-webhook`: **fail-closed** no insert de `billing_events` (remover o
    fallback "processar sem idempotência"), tolerância de 300s no timestamp Stripe e
    comparação em tempo constante do token Asaas.
@@ -245,7 +247,7 @@
 
 ### Onda 5 — Testes, CI e qualidade contínua · esforço M (começa na Onda 0, contínuo)
 
-> **Status 2026-12-14 (parcial):** suíte em 5 arquivos/23 testes (novo `publicToken.test.ts`); matriz de policies validada por protótipos transacionais com rollback nas Ondas 1–3 (scripts em `/tmp`, não versionados). Harness versionado em staging, component tests, coverage e Playwright seguem pendentes (sem staging/dependências novas nesta rodada).
+> **Status 2026-12-15 (parcial):** suíte em 8 arquivos/35 testes (unitários `publicToken`/`schemaError`/`estoqueMatch`; componentes com `@testing-library/react`+jsdom em `Input`, `RouteErrorBoundary`, `OfflineBanner`); coverage v8 com catraca gradual no `vite.config.ts` (`npm run test:coverage`); Playwright smoke staging-only (`e2e/smoke.spec.ts` + guard anti-prod em `e2e/global-setup.ts`, verde no preview local). Matriz de policies validada por protótipos transacionais com rollback nas Ondas 1–3 (scripts em `/tmp`, não versionados). Smoke logado aguarda um ambiente de staging com usuário de teste dedicado.
 1. Harness de teste de policies (staging): suíte com JWTs por papel/org rodando a
    matriz da Onda 1 e as RPCs públicas da Onda 3 — é o gate dessas ondas.
 2. `@testing-library/react` + jsdom: `Input` (a11y), gates de `App`/status,
@@ -261,7 +263,7 @@
 
 ### Onda 6 — PWA, bundle, observabilidade e acessibilidade residual · esforço M
 
-> **Status 2026-12-14 (parcial):** build medido (precache 71 entradas ≈ 4.198 KiB; maior chunk ≈ 537 kB); `alert()`→toast nos arquivos citados e Unsplash removido do `ResetPassword`. Restam: budget formal, banner offline, fontes self-hosted, cMaps locais, confirmação do DSN Sentry em produção e CSP `unsafe-eval` (Report-Only).
+> **Status 2026-12-15 (parcial):** build medido (precache 109 entradas ≈ 5.038 KiB com as fontes de texto embutidas; maior chunk ≈ 538 kB); `alert()`→toast nos arquivos citados, Unsplash removido do `ResetPassword`, banner "sem conexão" (`OfflineBanner`) criado, fontes de texto self-hosted via `@fontsource` e **DSN do Sentry confirmado em produção**. Restam: budget formal, cMaps locais, Material Symbols embutido (hoje em cache runtime) e CSP `unsafe-eval` (Report-Only).
 1. Medir o build atual (precache real do SW e maiores chunks) e definir budget:
    precache = shell + assets da rota inicial; lazy chunks via runtime cache;
    decidir `pdf.worker` (precache vs baixar no 1º uso de PDF); `dynamic import`
