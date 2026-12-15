@@ -179,7 +179,7 @@ export const SolicitarApoioPublico: React.FC = () => {
             alt="Emblema CBMSC"
             className="w-20 h-20 object-contain"
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = '/brasao_cbmsc.png';
+              (e.currentTarget as HTMLImageElement).src = '/brasao_cbmsc.jpg';
             }}
           />
           <div>

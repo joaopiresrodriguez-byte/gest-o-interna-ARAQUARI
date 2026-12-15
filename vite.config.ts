@@ -117,7 +117,7 @@ export default defineConfig(() => {
 
         workbox: {
           // Precache todos os assets gerados pelo build (JS, CSS, HTML, ícones)
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
           globIgnores: ['**/node_modules/**', '**/pdf.worker.min*', '**/pdfExtractor-*', '**/jspdf*', '**/html2canvas*'],
 
           // Estratégias de cache por tipo de rota
