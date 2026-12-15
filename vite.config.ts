@@ -228,7 +228,7 @@ export default defineConfig(() => {
         exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/vite-env.d.ts'],
         reporter: ['text-summary', 'text'],
         // Catraca gradual: sobe conforme a suíte cresce (medido em 2026-12-15).
-        thresholds: { lines: 1.5, functions: 0.7, branches: 0.6, statements: 1.5 },
+        thresholds: { lines: 2.0, functions: 1.0, branches: 1.0, statements: 1.9 },
       },
     },
   };

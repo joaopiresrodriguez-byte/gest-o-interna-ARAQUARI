@@ -1,10 +1,11 @@
 import { Cautela } from '../services/types';
 import { escapeHtml } from './escapeHtml';
+import { toast } from 'sonner';
 
 export const imprimirDocumentoCautela = (cautela: Cautela) => {
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
-    alert('Por favor, permita pop-ups para imprimir o termo de cautela.');
+    toast.error('Por favor, permita pop-ups para imprimir o termo de cautela.');
     return;
   }
 

@@ -4,6 +4,7 @@ import { ModalEdicao } from '../shared/ModalEdicao';
 import { ActionButton } from '../ui/Icons';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from 'sonner';
 
 
 interface Militar {
@@ -147,7 +148,7 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
     );
 
     if (jaEscalado) {
-      alert('Este militar já pertence a uma guarnição. Remova-o primeiro antes de transferir.');
+      toast.error('Este militar já pertence a uma guarnição. Remova-o primeiro antes de transferir.');
       return;
     }
 

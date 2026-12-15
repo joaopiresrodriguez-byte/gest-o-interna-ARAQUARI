@@ -206,7 +206,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
   // Confirmar Adição Excepcional
   const handleConfirmarAdicao = async () => {
     if (!addDia || !addMilitarId) {
-      alert('Selecione o dia e o bombeiro.');
+      toast.error('Selecione o dia e o bombeiro.');
       return;
     }
 

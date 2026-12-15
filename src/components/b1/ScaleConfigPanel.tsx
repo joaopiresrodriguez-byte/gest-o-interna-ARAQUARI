@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Personnel } from '../../services/types';
 import { GuarnicoesConfig } from './GuarnicoesConfig';
+import { toast } from 'sonner';
 
 type PeriodoOption = 'atual' | '3meses' | '6meses' | 'custom';
 
@@ -131,7 +132,7 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                 <button
                     onClick={() => {
                         if (stats.membros === 0) {
-                            alert('⚠️ Adicione integrantes às equipes/guarnições antes de publicar!');
+                            toast.error('Adicione integrantes às equipes/guarnições antes de publicar!');
                             return;
                         }
                         onPublish(month, shiftType, anchorDate, getMonthsForPeriodo());
