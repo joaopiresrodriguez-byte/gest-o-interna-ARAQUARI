@@ -36,10 +36,10 @@ export const CommandPalette: React.FC = () => {
       { id: 'operacional', label: 'Operacional e Missões do Dia', category: 'Navegação', icon: 'assignment', path: '/operacional', keywords: 'conferencia viatura missao' },
       { id: 'b1', label: 'B1 — Pessoal, Efetivo e Escalas', category: 'Módulos', icon: 'groups', path: '/pessoal', keywords: 'escala guarnicao ferias efetivo' },
       { id: 'b3', label: 'B3 — Instrução e Treinamento', category: 'Módulos', icon: 'menu_book', path: '/instrucao', keywords: 'cursos aulas' },
-      { id: 'b4', label: 'B4 — Logística e Patrimônio', category: 'Módulos', icon: 'local_shipping', path: '/patrimonio', keywords: 'frota estoque compras' },
+      { id: 'b4', label: 'B4 — Logística e Patrimônio', category: 'Módulos', icon: 'local_shipping', path: '/logistica', keywords: 'frota estoque compras' },
       { id: 'b5', label: 'B5 — Relações Públicas', category: 'Módulos', icon: 'campaign', path: '/social', keywords: 'release imprensa' },
       { id: 'ssci', label: 'SSCI — Parecer e Normas com IA', category: 'Módulos', icon: 'gavel', path: '/ssci', keywords: 'ia pdf chat' },
-      { id: 'usuarios', label: 'Gestão de Acessos e Marca', category: 'Configurações', icon: 'admin_panel_settings', path: '/usuarios', keywords: 'logo cores convite whatsapp' },
+      { id: 'usuarios', label: 'Gestão de Acessos e Marca', category: 'Configurações', icon: 'admin_panel_settings', path: '/gestao', keywords: 'logo cores convite whatsapp' },
       { id: 'assinatura', label: 'Assinatura, Plano e Faturamento', category: 'Configurações', icon: 'workspace_premium', path: '/assinatura', keywords: 'upgrade stripe plano' },
     ];
     if (profile?.is_super_admin) {

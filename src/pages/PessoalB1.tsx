@@ -8,7 +8,7 @@ import { supabase } from '../services/supabase';
 import { formatLocalDate, parseLocalDate } from '../utils/dateUtils';
 import { useEdicao } from '../hooks/useEdicao';
 import { ModalEdicao } from '../components/shared/ModalEdicao';
-import { ActionButton } from '../components/ui/Icons';
+import { ActionButton, EmptyState } from '../components/ui';
 
 
 import { ScaleAdjustmentService } from '../services/scaleAdjustmentService';
@@ -971,7 +971,7 @@ const PessoalB1: React.FC = () => {
                 }
                 return visibleTabs;
               })().map(t => (
-                <button key={t} onClick={() => setTab(t)} className={`flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap flex-shrink-0 ${tab === t ? 'bg-primary text-white shadow-lg' : 'text-gray-400 hover:bg-stone-50'}`}>
+                <button key={t} onClick={() => setTab(t)} className={`flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap flex-shrink-0 ${tab === t ? 'bg-primary/10 text-primary border-b-2 border-primary' : 'text-gray-500 hover:bg-stone-50'}`}>
                   <span className="material-symbols-outlined text-[16px]">{tabIcons[t]}</span>{t.replace('BC_ESCALA', 'ESCALA BC').replace('FERIAS', 'AFASTAMENTOS').replace('DASHBOARD', 'DASHBOARD')}
                   {t === 'DASHBOARD' && (alerts.filter(a => a.severity === 'critical').length + notifications.filter(n => !n.is_read).length) > 0 && <span className="w-5 h-5 rounded-full bg-gray-600 text-white text-[9px] flex items-center justify-center ml-1">{alerts.filter(a => a.severity === 'critical').length + notifications.filter(n => !n.is_read).length}</span>}
                 </button>
@@ -1259,7 +1259,7 @@ const PessoalB1: React.FC = () => {
                         })}
                       </tbody>
                     </table>
-                    {(regularPersonnel.length === 0 && bcPersonnel.length === 0) && <p className="text-center py-12 text-gray-300">Nenhum efetivo encontrado.</p>}
+                    {(regularPersonnel.length === 0 && bcPersonnel.length === 0) && <EmptyState icon="groups" title="Nenhum efetivo encontrado." variant="minimal" />}
                   </div>
 
                   {/* Lista de cards — apenas no mobile */}
