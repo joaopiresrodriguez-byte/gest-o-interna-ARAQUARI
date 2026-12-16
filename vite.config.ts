@@ -216,6 +216,18 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, './src'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+            supabase: ['@supabase/supabase-js'],
+            jspdf: ['jspdf', 'jspdf-autotable'],
+            pdfjs: ['pdfjs-dist'],
+          },
+        },
+      },
+    },
     test: {
       globals: true,
       environment: 'node',

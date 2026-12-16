@@ -620,7 +620,8 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
           <button
             onClick={marcarOk}
             style={{
-              padding: '6px 14px',
+              minHeight: '44px',
+              padding: '8px 14px',
               borderRadius: '6px',
               border: isOk ? '2px solid #166534' : '1px solid #cbd5e1',
               background: isOk ? '#dcfce7' : 'white',
@@ -641,7 +642,8 @@ function NivelTres({ item, tipo, conferenciaMap, onAtualizar, viaturaCtx, compar
           <button
             onClick={abrirPainelOcorrencia}
             style={{
-              padding: '6px 14px',
+              minHeight: '44px',
+              padding: '8px 14px',
               borderRadius: '6px',
               border: isOcorrencia ? '2px solid #991b1b' : '1px solid #cbd5e1',
               background: isOcorrencia ? (conf?.reposto_reserva ? '#e0f2fe' : '#fee2e2') : 'white',
@@ -1518,7 +1520,9 @@ const ConferenciaDiaria: React.FC = () => {
       })}
 
       {/* BARRA FIXA INFERIOR DE FINALIZAÇÃO */}
-      <div style={{ position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: '#1e293b', color: 'white', padding: '10px 20px', borderRadius: '999px', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div
+        className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-30 bg-slate-800 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-4 max-w-[calc(100vw-2rem)]"
+      >
         <div style={{ fontSize: '12px' }}>
           <span>Conferidos: <strong>{totalConferidos}</strong></span> ·{' '}
           <span style={{ color: '#4ade80' }}>OK: <strong>{itensOk.length}</strong></span> ·{' '}
@@ -1526,7 +1530,7 @@ const ConferenciaDiaria: React.FC = () => {
         </div>
         <button
           onClick={handleAbrirResumo}
-          style={{ background: '#166534', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '999px', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+          style={{ minHeight: '44px', background: '#166534', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '999px', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}
         >
           📋 Finalizar & Enviar WhatsApp
         </button>
@@ -1551,7 +1555,8 @@ const ConferenciaDiaria: React.FC = () => {
               </div>
               <button
                 onClick={() => setModalResumoAberto(false)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '18px', cursor: 'pointer' }}
+                aria-label="Fechar resumo"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 ✕
               </button>

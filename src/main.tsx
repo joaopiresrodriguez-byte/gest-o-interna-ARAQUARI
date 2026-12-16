@@ -85,18 +85,18 @@ const updateSW = registerSW({
     `;
     banner.style.cssText = `
       position: fixed; top: 0; left: 0; right: 0; z-index: 99999;
-      background: #1d4ed8; color: white;
+      background: #131B4D; color: white; border-bottom: 2px solid #C59B38;
       display: flex; align-items: center; justify-content: center; gap: 12px;
       padding: 10px 16px; font-size: 13px; font-weight: 600;
-      font-family: 'Work Sans', system-ui, sans-serif;
+      font-family: 'Inter', 'Work Sans', system-ui, sans-serif;
       box-shadow: 0 2px 8px rgba(0,0,0,0.25);
       animation: slideDown 0.3s ease;
     `;
     const btn = banner.querySelector('#pwa-update-btn') as HTMLButtonElement;
     if (btn) {
       btn.style.cssText = `
-        background: white; color: #1d4ed8; border: none; border-radius: 6px;
-        padding: 5px 12px; font-size: 12px; font-weight: bold; cursor: pointer;
+        background: #E5B84B; color: #080B1A; border: none; border-radius: 6px;
+        padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer;
       `;
     }
     document.body.appendChild(banner);

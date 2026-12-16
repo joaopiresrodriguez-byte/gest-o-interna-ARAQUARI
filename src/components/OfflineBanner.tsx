@@ -26,7 +26,7 @@ export function OfflineBanner() {
         <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-4 left-1/2 z-[99999] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 rounded-xl bg-rose-700 px-4 py-3 text-white shadow-2xl"
+            className="fixed bottom-20 md:bottom-4 left-1/2 z-[99999] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 rounded-xl bg-rose-700 px-4 py-3 text-white shadow-2xl"
         >
             <p className="flex items-start gap-2 text-sm font-semibold">
                 <span className="material-symbols-outlined text-lg" aria-hidden="true">

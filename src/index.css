@@ -68,9 +68,13 @@
     --color-rustic-brown: #5d4037;
 
     /* ─── Text ─── */
-    --color-text-main: #181111;
-    --color-text-muted: #886363;
+    --color-text-main: #0f172a;
+    --color-text-muted: #64748B;
     --color-text-subtle: #64748B;
+    --color-primary-text: #0f172a;
+    --color-secondary-text: #475569;
+    --color-secondary: #f1f5f9;
+    --color-cbm-red: var(--brand-primary, #131B4D);
 
     /* ─── Typography (Inter para display, Noto Sans para corpo) ─── */
     --font-display: "Inter", "Work Sans", "sans-serif";
@@ -89,13 +93,30 @@
     --space-12: 48px;
     --space-16: 64px;
 
+    /* ─── Radius, Shadows & Z-Index ─── */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-full: 9999px;
+
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12);
+
+    --z-sticky: 20;
+    --z-nav: 30;
+    --z-sidebar: 40;
+    --z-modal: 50;
+    --z-toast: 200;
+    --z-offline: 9999;
+
     /* ─── Animation Durations ─── */
     --duration-fast: 100ms;
     --duration-normal: 200ms;
     --duration-slow: 350ms;
 
-    /* ─── Background Images ─── */
-    --background-image-wood-pattern: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
 }
 
 /* ═══════════════════════════════════════════
@@ -247,6 +268,27 @@ body {
 
 .animate-page-in {
     animation: fadeInUp 250ms ease-out both;
+}
+
+/* Equivalentes leves para classes animate-in usadas em modais/drawers */
+.animate-in.fade-in {
+    animation: fadeIn var(--duration-normal) ease-out both;
+}
+.animate-in.zoom-in-95,
+.animate-in.zoom-in {
+    animation: scaleIn var(--duration-normal) ease-out both;
+}
+.animate-in.slide-in-from-right {
+    animation: slideInLeft var(--duration-normal) ease-out reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* Stagger helpers para listas */
@@ -414,13 +456,6 @@ body {
     button,
     [role="button"],
     a {
-        min-height: 40px;
+        min-height: 44px;
     }
-}
-
-/* Compactação proporcional em telas pequenas (< 640px) */
-@media (max-width: 640px) {
-  html {
-    font-size: 13.5px;
-  }
 }

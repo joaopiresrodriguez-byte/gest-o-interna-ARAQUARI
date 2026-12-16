@@ -212,7 +212,7 @@ export default function EpiB1({ personnelList }: Props) {
                     />
                 </div>
                 <select value={filterType} onChange={e => setFilterType(e.target.value)}
-                    className="bg-primary border border-rustic-border rounded-lg px-3 py-1.5 text-sm text-primary-text focus:outline-none focus:border-cbm-red">
+                    className="bg-white border border-rustic-border rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:border-primary">
                     <option value="">Todos os tipos</option>
                     {ITEM_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>

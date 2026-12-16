@@ -14,6 +14,8 @@ export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { FormWindow } from './FormWindow';
 export type { FormWindowProps } from './FormWindow';
+export { Table } from './Table';
+export type { TableProps, TableColumn } from './Table';
 export {
   OptionSlidersIcon,
   EditPencilIcon,

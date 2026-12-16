@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { DEFAULT_TENANT_ID } from '../config/tenant';
 import {
   SupabaseService,
   DailyMission,
@@ -54,6 +56,7 @@ import { OnboardingChecklist } from '../components/saas/OnboardingChecklist';
 
 const DashboardAvisos: React.FC = () => {
   const { user, profile, tenantSettings } = useAuth();
+  const navigate = useNavigate();
   const isEditor = profile?.p_avisos === 'editor';
 
   const [missions, setMissions] = useState<DailyMission[]>([]);
@@ -486,14 +489,16 @@ const DashboardAvisos: React.FC = () => {
                 className="bg-transparent border-none text-sm font-bold text-rustic-brown outline-none"
               />
             </div>
-            <button onClick={loadData} className="w-10 h-10 flex items-center justify-center rounded-lg bg-primary text-white hover:brightness-110 transition-colors shadow-md" title="Atualizar">
+            <button onClick={loadData} className="w-11 h-11 flex items-center justify-center rounded-lg bg-white border border-rustic-border text-slate-700 hover:bg-slate-50 transition-colors shadow-xs" title="Atualizar" aria-label="Atualizar dados">
               <span className={`material-symbols-outlined ${loading ? 'animate-spin' : ''}`}>refresh</span>
             </button>
           </div>
         </div>
 
 
-        <DefesaCivilTicker />
+        {(tenantSettings?.organization_id === DEFAULT_TENANT_ID || tenantSettings?.city_name?.includes('SC')) && (
+          <DefesaCivilTicker />
+        )}
       </header>
 
       {/* Scrollable Content */}
@@ -1251,7 +1256,7 @@ const DashboardAvisos: React.FC = () => {
                   </>
                 )}
               </div>
-              <button onClick={() => window.location.href = '/logistica'} className="w-full mt-4 py-2 border border-rustic-border text-rustic-brown text-xs font-bold rounded-lg hover:bg-gray-50 transition-colors">
+              <button onClick={() => navigate('/logistica')} className="w-full mt-4 py-2 border border-rustic-border text-rustic-brown text-xs font-bold rounded-lg hover:bg-gray-50 transition-colors">
                 Gerenciar Frota (B4)
               </button>
             </section>

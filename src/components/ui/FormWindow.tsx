@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import { Button } from './Button';
 
 export interface FormWindowProps {
   isOpen: boolean;
@@ -46,22 +47,54 @@ export const FormWindow: React.FC<FormWindowProps> = ({
   isSubmitting = false,
   hideFooter = false,
 }) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
+
+    const focusableSelector =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const focusTimer = window.setTimeout(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const first = container.querySelector<HTMLElement>(focusableSelector);
+      first?.focus();
+    }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isSubmitting) {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector)
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus?.();
     };
   }, [isOpen, isSubmitting, onClose]);
 
@@ -78,7 +111,7 @@ export const FormWindow: React.FC<FormWindowProps> = ({
             <span className="material-symbols-outlined text-[22px]">{icon}</span>
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+            <h2 id={titleId} className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
               {title}
             </h2>
             {subtitle && (
@@ -93,7 +126,7 @@ export const FormWindow: React.FC<FormWindowProps> = ({
           onClick={() => !isSubmitting && onClose()}
           disabled={isSubmitting}
           aria-label="Fechar janela"
-          className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+          className="w-11 h-11 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
@@ -107,28 +140,24 @@ export const FormWindow: React.FC<FormWindowProps> = ({
       {/* Footer Fixo */}
       {!hideFooter && (
         <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-6 py-4 flex items-center justify-end gap-3">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => !isSubmitting && onClose()}
             disabled={isSubmitting}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="primary"
+            size="sm"
+            loading={isSubmitting}
             disabled={isSubmitting}
-            className="px-5 py-2.5 rounded-xl bg-primary text-on-primary hover:brightness-110 text-xs font-black shadow-sm transition-all active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
           >
-            {isSubmitting ? (
-              <>
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Salvando...</span>
-              </>
-            ) : (
-              submitLabel
-            )}
-          </button>
+            {isSubmitting ? 'Salvando...' : submitLabel}
+          </Button>
         </div>
       )}
     </>
@@ -147,8 +176,9 @@ export const FormWindow: React.FC<FormWindowProps> = ({
       onClick={() => !isSubmitting && onClose()}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
     >
-      <div className={containerClasses} onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} className={containerClasses} onClick={(e) => e.stopPropagation()}>
         {onSubmit ? (
           <form onSubmit={onSubmit} className="flex flex-col h-full min-h-0">
             {innerContent}

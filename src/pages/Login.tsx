@@ -566,8 +566,8 @@ const Login: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569] transition-colors"
-                                    tabIndex={-1}
                                 >
                                     <span className="material-symbols-outlined text-xl">
                                         {showPassword ? 'visibility_off' : 'visibility'}

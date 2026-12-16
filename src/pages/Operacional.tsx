@@ -5,7 +5,7 @@ import { OperationalService } from '../services/operationalService';
 import { NotificationService } from '../services/NotificationService';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
-import { Button, Input, TextArea } from '../components/ui';
+import { Button, Input, TextArea, Skeleton } from '../components/ui';
 import { STATUS_MISSAO, STATUS_RESULTADO, StatusMissao, atualizarMissao } from '../services/missoesService';
 import ConferenciaDiaria from '../components/operacional/ConferenciaDiaria';
 import SecaoCautelasOperacional from '../components/operacional/SecaoCautelasOperacional';
@@ -57,7 +57,7 @@ const GarrisonDisplay = () => {
     fetchEscala();
   }, []);
 
-  if (loading) return <div className="text-xs text-gray-500 animate-pulse">Carregando guarnição...</div>;
+  if (loading) return <Skeleton height="44px" />;
   if (!escala) return <div className="text-xs text-gray-400 italic">Nenhuma escala publicada para hoje. (Verifique com o B1)</div>;
 
   const today = new Date().toISOString().split('T')[0];
@@ -825,7 +825,7 @@ const Operacional: React.FC = () => {
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={`relative flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all uppercase tracking-wider whitespace-nowrap ${activeTab === tab.key
-                  ? 'bg-primary text-white shadow-md shadow-primary/20'
+                  ? 'bg-primary/10 text-primary border-b-2 border-primary'
                   : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700'
                 }`}
             >
