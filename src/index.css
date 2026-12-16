@@ -117,8 +117,6 @@
     --duration-normal: 200ms;
     --duration-slow: 350ms;
 
-    /* ─── Background Images ─── */
-    --background-image-wood-pattern: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
 }
 
 /* ═══════════════════════════════════════════
@@ -270,6 +268,27 @@ body {
 
 .animate-page-in {
     animation: fadeInUp 250ms ease-out both;
+}
+
+/* Equivalentes leves para classes animate-in usadas em modais/drawers */
+.animate-in.fade-in {
+    animation: fadeIn var(--duration-normal) ease-out both;
+}
+.animate-in.zoom-in-95,
+.animate-in.zoom-in {
+    animation: scaleIn var(--duration-normal) ease-out both;
+}
+.animate-in.slide-in-from-right {
+    animation: slideInLeft var(--duration-normal) ease-out reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* Stagger helpers para listas */
