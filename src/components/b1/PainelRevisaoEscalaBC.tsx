@@ -270,7 +270,7 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
 
   // Despublicar/cancelar escala (permite refazer teste)
   const handleDespublicarEscala = async () => {
-    if (!confirm('Deseja despublicar esta escala? O ciclo voltará para "processado" e os envios de e-mail poderão ser refeitos ao publicar novamente.')) return;
+    if (!confirm('Deseja despublicar/limpar esta escala BC do mês? O ciclo voltará para "processado", os BCs serão removidos das escalas deste mês e os e-mails poderão ser reenviados ao publicar novamente.')) return;
     try {
       setProcessando(true);
       setMensagemStatus(null);
@@ -405,14 +405,14 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
                 <span>🚀</span> Publicar Escala
               </button>
 
-              {(ciclo?.status === 'publicado' || ciclo?.status === 'publicando') && (
+              {(ciclo && (ciclo.status === 'publicado' || ciclo.status === 'publicando' || ciclo.status === 'processado' || selecionados.length > 0)) && (
                 <button
                   onClick={handleDespublicarEscala}
                   disabled={processando}
                   className="px-3 py-2 bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-700/50 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                  title="Cancelar publicação para refazer teste"
+                  title="Cancelar publicação/limpar BCs do mês para refazer teste"
                 >
-                  <span>↩️</span> Despublicar
+                  <span>↩️</span> Despublicar / Limpar BCs
                 </button>
               )}
             </div>
