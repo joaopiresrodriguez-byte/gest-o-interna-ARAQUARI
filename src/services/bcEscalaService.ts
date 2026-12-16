@@ -1321,5 +1321,20 @@ ${assinatura}`;
     }
 
     return { publicadas: selecionadosMes.length, emailsEnviados };
+  },
+
+  /**
+   * Cancela a publicação do ciclo BC (despublicar).
+   * Retorna o status do ciclo para 'processado' e reseta o flag de notificação
+   * dos selecionados do mês para permitir nova rodada de publicação.
+   */
+  despublicarEscala: async (mesRef: string): Promise<void> => {
+    const { error } = await supabase.rpc('despublicar_publicacao_bc', { p_mes_referencia: mesRef });
+    if (error) {
+      // Fallback: se RPC ainda não aplicada, desfaz via update direto (requer permissão RLS de manager)
+      await supabase.from('bc_ciclos').update({ status: 'processado' }).eq('mes_referencia', mesRef);
+      await supabase.from('bc_selecionados').update({ notificado: false }).like('dia', `${mesRef}%`);
+      return;
+    }
   }
 };

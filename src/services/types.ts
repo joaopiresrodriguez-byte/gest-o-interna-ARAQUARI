@@ -736,7 +736,7 @@ export interface BcCiclo {
     mes_referencia: string;
     data_abertura: string;
     data_encerramento: string;
-    status: 'aberto' | 'encerrado' | 'processado' | 'publicado';
+    status: 'aberto' | 'encerrado' | 'processado' | 'publicando' | 'publicado';
     horas_padrao_dia?: number;
     criado_em?: string;
 }

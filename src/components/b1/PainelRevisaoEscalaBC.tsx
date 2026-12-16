@@ -268,6 +268,22 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
     }
   };
 
+  // Despublicar/cancelar escala (permite refazer teste)
+  const handleDespublicarEscala = async () => {
+    if (!confirm('Deseja despublicar esta escala? O ciclo voltará para "processado" e os envios de e-mail poderão ser refeitos ao publicar novamente.')) return;
+    try {
+      setProcessando(true);
+      setMensagemStatus(null);
+      await bcEscalaService.despublicarEscala(mesRef);
+      setMensagemStatus({ tipo: 'sucesso', texto: 'Escala despublicada. O ciclo voltou para "processado" e você pode publicar novamente.' });
+      await carregarDados();
+    } catch (err: any) {
+      setMensagemStatus({ tipo: 'erro', texto: err.message });
+    } finally {
+      setProcessando(false);
+    }
+  };
+
   // Agrupar selecionados por dia de forma defensiva
   const selecionadosPorDia: Record<string, typeof selecionados> = {};
   (selecionados || []).forEach(s => {
@@ -388,6 +404,17 @@ export const PainelRevisaoEscalaBC: React.FC = () => {
               >
                 <span>🚀</span> Publicar Escala
               </button>
+
+              {(ciclo?.status === 'publicado' || ciclo?.status === 'publicando') && (
+                <button
+                  onClick={handleDespublicarEscala}
+                  disabled={processando}
+                  className="px-3 py-2 bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-700/50 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
+                  title="Cancelar publicação para refazer teste"
+                >
+                  <span>↩️</span> Despublicar
+                </button>
+              )}
             </div>
           </div>
         </div>
