@@ -4,6 +4,7 @@ import { supabase } from '../services/supabase';
 import { Escala, Personnel, Vacation, BcSelecionado } from '../services/types';
 import ScaleCalendar from '../components/b1/ScaleCalendar';
 import { ScaleReportingService } from '../services/scaleReportingService';
+import { aggregateEscalasByDate } from '../utils/escalaProjection';
 import { toast } from 'sonner';
 
 export const EscalaPublica: React.FC = () => {
@@ -38,7 +39,7 @@ export const EscalaPublica: React.FC = () => {
       });
 
       if (!rpcErr && rpcData) {
-        setEscalas((rpcData.escalas as Escala[]) || []);
+        setEscalas(aggregateEscalasByDate((rpcData.escalas as Escala[]) || []));
         setPersonnelList((rpcData.personnel as Personnel[]) || []);
         setVacations((rpcData.vacations as Vacation[]) || []);
         setBcSelecionados((rpcData.bc_selecionados as BcSelecionado[]) || []);
@@ -127,6 +128,11 @@ export const EscalaPublica: React.FC = () => {
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xl text-slate-900">
+            {escalas.length === 0 && !erroEscala && (
+              <div className="p-4 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs font-semibold text-center">
+                A escala de {mesExtenso} ainda não foi publicada. Consulte o B1 ou selecione outro mês.
+              </div>
+            )}
             <ScaleCalendar
               month={month}
               escalas={escalas}

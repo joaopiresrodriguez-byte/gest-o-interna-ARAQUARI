@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Escala, Personnel, Vacation, BcSelecionado } from '../../services/types';
 import { supabase } from '../../services/supabase';
+import { aggregateEscalasByDate } from '../../utils/escalaProjection';
 
 interface ScaleCalendarProps {
     month: string;
@@ -234,6 +235,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
         dayEscala: Escala | null;
     } | null>(null);
     const [year, monthNum] = month.split('-').map(Number);
+    const escalasAgregadas = useMemo(() => aggregateEscalasByDate(escalas), [escalas]);
     
     // Sincronizar/carregar bc_selecionados e escala_alteracoes para o mês
     useEffect(() => {
@@ -402,7 +404,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
     const getStatusForDay = (dayNum: number, personId: number) => {
         const dateStr = `${year}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
 
-        const dayEscala = (escalas || []).find(e => e && e.data === dateStr);
+        const dayEscala = escalasAgregadas.find(e => e && e.data === dateStr);
         const isScaled = dayEscala?.militares?.includes(personId);
         const warning = dayEscala?.warnings?.find(w => w && w.personnel_id === personId);
 
@@ -639,7 +641,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                                         ? `${year}-${String(monthNum).padStart(2, '0')}-${String(cell.dayNum).padStart(2, '0')}`
                                         : '';
 
-                                    const safeEscalas = Array.isArray(escalas) ? escalas : [];
+                                    const safeEscalas = escalasAgregadas;
                                     const safePersonnel = Array.isArray(personnelList) ? personnelList : [];
                                     const safeVacations = Array.isArray(vacations) ? vacations : [];
 
@@ -880,7 +882,7 @@ const ScaleCalendar: React.FC<ScaleCalendarProps> = ({ month, escalas, personnel
                             const dateObj = new Date(year, monthNum - 1, d);
                             const diaSemana = dateObj.toLocaleDateString('pt-BR', { weekday: 'long' });
 
-                            const safeEscalas = Array.isArray(escalas) ? escalas : [];
+                            const safeEscalas = escalasAgregadas;
                             const safePersonnel = Array.isArray(personnelList) ? personnelList : [];
                             const safeVacations = Array.isArray(vacations) ? vacations : [];
 

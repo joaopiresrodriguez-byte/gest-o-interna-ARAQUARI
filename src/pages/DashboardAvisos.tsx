@@ -13,6 +13,7 @@ import {
   ServiceSwap
 } from '../services/SupabaseService';
 import { supabase } from '../services/supabase';
+import { aggregateEscalasByDate } from '../utils/escalaProjection';
 import { DefesaCivilTicker } from '../components/DefesaCivilTicker';
 import { BirthdayCard } from '../components/BirthdayCard';
 import { CardClimaAraquari } from '../components/CardClimaAraquari';
@@ -178,12 +179,12 @@ const DashboardAvisos: React.FC = () => {
   useEffect(() => {
     const loadEscala = async () => {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('escalas')
           .select('*')
-          .eq('data', selectedDate)
-          .maybeSingle();
-        setEscala(data);
+          .eq('data', selectedDate);
+        if (error) throw error;
+        setEscala(aggregateEscalasByDate(data as any[])[0] || null);
       } catch { /* might not exist */ }
     };
     loadEscala();

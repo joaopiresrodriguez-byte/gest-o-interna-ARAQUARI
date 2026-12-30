@@ -429,28 +429,17 @@ export async function buscarMissoesEInstrucoesGuarnicao(
   const materiasData = materiasRes.status === 'fulfilled' && materiasRes.value.data ? materiasRes.value.data : [];
   const escalasData = escalasRes.status === 'fulfilled' && escalasRes.value.data ? escalasRes.value.data : [];
 
-  // Mapeamento de data (YYYY-MM-DD) -> Guarnição/Equipe (ex: "Alfa", "Bravo")
+  // Mapeamento de data (YYYY-MM-DD) -> Guarnição/Equipe publicada (prioriza turma BM sobre 'BC')
   const escalaMap: Record<string, string> = {};
-  escalasData.forEach((esc: any) => {
-    if (esc.data && (esc.equipe || esc.turma)) {
-      escalaMap[esc.data] = esc.equipe || esc.turma;
-    }
-  });
+  [...escalasData]
+    .sort((a: any, b: any) => ((a.equipe || '').toUpperCase() === 'BC' ? 1 : 0) - ((b.equipe || '').toUpperCase() === 'BC' ? 1 : 0))
+    .forEach((esc: any) => {
+      if (esc.data && (esc.turma || esc.equipe)) {
+        escalaMap[esc.data] = esc.turma || esc.equipe;
+      }
+    });
 
-  // Data âncora para cálculo do ciclo de 24x72 caso a escala não esteja publicada no banco
-  // Ex: 2026-03-01 foi Guarnição Alfa (A)
-  const anchorUtc = Date.UTC(2026, 2, 1);
-  const codigos = ['Alfa', 'Bravo', 'Charlie', 'Delta'];
-
-  const getGuarnicaoDoDia = (dataStr: string): string => {
-    if (escalaMap[dataStr]) return escalaMap[dataStr];
-    const [y, m, d] = dataStr.split('-').map(Number);
-    if (!y || !m || !d) return 'Não Escalada';
-    const targetUtc = Date.UTC(y, m - 1, d);
-    const diffDays = Math.floor((targetUtc - anchorUtc) / (1000 * 60 * 60 * 24));
-    const idx = ((diffDays % 4) + 4) % 4;
-    return `Guarnição ${codigos[idx]}`;
-  };
+  const getGuarnicaoDoDia = (dataStr: string): string => escalaMap[dataStr] || 'Não Escalada';
 
   const resultado: ItemMissaoInstrucaoGuarnicao[] = [];
 

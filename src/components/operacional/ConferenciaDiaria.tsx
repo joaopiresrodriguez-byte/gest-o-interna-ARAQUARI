@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../services/supabase';
+import { aggregateEscalasByDate } from '../../utils/escalaProjection';
 import {
   buscarConferenciaDia,
   salvarConferencia,
@@ -968,7 +969,7 @@ const ConferenciaDiaria: React.FC = () => {
     Promise.all([
       buscarDados(),
       buscarConferenciaDia(),
-      supabase.from('escalas').select('*').eq('data', hojeStr).maybeSingle(),
+      supabase.from('escalas').select('*').eq('data', hojeStr),
       supabase.from('personnel').select('*'),
       supabase.from('bc_selecionados').select('*').eq('dia', hojeStr)
     ])
@@ -987,7 +988,8 @@ const ConferenciaDiaria: React.FC = () => {
           (p.rank && p.rank.toLowerCase().includes('comunitário'));
 
         // 1. Militares da Escala do dia (somente Bombeiros Militares regulares, excluindo BCs)
-        const idsMilitares: number[] = (escalaRes.data?.militares || []).map(Number);
+        const escalaDoDia = aggregateEscalasByDate((escalaRes.data || []) as any[])[0];
+        const idsMilitares: number[] = (escalaDoDia?.militares || []).map(Number);
         const mils = allPersonnel.filter(p => idsMilitares.includes(Number(p.id)) && !isBC(p));
         setEfetivoMilitares(mils);
 

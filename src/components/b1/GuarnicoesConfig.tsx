@@ -5,6 +5,7 @@ import { ActionButton } from '../ui/Icons';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
+import { mapNomeToCodigo } from '../../utils/escalaProjection';
 
 
 interface Militar {
@@ -28,14 +29,6 @@ const CORES: Record<string, { bg: string; text: string; hex: string }> = {
   D: { bg: 'bg-red-600', text: 'text-red-700', hex: '#dc2626' },    // VERMELHO
 };
 
-const mapNomeToCodigo = (nome: string) => {
-  if (nome === 'Guarnição A' || nome === 'Alpha' || nome === 'Azul') return 'A';
-  if (nome === 'Guarnição B' || nome === 'Bravo' || nome === 'Vermelha') return 'B';
-  if (nome === 'Guarnição C' || nome === 'Charlie' || nome === 'Amarela') return 'C';
-  if (nome === 'Guarnição D' || nome === 'Delta' || nome === 'Branca') return 'D';
-  return nome.charAt(nome.length - 1) || 'A';
-};
-
 export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarnicoes: number, totalMembros: number) => void }) {
   const { organization } = useAuth();
   const [guarnicoes, setGuarnicoes] = useState<Guarnicao[]>([]);
@@ -55,88 +48,88 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
   async function carregarDados() {
     setCarregando(true);
     try {
-      // Buscar guarnições com seus membros
-      const { data: gData, error: gError } = await supabase
-        .from('guarnicoes')
-        .select(`
-          id, nome,
-          guarnicao_membros(
-            militar_id,
-            personnel(
-              id, name, 
-              war_name, rank
-            )
-          )
-        `)
-        .order('nome');
+      const [gRes, mRes] = await Promise.all([
+        supabase
+          .from('guarnicoes')
+          .select('id, nome, data_ancora, guarnicao_membros( militar_id )')
+          .order('nome'),
+        supabase
+          .from('personnel')
+          .select('id, name, war_name, rank, graduation')
+          .eq('status', 'Ativo')
+          .order('name'),
+      ]);
 
-      if (gError) {
-        console.error('Supabase gError:', gError);
+      if (gRes.error) {
+        console.error('Supabase gError:', gRes.error);
+        toast.error('Erro ao carregar guarnições: ' + gRes.error.message);
+        onDataChange?.(0, 0);
+        return;
+      }
+      if (mRes.error) {
+        console.error('Supabase mError:', mRes.error);
+        toast.error('Erro ao carregar efetivo ativo: ' + mRes.error.message);
       }
 
-      // Buscar todos os militares ativos
-      const { data: mData, error: mError } = await supabase
-        .from('personnel')
-        .select('id, name, war_name, rank')
-        .eq('status', 'Ativo')
-        .order('name');
-
-      if (mError) {
-        console.error('Supabase mError:', mError);
-      }
-
-      // Se a organização ainda não possui guarnições cadastradas, cria as 4 guarnições padrão
-      let guarnicoesList = gData || [];
-      if (!gError && guarnicoesList.length === 0 && organization?.id) {
-        const baseDate = new Date().toISOString().split('T')[0];
+      const porId = new Map<number, any>((mRes.data || []).map((p: any) => [Number(p.id), p]));
+      let guarnicoesList = gRes.data || [];
+      if (guarnicoesList.length === 0 && organization?.id) {
+        const base = new Date();
+        const datasAncora = [0, 1, 2, 3].map(offset => {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        });
         const defaultGuarnicoes = [
-          { nome: 'Guarnição A', cor: 'green', cor_hex: '#16a34a', data_ancora: baseDate, organization_id: organization.id },
-          { nome: 'Guarnição B', cor: 'blue', cor_hex: '#2563eb', data_ancora: baseDate, organization_id: organization.id },
-          { nome: 'Guarnição C', cor: 'yellow', cor_hex: '#ca8a04', data_ancora: baseDate, organization_id: organization.id },
-          { nome: 'Guarnição D', cor: 'red', cor_hex: '#dc2626', data_ancora: baseDate, organization_id: organization.id },
+          { nome: 'Guarnição A', cor: 'green', cor_hex: '#16a34a', data_ancora: datasAncora[0], organization_id: organization.id },
+          { nome: 'Guarnição B', cor: 'blue', cor_hex: '#2563eb', data_ancora: datasAncora[1], organization_id: organization.id },
+          { nome: 'Guarnição C', cor: 'yellow', cor_hex: '#ca8a04', data_ancora: datasAncora[2], organization_id: organization.id },
+          { nome: 'Guarnição D', cor: 'red', cor_hex: '#dc2626', data_ancora: datasAncora[3], organization_id: organization.id },
         ];
         const { data: insertedG, error: insErr } = await supabase
           .from('guarnicoes')
           .insert(defaultGuarnicoes)
-          .select('id, nome');
-        if (!insErr && insertedG) {
+          .select('id, nome, data_ancora');
+        if (insErr) {
+          console.error('Erro ao criar guarnições padrão:', insErr);
+          toast.error('Erro ao criar guarnições padrão: ' + insErr.message);
+        } else if (insertedG) {
           guarnicoesList = insertedG.map((g: any) => ({ ...g, guarnicao_membros: [] }));
         }
       }
 
-      if (guarnicoesList) {
-        const formatadas = guarnicoesList.map((g: any) => ({
-          id: g.id,
-          nome: g.nome,
-          codigo: mapNomeToCodigo(g.nome),
-          membros: g.guarnicao_membros
-            ?.map((m: any) => m.personnel)
-            .filter(Boolean)
-            .map((p: any) => ({
-              id: p.id,
-              nome_completo: p.name,
-              nome_guerra: p.war_name,
-              posto_graduacao: p.rank
-            })) || []
-        }));
-        
-        // Ensure A B C D order
-        formatadas.sort((a: any, b: any) => a.codigo.localeCompare(b.codigo));
-        setGuarnicoes(formatadas);
-        if (onDataChange) {
-          const totalMembers = formatadas.reduce((acc: number, g: any) => acc + g.membros.length, 0);
-          onDataChange(formatadas.length, totalMembers);
-        }
-      }
+      const formatadas: Guarnicao[] = guarnicoesList
+        .map((g: any) => {
+          const codigo = mapNomeToCodigo(g.nome);
+          if (!codigo) return null;
+          return {
+            id: g.id,
+            nome: g.nome,
+            codigo,
+            membros: (g.guarnicao_membros || [])
+              .map((m: any) => porId.get(Number(m.militar_id)))
+              .filter(Boolean)
+              .map((p: any) => ({
+                id: p.id,
+                nome_completo: p.name,
+                nome_guerra: p.war_name,
+                posto_graduacao: p.graduation || p.rank
+              })),
+          } as Guarnicao;
+        })
+        .filter((g): g is Guarnicao => g !== null)
+        .sort((a, b) => a.codigo.localeCompare(b.codigo));
 
-      if (mData) {
-        setMilitares(mData.map((p: any) => ({
-          id: p.id,
-          nome_completo: p.name,
-          nome_guerra: p.war_name,
-          posto_graduacao: p.rank
-        })));
+      setGuarnicoes(formatadas);
+      if (onDataChange) {
+        const totalMembers = formatadas.reduce((acc, g) => acc + g.membros.length, 0);
+        onDataChange(formatadas.length, totalMembers);
       }
+      setMilitares((mRes.data || []).map((p: any) => ({
+        id: p.id,
+        nome_completo: p.name,
+        nome_guerra: p.war_name,
+        posto_graduacao: p.graduation || p.rank
+      })));
     } finally {
       setCarregando(false);
     }
@@ -160,7 +153,10 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
       });
 
     if (!error) carregarDados();
-    else console.error(error);
+    else {
+      console.error(error);
+      toast.error('Erro ao adicionar militar à guarnição: ' + error.message);
+    }
   }
 
   async function removerMilitar(guarnicaoId: string, militarId: number) {
@@ -174,7 +170,10 @@ export function GuarnicoesConfig({ onDataChange }: { onDataChange?: (totalGuarni
       .eq('militar_id', militarId);
 
     if (!error) carregarDados();
-    else console.error(error);
+    else {
+      console.error(error);
+      toast.error('Erro ao remover militar da guarnição: ' + error.message);
+    }
   }
 
   async function handleSalvarTransferencia() {

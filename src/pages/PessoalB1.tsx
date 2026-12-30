@@ -6,6 +6,7 @@ import { Personnel, DocumentB1, Vacation, AlertItem, RankHistory, ServiceSwap, D
 import { PersonnelService } from '../services/personnelService';
 import { supabase } from '../services/supabase';
 import { formatLocalDate, parseLocalDate } from '../utils/dateUtils';
+import { aggregateEscalasByDate, mapNomeToCodigo, projetarEscalas } from '../utils/escalaProjection';
 import { useEdicao } from '../hooks/useEdicao';
 import { ModalEdicao } from '../components/shared/ModalEdicao';
 import { ActionButton, EmptyState } from '../components/ui';
@@ -308,7 +309,7 @@ const PessoalB1: React.FC = () => {
       setNotifications(notifList);
       setBcSelecionados((bcSelRes.data || []) as BcSelecionado[]);
 
-      const escalasData = (escalasRes.data || []) as Escala[];
+      const escalasData = aggregateEscalasByDate((escalasRes.data || []) as Escala[]);
       setEscalas(escalasData);
 
       let anchorDate = new Date().toISOString().split('T')[0];
@@ -627,46 +628,40 @@ const PessoalB1: React.FC = () => {
 
   const handlePublishScale = async (
     month: string,
-    _shiftType: string,
+    shiftType: string,
     anchorDate: string,
     monthsToPublish?: { mes: number; ano: number }[]
   ) => {
     try {
       setLoading(true);
 
-      // FIX: buscar militar_id diretamente — a FK 'personnel' não existe na tabela guarnicao_membros
-      const { data: gData, error } = await supabase
+      // Buscar militar_id diretamente — a FK 'personnel' não existe na tabela guarnicao_membros
+      const { data: gData, error: gError } = await supabase
         .from('guarnicoes')
         .select(`
-          id, nome,
+          id, nome, data_ancora,
           guarnicao_membros( militar_id )
         `)
         .order('nome');
 
-      if (error || !gData) throw new Error('Não foi possível carregar as guarnições.');
+      if (gError) throw gError;
+      if (!gData) throw new Error('Não foi possível carregar as guarnições.');
 
-      const mapNomeToCodigo = (nome: string): string => {
-        const normalizado = nome.trim().toUpperCase();
-        if (normalizado.includes('ALPHA')   || normalizado.includes('AZUL'))     return 'A';
-        if (normalizado.includes('BRAVO')   || normalizado.includes('VERMELH'))  return 'B';
-        if (normalizado.includes('CHARLIE') || normalizado.includes('AMAREL'))   return 'C';
-        if (normalizado.includes('DELTA')   || normalizado.includes('BRANC'))    return 'D';
-        const ultimaPalavra = normalizado.split(/\s+/).pop() || '';
-        if (['A', 'B', 'C', 'D'].includes(ultimaPalavra)) return ultimaPalavra;
-        const ultimoChar = normalizado.slice(-1);
-        if (['A', 'B', 'C', 'D'].includes(ultimoChar)) return ultimoChar;
-        return 'A';
-      };
+      const guarnicoesFormatadas = gData
+        .map(g => ({
+          id: g.id,
+          codigo: mapNomeToCodigo(g.nome),
+          dataAncora: g.data_ancora,
+          membrosIds: (g.guarnicao_membros as Array<{ militar_id: number }> | null)
+            ?.map(m => m.militar_id)
+            .filter(Boolean) || [],
+        }))
+        .filter(g => g.codigo !== null)
+        .sort((a, b) => (a.codigo || '').localeCompare(b.codigo || ''));
 
-      const guarnicoesFormatadas = gData.map(g => ({
-        id: g.id,
-        codigo: mapNomeToCodigo(g.nome),
-        membrosIds: (g.guarnicao_membros as Array<{ militar_id: number }> | null)
-          ?.map(m => m.militar_id)
-          .filter(Boolean) || []
-      })).sort((a, b) => a.codigo.localeCompare(b.codigo));
-
-      if (guarnicoesFormatadas.length === 0) throw new Error('Nenhuma guarnição encontrada no banco.');
+      if (guarnicoesFormatadas.length === 0) {
+        throw new Error('Nenhuma guarnição válida (A–D) encontrada no banco.');
+      }
 
       const targetMonths = monthsToPublish && monthsToPublish.length > 0
         ? monthsToPublish
@@ -675,122 +670,44 @@ const PessoalB1: React.FC = () => {
             return [{ mes: m, ano: y }];
           })();
 
-      const [ay, am, ad] = anchorDate.split('-').map(Number);
-      const anchorUtc = Date.UTC(ay, am - 1, ad);
+      const [alteracoesRes, swapsRes, exceptionsRes] = await Promise.all([
+        supabase.from('escala_alteracoes').select('*'),
+        supabase.from('service_swaps').select('*').eq('approval_status', 'Aprovado'),
+        supabase.from('scale_exceptions').select('*'),
+      ]);
+      if (alteracoesRes.error) throw alteracoesRes.error;
+      if (swapsRes.error) throw swapsRes.error;
+      if (exceptionsRes.error) throw exceptionsRes.error;
 
-      const allEntries: Omit<Escala, 'id' | 'created_at'>[] = [];
+      const allEntries = projetarEscalas({
+        targetMonths,
+        anchorDate,
+        guarnicoes: guarnicoesFormatadas as Parameters<typeof projetarEscalas>[0]['guarnicoes'],
+        shiftType,
+        alteracoes: alteracoesRes.data || [],
+        swaps: swapsRes.data || [],
+        exceptions: exceptionsRes.data || [],
+      });
 
-      // Buscar alterações e trocas registradas para reaplicar sobre a escala publicada
-      const { data: alteracoesData } = await supabase.from('escala_alteracoes').select('*');
-      const { data: swapsData } = await supabase.from('service_swaps').select('*').eq('approval_status', 'Aprovado');
+      if (allEntries.length === 0) throw new Error('Nenhum dia foi gerado para o período selecionado.');
 
-      for (const target of targetMonths) {
-        const { mes, ano } = target;
-        const daysInMonth = new Date(ano, mes, 0).getDate();
+      const organizationId = organization?.id;
+      await PersonnelService.saveEscalasBatch(
+        organizationId
+          ? allEntries.map(entry => ({ ...entry, organization_id: organizationId }))
+          : allEntries
+      );
 
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dStr = `${ano}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const targetUtc = Date.UTC(ano, mes - 1, d);
-          const diffDays = Math.floor((targetUtc - anchorUtc) / (1000 * 60 * 60 * 24));
-          const servicoIdx = ((diffDays % 4) + 4) % 4; // 0=A, 1=B, 2=C, 3=D
-
-          const guarnicaoDaVez = guarnicoesFormatadas.find(g => {
-            const codigos = ['A', 'B', 'C', 'D'];
-            return g.codigo === codigos[servicoIdx];
-          }) || guarnicoesFormatadas[servicoIdx % guarnicoesFormatadas.length];
-
-          let diaMilitars = [...(guarnicaoDaVez.membrosIds || [])];
-          let manualOverride = false;
-          let overrideReason = undefined;
-
-          // Reaplicar trocas de escala_alteracoes
-          if (alteracoesData && alteracoesData.length > 0) {
-            alteracoesData.forEach(alt => {
-              if (alt.tipo_alteracao === 'troca_militares') {
-                if (alt.dia_original_a === dStr) {
-                  diaMilitars = diaMilitars.map(id => id === Number(alt.militar_a_id) ? Number(alt.militar_b_id) : id);
-                  manualOverride = true;
-                  overrideReason = alt.detalhes || 'Troca Mútua';
-                } else if (alt.dia_original_b === dStr) {
-                  diaMilitars = diaMilitars.map(id => id === Number(alt.militar_b_id) ? Number(alt.militar_a_id) : id);
-                  manualOverride = true;
-                  overrideReason = alt.detalhes || 'Troca Mútua';
-                }
-              } else if (alt.tipo_alteracao === 'troca_individual') {
-                if (alt.dia_original_a === dStr) {
-                  diaMilitars = diaMilitars.filter(id => id !== Number(alt.militar_a_id));
-                  manualOverride = true;
-                  overrideReason = alt.detalhes || 'Troca Individual (Saída)';
-                }
-                if (alt.dia_original_b === dStr) {
-                  if (alt.militar_b_id) {
-                    diaMilitars = diaMilitars.map(id => id === Number(alt.militar_b_id) ? Number(alt.militar_a_id) : id);
-                  } else if (!diaMilitars.includes(Number(alt.militar_a_id))) {
-                    diaMilitars.push(Number(alt.militar_a_id));
-                  }
-                  manualOverride = true;
-                  overrideReason = alt.detalhes || 'Troca Individual (Entrada)';
-                }
-              } else if (alt.tipo_alteracao === 'desligamento_transferencia') {
-                if (alt.data_vigencia && dStr >= alt.data_vigencia && alt.militar_a_id) {
-                  if (diaMilitars.includes(Number(alt.militar_a_id))) {
-                    diaMilitars = diaMilitars.filter(id => id !== Number(alt.militar_a_id));
-                    manualOverride = true;
-                    overrideReason = alt.detalhes || `Desligamento a partir de ${alt.data_vigencia}`;
-                  }
-                }
-              }
-            });
-          }
-
-          // Reaplicar service_swaps
-          if (swapsData && swapsData.length > 0) {
-            swapsData.forEach(swap => {
-              if (swap.date_a_gives_to_b === dStr) {
-                diaMilitars = diaMilitars.filter(id => id !== Number(swap.personnel_id));
-                if (swap.swap_with_personnel_id && !diaMilitars.includes(Number(swap.swap_with_personnel_id))) {
-                  diaMilitars.push(Number(swap.swap_with_personnel_id));
-                }
-                manualOverride = true;
-                overrideReason = `Troca: ${swap.reason}`;
-              }
-              if (swap.date_b_gives_to_a === dStr) {
-                diaMilitars = diaMilitars.filter(id => id !== Number(swap.swap_with_personnel_id));
-                if (!diaMilitars.includes(Number(swap.personnel_id))) {
-                  diaMilitars.push(Number(swap.personnel_id));
-                }
-                manualOverride = true;
-                overrideReason = `Troca: ${swap.reason}`;
-              }
-            });
-          }
-
-          allEntries.push({
-            data: dStr,
-            equipe: `Turma ${guarnicaoDaVez.codigo}`,
-            militares: diaMilitars,
-            shift_type: _shiftType as "24x72" | "12x36" | "administrative" | undefined,
-            is_folga: false,
-            manual_override: manualOverride,
-            override_reason: overrideReason,
-            turma: guarnicaoDaVez.codigo
-          });
-        }
-      }
-
-      await PersonnelService.saveEscalasBatch(allEntries);
-
-      // Save configuration back to DB
       const CORES: Record<string, string> = {
-        A: '#2563EB',
-        B: '#DC2626',
-        C: '#EAB308',
-        D: '#9CA3AF',
+        A: '#16a34a',
+        B: '#2563eb',
+        C: '#ca8a04',
+        D: '#dc2626',
       };
       const configTeams = guarnicoesFormatadas.map(g => ({
-        name: g.codigo,
-        color: CORES[g.codigo] || '#9CA3AF',
-        personnelIds: g.membrosIds
+        name: g.codigo as string,
+        color: CORES[g.codigo as string] || '#dc2626',
+        personnelIds: g.membrosIds,
       }));
       const currentConfigs = await PersonnelService.getScaleConfigs();
       const configId = currentConfigs.length > 0 ? currentConfigs[0].id : undefined;
@@ -798,10 +715,13 @@ const PessoalB1: React.FC = () => {
         id: configId,
         anchorDate,
         teams: configTeams,
-        shiftStartTime: '07:30'
+        shiftStartTime: '07:30',
+        organizationId,
       });
 
-      await loadData();
+      const ultimo = targetMonths[targetMonths.length - 1];
+      setScaleMonth(`${ultimo.ano}-${String(ultimo.mes).padStart(2, '0')}`);
+      await loadData(true);
       toast.success(`Escala de ${targetMonths.length} mês(es) (${allEntries.length} dias) publicada com sucesso!`);
     } catch (error: any) {
       toast.error('Erro na publicação: ' + error.message);
@@ -828,7 +748,7 @@ const PessoalB1: React.FC = () => {
 
       setShowAdjustmentModal(false);
       setExceptionReason('');
-      await loadData();
+      await loadData(true);
     } catch (err: any) {
       toast.error('Erro ao registrar ajuste: ' + err.message);
     }
@@ -1766,7 +1686,7 @@ const PessoalB1: React.FC = () => {
                     personnelList={personnelList}
                     escalas={escalas}
                     vacations={vacations}
-                    onReload={loadData}
+                    onReload={() => loadData(true)}
                   />
                 </div>
               )}

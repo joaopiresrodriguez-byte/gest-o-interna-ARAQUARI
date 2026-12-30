@@ -1137,24 +1137,34 @@ export const bcEscalaService = {
 
     try {
     for (const [dia, militarIds] of Object.entries(porDia)) {
-      const { data: escalaExistente, error: errEscExist } = await supabase
+      const { data: linhasExistentes, error: errEscExist } = await supabase
         .from('escalas')
         .select('*')
-        .eq('data', dia)
-        .maybeSingle();
+        .eq('data', dia);
       if (errEscExist) throw errEscExist;
 
-      if (escalaExistente) {
-        // Reconciliação limpa: preserva os militares que NÃO são BC (ex: militares estaduais BM)
-        // e substitui o contingente BC exatamente pelos BCs selecionados para o dia
-        const efetivoBM = (escalaExistente.militares || []).filter((id: number) => !todosBcIds.has(Number(id)));
-        const novosMils = Array.from(new Set([...efetivoBM, ...militarIds]));
+      const linhasOrdenadas = [...(linhasExistentes || [])].sort(
+        (a: any, b: any) =>
+          ((a.equipe || '').toUpperCase() === 'BC' ? 1 : 0) -
+          ((b.equipe || '').toUpperCase() === 'BC' ? 1 : 0),
+      );
+      const principal = linhasOrdenadas[0];
 
-        const { error: updEscErr } = await supabase
-          .from('escalas')
-          .update({ militares: novosMils, updated_at: new Date().toISOString() })
-          .eq('id', escalaExistente.id);
-        if (updEscErr) throw updEscErr;
+      if (principal) {
+        // Reconciliação limpa: preserva os militares que NÃO são BC (ex: militares estaduais BM)
+        // e substitui o contingente BC exatamente pelos BCs selecionados para o dia, sem duplicar
+        // entre linhas 'Turma X' e 'BC' na mesma data.
+        for (const linha of linhasOrdenadas) {
+          const efetivoBM = (linha.militares || []).filter((id: number) => !todosBcIds.has(Number(id)));
+          const novosMils = linha.id === principal.id
+            ? Array.from(new Set([...efetivoBM, ...militarIds]))
+            : efetivoBM;
+          const { error: updEscErr } = await supabase
+            .from('escalas')
+            .update({ militares: novosMils, updated_at: new Date().toISOString() })
+            .eq('id', linha.id);
+          if (updEscErr) throw updEscErr;
+        }
       } else {
         const { error: insEscErr } = await supabase
           .from('escalas')

@@ -724,6 +724,7 @@ export interface TeamConfig {
 
 export interface ScaleRotationConfig {
     id?: string;
+    organizationId?: string;
     anchorDate: string;
     teams: TeamConfig[];
     shiftStartTime: string;

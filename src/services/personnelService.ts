@@ -3,6 +3,7 @@ import { Personnel, DocumentB1, Vacation, RankHistory, ServiceSwap, Disciplinary
 import { BaseService, ServiceError } from './baseService';
 import { PAGINATION } from '../config/constants';
 import { isSchemaError } from '../utils/schemaError';
+import { aggregateEscalasByDate } from '../utils/escalaProjection';
 
 // Field selectors for optimized queries
 const PERSONNEL_FIELDS = 'id, name, war_name, rank, role, status, type, address, email, birth_date, phone, blood_type, cnh, weapon_permit, image, created_at, education_level, cnh_category, cnh_number, cnh_expiry_date, cpf, emergency_phone, emergency_contact_name, cve_active, cve_issue_date, cve_expiry_date, toxicological_date, toxicological_expiry_date, graduation, last_cadastro_review, matricula, cidade_residencia, data_inclusao, data_ultima_promocao, bc_graduacao_ordem, atividades_responsavel';
@@ -738,10 +739,12 @@ export const PersonnelService = {
         const { data, error } = await supabase
             .from('escalas')
             .select('*')
-            .eq('data', date)
-            .maybeSingle();
-        if (error) return null;
-        return data;
+            .eq('data', date);
+        if (error) {
+            console.error('Error fetching escala by date:', error);
+            return null;
+        }
+        return aggregateEscalasByDate((data || []) as Escala[])[0] || null;
     },
 
     saveEscala: async (escala: Omit<Escala, 'id' | 'created_at'>): Promise<Escala> => {
@@ -776,6 +779,7 @@ export const PersonnelService = {
             if (error) throw error;
             return (data || []).map(d => ({
                 id: d.id,
+                organizationId: d.organization_id,
                 anchorDate: d.start_date,
                 teams: d.turmas as TeamConfig[],
                 shiftStartTime: '07:30', // Default
@@ -789,7 +793,8 @@ export const PersonnelService = {
 
     saveScaleConfig: async (config: ScaleRotationConfig): Promise<ScaleRotationConfig> => {
         const payload = {
-            id: config.id,
+            ...(config.id ? { id: config.id } : {}),
+            ...(config.organizationId ? { organization_id: config.organizationId } : {}),
             start_date: config.anchorDate,
             turmas: config.teams,
             shift_hours: 24,

@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Personnel } from '../../services/types';
 import { GuarnicoesConfig } from './GuarnicoesConfig';
+import { listarMesesDoPeriodo } from '../../utils/escalaProjection';
 import { toast } from 'sonner';
 
 type PeriodoOption = 'atual' | '3meses' | '6meses' | 'custom';
+
+const PERIODOS: { value: PeriodoOption; label: string }[] = [
+  { value: 'atual', label: 'Mês selecionado (1 mês)' },
+  { value: '3meses', label: 'Próximos 3 meses' },
+  { value: '6meses', label: 'Próximos 6 meses' },
+  { value: 'custom', label: 'Intervalo personalizado' },
+];
 
 interface ScaleConfigPanelProps {
     personnelList: Personnel[];
@@ -31,50 +39,34 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
     const [shiftType, setShiftType] = useState('24x72');
     const [stats, setStats] = useState({ guarnicoes: 0, membros: 0 });
 
-    // Multi-month period selection
-    const [periodo] = useState<PeriodoOption>('atual');
-    const [customStart] = useState(month);
-    const [customEnd] = useState(() => {
+    const [periodo, setPeriodo] = useState<PeriodoOption>('3meses');
+    const [customStart, setCustomStart] = useState(month);
+    const [customEnd, setCustomEnd] = useState(() => {
         const d = new Date();
-        d.setMonth(d.getMonth() + 2);
+        d.setMonth(d.getMonth() + 5);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     });
 
-    const getMonthsForPeriodo = (): { mes: number; ano: number }[] => {
-        const [baseYear, baseMonth] = month.split('-').map(Number);
-        const result: { mes: number; ano: number }[] = [];
-
-        if (periodo === 'atual') {
-            result.push({ mes: baseMonth, ano: baseYear });
-        } else if (periodo === '3meses') {
-            for (let i = 0; i < 3; i++) {
-                const d = new Date(baseYear, baseMonth - 1 + i, 1);
-                result.push({ mes: d.getMonth() + 1, ano: d.getFullYear() });
-            }
-        } else if (periodo === '6meses') {
-            for (let i = 0; i < 6; i++) {
-                const d = new Date(baseYear, baseMonth - 1 + i, 1);
-                result.push({ mes: d.getMonth() + 1, ano: d.getFullYear() });
-            }
-        } else if (periodo === 'custom') {
-            const [sy, sm] = customStart.split('-').map(Number);
-            const [ey, em] = customEnd.split('-').map(Number);
-            const startD = new Date(sy, sm - 1, 1);
-            const endD = new Date(ey, em - 1, 1);
-            const cur = new Date(startD);
-            while (cur <= endD) {
-                result.push({ mes: cur.getMonth() + 1, ano: cur.getFullYear() });
-                cur.setMonth(cur.getMonth() + 1);
-            }
+    useEffect(() => {
+        if (periodo === 'custom') {
+            if (month > customEnd) setCustomEnd(month);
+            return;
         }
+        setCustomStart(month);
+        const meses = listarMesesDoPeriodo(month, periodo);
+        const ultimo = meses[meses.length - 1];
+        if (ultimo) {
+            setCustomEnd(`${ultimo.ano}-${String(ultimo.mes).padStart(2, '0')}`);
+        }
+    }, [month, periodo]);
 
-        return result;
-    };
+    const monthsToPublish = listarMesesDoPeriodo(month, periodo, customStart, customEnd);
+
+    const getMonthsForPeriodo = (): { mes: number; ano: number }[] => monthsToPublish;
 
     const periodoLabel = () => {
-        const months = getMonthsForPeriodo();
-        if (months.length === 1) return '1 mês';
-        return `${months.length} meses`;
+        if (monthsToPublish.length === 1) return '1 mês';
+        return `${monthsToPublish.length} meses`;
     };
 
     return (
@@ -114,6 +106,50 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                 </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                <div>
+                    <label className="text-[10px] font-black uppercase text-gray-500 block mb-1">Período de Projeção</label>
+                    <select
+                        value={periodo}
+                        onChange={e => setPeriodo(e.target.value as PeriodoOption)}
+                        className="w-full h-11 px-4 rounded-xl border border-stone-200 text-sm font-bold"
+                    >
+                        {PERIODOS.map(p => (
+                            <option key={p.value} value={p.value}>{p.label}</option>
+                        ))}
+                    </select>
+                </div>
+                {periodo === 'custom' && (
+                    <>
+                        <div>
+                            <label className="text-[10px] font-black uppercase text-gray-500 block mb-1">Mês Inicial</label>
+                            <input
+                                type="month"
+                                value={customStart}
+                                onChange={e => setCustomStart(e.target.value)}
+                                className="w-full h-11 px-4 rounded-xl border border-stone-200 text-sm font-bold"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[10px] font-black uppercase text-gray-500 block mb-1">Mês Final</label>
+                            <input
+                                type="month"
+                                value={customEnd}
+                                onChange={e => setCustomEnd(e.target.value)}
+                                className="w-full h-11 px-4 rounded-xl border border-stone-200 text-sm font-bold"
+                            />
+                        </div>
+                    </>
+                )}
+            </div>
+
+            {monthsToPublish.length > 0 && (
+                <div className="text-xs text-stone-500 bg-stone-50 border border-stone-200 rounded-xl p-3">
+                    <strong className="text-stone-700">Meses a projetar:</strong>{' '}
+                    {monthsToPublish.map(m => `${String(m.mes).padStart(2, '0')}/${m.ano}`).join(' · ')}
+                </div>
+            )}
+
             <GuarnicoesConfig onDataChange={(g, m) => setStats({ guarnicoes: g, membros: m })} />
 
             {stats.membros === 0 ? (
@@ -135,10 +171,14 @@ const ScaleConfigPanel: React.FC<ScaleConfigPanelProps> = ({
                             toast.error('Adicione integrantes às equipes/guarnições antes de publicar!');
                             return;
                         }
+                        if (monthsToPublish.length === 0) {
+                            toast.error('Selecione um período válido para projetar a escala!');
+                            return;
+                        }
                         onPublish(month, shiftType, anchorDate, getMonthsForPeriodo());
                     }}
-                    disabled={stats.membros === 0}
-                    className={`px-8 py-3.5 font-black text-xs rounded-xl transition-all uppercase tracking-widest ${stats.membros === 0 ? 'bg-stone-300 text-stone-500 cursor-not-allowed' : 'bg-primary text-white hover:shadow-lg shadow-primary/20'}`}
+                    disabled={stats.membros === 0 || monthsToPublish.length === 0}
+                    className={`px-8 py-3.5 font-black text-xs rounded-xl transition-all uppercase tracking-widest ${stats.membros === 0 || monthsToPublish.length === 0 ? 'bg-stone-300 text-stone-500 cursor-not-allowed' : 'bg-primary text-white hover:shadow-lg shadow-primary/20'}`}
                 >
                     Projetar e Publicar Escala ({periodoLabel()})
                 </button>

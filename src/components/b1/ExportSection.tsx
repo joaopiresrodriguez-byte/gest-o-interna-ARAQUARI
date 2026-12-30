@@ -5,6 +5,7 @@ import { supabase } from '../../services/supabase';
 import { PersonnelSelect } from '../shared/PersonnelSelect';
 import { useAuth } from '../../context/AuthContext';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { aggregateEscalasByDate } from '../../utils/escalaProjection';
 import { gerarBackupMensal } from '../../services/backupMensalService';
 
 import { ExtratoMensalB1 } from './ExtratoMensalB1';
@@ -114,17 +115,16 @@ const ExportSection: React.FC<Props> = ({
 
         const carregarEscalaDoDia = async () => {
             try {
-                // 1. Tentar encontrar escala já em memória
-                let dayEscala = escalas.find(e => e.data === escalaDate);
+                // 1. Tentar encontrar escala já em memória (agregando BM + BC)
+                let dayEscala = aggregateEscalasByDate(escalas).find(e => e.data === escalaDate);
 
                 // 2. Se não estiver em memória, buscar no Supabase
                 if (!dayEscala) {
                     const { data } = await supabase
                         .from('escalas')
                         .select('*')
-                        .eq('data', escalaDate)
-                        .maybeSingle();
-                    if (data) dayEscala = data as Escala;
+                        .eq('data', escalaDate);
+                    dayEscala = aggregateEscalasByDate((data || []) as Escala[])[0];
                 }
 
                 if (!dayEscala || !Array.isArray(dayEscala.militares) || dayEscala.militares.length === 0) {
@@ -253,9 +253,11 @@ const ExportSection: React.FC<Props> = ({
             rowsCSV.push(headerSemana);
             rowsCSV.push(headerDias);
 
+            const escalasAgregadas = aggregateEscalasByDate((escalasData || []) as Escala[]);
+
             // Função para calcular horas do dia do BM (ex: 24h ou expediente 7h/8h/11h)
             const getEscalaHoras = (pId: number, dateStr: string): number => {
-                const dayEscala = (escalasData || []).find(e => e.data === dateStr);
+                const dayEscala = escalasAgregadas.find(e => e.data === dateStr);
                 const isScaled = dayEscala?.militares?.includes(pId);
                 if (!isScaled) return 0;
                 // Exemplo 24h ordinário ou valor específico
