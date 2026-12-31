@@ -14,6 +14,7 @@ import { ActionButton, EmptyState } from '../components/ui';
 import { ScaleAdjustmentService } from '../services/scaleAdjustmentService';
 import { ResolvedLink } from '../components/shared/ResolvedMedia';
 import { ScaleReportingService } from '../services/scaleReportingService';
+import { aggregateEscalasByDate, projetarEscalaMes } from '../utils/escalaProjection';
 import AlertsDashboard from '../components/b1/AlertsDashboard';
 import DisciplinarySection from '../components/b1/DisciplinarySection';
 import PersonnelProfile from '../components/b1/PersonnelProfile';
@@ -216,9 +217,7 @@ const PessoalB1: React.FC = () => {
 
   // Scale state
 
-  const [scaleAnchorDate, setScaleAnchorDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  const [scaleMonth, setScaleMonth] = useState(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; });
 
   // Profile view
   const [profilePerson, setProfilePerson] = useState<Personnel | null>(null);
@@ -237,6 +236,19 @@ const PessoalB1: React.FC = () => {
   const [_epiDeliveries, setEpiDeliveries] = useState<EpiDelivery[]>([]);
   const [notifications, setNotifications] = useState<InternalNotification[]>([]);
   const [escalas, setEscalas] = useState<Escala[]>([]);
+
+  const [scaleAnchorDate, setScaleAnchorDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [scaleConfig, setScaleConfig] = useState<any | null>(null);
+  const [scaleMonth, setScaleMonth] = useState(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; });
+
+  const escalasParaCalendario = React.useMemo(() => {
+    const hasMonth = escalas.some((e: any) => (e.data || '').startsWith(scaleMonth));
+    if (hasMonth) return escalas;
+    const cfg = scaleConfig;
+    if (!cfg || !Array.isArray(cfg.teams) || cfg.teams.length === 0) return escalas;
+    const projected = projetarEscalaMes(scaleMonth, { startDate: cfg.anchorDate || scaleAnchorDate, teams: cfg.teams });
+    return [...escalas, ...(projected as any)];
+  }, [escalas, scaleMonth, scaleConfig, scaleAnchorDate]);
   const [bcSelecionados, setBcSelecionados] = useState<BcSelecionado[]>([]);
 
   const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
@@ -308,13 +320,16 @@ const PessoalB1: React.FC = () => {
       setNotifications(notifList);
       setBcSelecionados((bcSelRes.data || []) as BcSelecionado[]);
 
-      const escalasData = (escalasRes.data || []) as Escala[];
+      const escalasData = aggregateEscalasByDate((escalasRes.data || []) as Escala[]);
       setEscalas(escalasData);
 
       let anchorDate = new Date().toISOString().split('T')[0];
+      let activeConfig: any = null;
       if (configs && configs.length > 0) {
+        activeConfig = configs[0];
         anchorDate = configs[0].anchorDate;
       }
+      setScaleConfig(activeConfig);
       setScaleAnchorDate(anchorDate);
 
       // 2. Buscar trocas em lote/paralelo para os alertas
@@ -1738,7 +1753,7 @@ const PessoalB1: React.FC = () => {
                             LINK PÚBLICO
                           </button>
                           <button
-                            onClick={() => { void ScaleReportingService.generateMonthlyScalePDF(scaleMonth, escalas, personnelList, vacations).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
+                            onClick={() => { void ScaleReportingService.generateMonthlyScalePDF(scaleMonth, escalasParaCalendario, personnelList, vacations).catch(() => toast.error('Falha ao gerar o PDF. Tente novamente.')); }}
                             className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-black rounded-xl text-xs hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
                           >
                             <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
@@ -1747,7 +1762,7 @@ const PessoalB1: React.FC = () => {
                         </div>
                         <ScaleCalendar
                           month={scaleMonth}
-                          escalas={escalas}
+                          escalas={escalasParaCalendario}
                           personnelList={personnelList}
                           vacations={vacations}
                           bcSelecionados={bcSelecionados}
